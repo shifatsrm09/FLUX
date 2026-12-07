@@ -301,13 +301,22 @@ Rectangle {
         osdTimer.restart()
     }
 
+    function showVolumeOsd(value) {
+        // Volume has its own compact slider OSD and should not reveal the full
+        // transport chrome when changed from the keyboard or mouse wheel.
+        root.osdText = "Volume " + value + "%"
+        root.osdLevel = value
+        root.osdVisible = true
+        osdTimer.restart()
+    }
+
     // Volume goes 0..200% (libVLC software amplification)
     function adjustVolume(delta) {
         if (!root.player) return
         var v = Math.max(0, Math.min(200, root.player.volume + delta))
         if (root.player.muted && v > 0) root.player.muted = false
         root.player.volume = v
-        root.showOsd("Volume " + v + "%", v)
+        root.showVolumeOsd(v)
     }
 
     function toggleMute() {
@@ -478,6 +487,8 @@ Rectangle {
             if (steps !== 0) {
                 root.wheelAcc -= steps * 24
                 root.adjustVolume(steps)
+                root.showControls = false
+                hideControlsTimer.stop()
             }
             wheel.accepted = true
         }
