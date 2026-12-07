@@ -4,6 +4,8 @@
 #include "VLCInstance.h"
 #include "../core/Logger.h"
 #include <QVariantMap>
+#include <QFileInfo>
+#include <QUrl>
 #include <QRegularExpression>
 #include <QHash>
 #include <QStringList>
@@ -380,6 +382,29 @@ VLCPlayer::VLCPlayer(QObject *parent)
 
         if (!m_mediaPlayer || !isPlaying()) return;
 
+        // Sample VLC's cumulative demux byte counter at a low rate. This gives
+        // streams a useful measured input bitrate even when their container does
+        // not declare per-track rates.
+        const qint64 sampleNow = m_uptime.elapsed();
+        if (m_currentMedia && sampleNow - m_lastStatsSampleMs >= 2000) {
+            libvlc_media_stats_t stats{};
+            if (libvlc_media_get_stats(m_currentMedia, &stats)) {
+                const qint64 bytes = static_cast<quint32>(stats.i_demux_read_bytes);
+                if (m_lastStatsBytes >= 0 && sampleNow > m_lastStatsSampleMs) {
+                    qint64 byteDelta = bytes - m_lastStatsBytes;
+                    if (byteDelta < 0) byteDelta += (qint64(1) << 32); // VLC exposes this counter as int
+                    const qint64 measured = byteDelta * 8 * 1000 / (sampleNow - m_lastStatsSampleMs);
+                    if (measured > 0 && measured < 1000000000 && measured != m_liveInputBitrate) {
+                        m_liveInputBitrate = measured;
+                        m_mediaDetails.insert(QStringLiteral("inputBitrate"), measured);
+                        emit mediaDetailsChanged();
+                    }
+                }
+                m_lastStatsBytes = bytes;
+                m_lastStatsSampleMs = sampleNow;
+            }
+        }
+
         // While a seek is pending/settling, libVLC keeps reporting the OLD position for a
         // moment. Ignoring it stops the slider and clock jumping back and forth (the
         // brief "freeze" feel after seeking).
@@ -655,6 +680,11 @@ void VLCPlayer::handleVlcEvent(const libvlc_event_t *event, void *opaque) {
 void VLCPlayer::setUrl(const QString &url) {
     if (m_url == url) return;
     m_url = url;
+    m_lastStatsBytes = -1;
+    m_lastStatsSampleMs = 0;
+    m_liveInputBitrate = 0;
+    m_mediaDetails.clear();
+    emit mediaDetailsChanged();
     emit urlChanged();
 }
 
@@ -1118,6 +1148,29 @@ void VLCPlayer::notifyVideoSize(int w, int h) {
 void VLCPlayer::updateTracks() {
     if (!m_mediaPlayer) return;
 
+    QVariantMap details;
+    details.insert(QStringLiteral("title"), QFileInfo(QUrl(m_url).isLocalFile()
+                                                           ? QUrl(m_url).toLocalFile()
+                                                           : m_url).fileName());
+    details.insert(QStringLiteral("durationMs"), m_durationMs);
+    const QUrl mediaUrl(m_url);
+    const QString localPath = mediaUrl.isLocalFile() ? mediaUrl.toLocalFile() : m_url;
+    const QFileInfo mediaFile(localPath);
+    if (mediaFile.exists() && mediaFile.isFile()) {
+        details.insert(QStringLiteral("fileSizeBytes"), mediaFile.size());
+        details.insert(QStringLiteral("container"), mediaFile.suffix().toUpper());
+    } else {
+        details.insert(QStringLiteral("fileSizeBytes"), qint64(0));
+        details.insert(QStringLiteral("container"), QStringLiteral("Stream"));
+    }
+    details.insert(QStringLiteral("videoWidth"), m_videoWidth);
+    details.insert(QStringLiteral("videoHeight"), m_videoHeight);
+    details.insert(QStringLiteral("inputBitrate"), m_liveInputBitrate);
+    unsigned long long totalTrackBitrate = 0;
+    int subtitleCount = 0;
+    int videoTrackCount = 0;
+    int audioTrackCount = 0;
+
     // 1. Audio Tracks
     QVariantList audioList;
     libvlc_track_description_t *audioDesc = libvlc_audio_get_track_description(m_mediaPlayer);
@@ -1140,7 +1193,34 @@ void VLCPlayer::updateTracks() {
         libvlc_media_track_t **tracks = nullptr;
         unsigned count = libvlc_media_tracks_get(m_currentMedia, &tracks);
         for (unsigned i = 0; i < count; ++i) {
+            libvlc_media_track_t *track = tracks[i];
+            totalTrackBitrate += track->i_bitrate;
+            if (track->i_type == libvlc_track_video && track->video) {
+                ++videoTrackCount;
+                const char *codec = libvlc_media_get_codec_description(track->i_type, track->i_codec);
+                details.insert(QStringLiteral("videoCodec"), codec ? QString::fromUtf8(codec) : QStringLiteral("Unknown"));
+                details.insert(QStringLiteral("videoBitrate"), track->i_bitrate);
+                if (track->video->i_width > 0 && track->video->i_height > 0) {
+                    details.insert(QStringLiteral("videoWidth"), track->video->i_width);
+                    details.insert(QStringLiteral("videoHeight"), track->video->i_height);
+                }
+                if (track->video->i_frame_rate_num > 0 && track->video->i_frame_rate_den > 0) {
+                    details.insert(QStringLiteral("frameRate"),
+                                   static_cast<double>(track->video->i_frame_rate_num) /
+                                       track->video->i_frame_rate_den);
+                }
+            } else if (track->i_type == libvlc_track_audio && track->audio) {
+                ++audioTrackCount;
+                if (!details.contains(QStringLiteral("audioCodec"))) {
+                    const char *codec = libvlc_media_get_codec_description(track->i_type, track->i_codec);
+                    details.insert(QStringLiteral("audioCodec"), codec ? QString::fromUtf8(codec) : QStringLiteral("Unknown"));
+                    details.insert(QStringLiteral("audioBitrate"), track->i_bitrate);
+                    details.insert(QStringLiteral("audioChannels"), track->audio->i_channels);
+                    details.insert(QStringLiteral("audioSampleRate"), track->audio->i_rate);
+                }
+            }
             if (tracks[i]->i_type == libvlc_track_text) {
+                ++subtitleCount;
                 uint32_t c = tracks[i]->i_codec;
                 // Bitmap formats: PGS (bdpg: 0x67706462), VobSub (spu : 0x20757073), DVB (dvbs: 0x73627664), XSub (xsub: 0x62757378)
                 if (c == 0x67706462 || c == 0x20757073 || c == 0x73627664 || c == 0x62757378) {
@@ -1157,6 +1237,17 @@ void VLCPlayer::updateTracks() {
             libvlc_media_tracks_release(tracks, count);
         }
     }
+    details.insert(QStringLiteral("trackBitrate"), QVariant::fromValue(totalTrackBitrate));
+    details.insert(QStringLiteral("subtitleCount"), subtitleCount);
+    details.insert(QStringLiteral("videoTrackCount"), videoTrackCount);
+    details.insert(QStringLiteral("audioTrackCount"), audioTrackCount);
+    if (m_durationMs > 0 && mediaFile.exists() && mediaFile.isFile()) {
+        details.insert(QStringLiteral("averageBitrate"),
+                       static_cast<qulonglong>((mediaFile.size() * 8.0 * 1000.0) / m_durationMs));
+    } else {
+        details.insert(QStringLiteral("averageBitrate"), QVariant::fromValue(totalTrackBitrate));
+    }
+    m_mediaDetails = details;
 
     QVariantList subList;
     libvlc_track_description_t *spuDesc = libvlc_video_get_spu_description(m_mediaPlayer);
@@ -1183,6 +1274,7 @@ void VLCPlayer::updateTracks() {
     // lists are refreshed (otherwise the UI keeps the stale initial value).
     emit selectedAudioTrackChanged();
     emit selectedSubtitleTrackChanged();
+    emit mediaDetailsChanged();
 
     // 4. Auto-pick preferred audio / subtitle language once tracks are known
     applyLanguagePreferences();

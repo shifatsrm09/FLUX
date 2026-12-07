@@ -4,6 +4,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+#include <QVariantMap>
 #include <QTimer>
 #include <QElapsedTimer>
 #include <vlc/vlc.h>
@@ -31,6 +32,7 @@ class VLCPlayer : public QObject {
 
     Q_PROPERTY(int videoWidth READ videoWidth NOTIFY videoSizeChanged)
     Q_PROPERTY(int videoHeight READ videoHeight NOTIFY videoSizeChanged)
+    Q_PROPERTY(QVariantMap mediaDetails READ mediaDetails NOTIFY mediaDetailsChanged)
 
     Q_PROPERTY(QVariantList audioTracks READ audioTracks NOTIFY audioTracksChanged)
     Q_PROPERTY(int selectedAudioTrack READ selectedAudioTrack WRITE selectAudioTrack NOTIFY selectedAudioTrackChanged)
@@ -79,6 +81,7 @@ public:
 
     int videoWidth() const { return m_videoWidth; }
     int videoHeight() const { return m_videoHeight; }
+    QVariantMap mediaDetails() const { return m_mediaDetails; }
     void notifyVideoSize(int w, int h);
 
     QVariantList audioTracks() const { return m_audioTracks; }
@@ -157,6 +160,7 @@ signals:
     void volumeChanged();
     void muteChanged();
     void videoSizeChanged();
+    void mediaDetailsChanged();
     void audioTracksChanged();
     void selectedAudioTrackChanged();
     void subtitleTracksChanged();
@@ -199,9 +203,13 @@ private:
     qreal m_position = 0.0;
     qint64 m_timeMs = 0;
     qint64 m_durationMs = 0;
+    qint64 m_lastStatsBytes = -1;
+    qint64 m_lastStatsSampleMs = 0;
+    qint64 m_liveInputBitrate = 0;
 
     int m_videoWidth = 0;
     int m_videoHeight = 0;
+    QVariantMap m_mediaDetails;
 
     QVariantList m_audioTracks;
     QVariantList m_subtitleTracks;

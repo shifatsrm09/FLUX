@@ -105,6 +105,50 @@ Rectangle {
     readonly property bool menuOpen: controlsBar.menuOpen || root.episodesPanelOpen
     readonly property bool hasError: (!!root.player && root.player.state === "Error")
     readonly property bool isPlaying: (!!root.player && root.player.isPlaying)
+    readonly property bool hasActiveMedia: !!root.player && root.player.url.length > 0
+                                               && root.player.state !== "Idle"
+                                               && root.player.state !== "Stopped"
+                                               && root.player.state !== "Ended"
+    function formatMediaBytes(n) {
+        if (!n || n <= 0) return "Unavailable"
+        var units = ["B", "KB", "MB", "GB", "TB"]
+        var i = 0, value = n
+        while (value >= 1024 && i < units.length - 1) { value /= 1024; ++i }
+        return value.toFixed(i === 0 ? 0 : 2) + " " + units[i]
+    }
+    function formatMediaBitrate(n) {
+        if (!n || n <= 0) return "Unavailable"
+        return n >= 1000000 ? (n / 1000000).toFixed(2) + " Mbps"
+                            : (n / 1000).toFixed(0) + " Kbps"
+    }
+    readonly property var mediaDetailRows: {
+        var d = root.player ? root.player.mediaDetails : ({})
+        var width = d.videoWidth || 0, height = d.videoHeight || 0
+        var rows = [
+            { label: "File size", value: root.formatMediaBytes(d.fileSizeBytes) },
+            { label: "Container", value: d.container || "Unavailable" },
+            { label: "Resolution", value: width > 0 && height > 0 ? width + " × " + height : "Unavailable" },
+            { label: "Video codec", value: d.videoCodec || "Unavailable" },
+            { label: "Average bitrate", value: root.formatMediaBitrate(d.averageBitrate) },
+            { label: "Video bitrate", value: d.videoBitrate > 0 ? root.formatMediaBitrate(d.videoBitrate) : "Not reported separately" },
+            { label: "Frame rate", value: d.frameRate > 0 ? Number(d.frameRate).toFixed(3) + " fps" : "Unavailable" },
+            { label: "Video tracks", value: d.videoTrackCount !== undefined ? String(d.videoTrackCount) : "Unavailable" },
+            { label: "Duration", value: root.player ? root.player.formattedDuration : "Unavailable" }
+        ]
+        if (d.inputBitrate > 0)
+            rows.splice(5, 0, { label: "Recent stream rate", value: root.formatMediaBitrate(d.inputBitrate) })
+        return rows
+    }
+    readonly property var audioDetailRows: {
+        var d = root.player ? root.player.mediaDetails : ({})
+        return [
+            { label: "Audio codec", value: d.audioCodec || "Unavailable" },
+            { label: "Audio bitrate", value: d.audioBitrate > 0 ? root.formatMediaBitrate(d.audioBitrate) : "Not reported separately" },
+            { label: "Audio format", value: d.audioSampleRate > 0 ? d.audioSampleRate + " Hz · " + (d.audioChannels || "?") + " channels" : "Unavailable" },
+            { label: "Audio tracks", value: d.audioTrackCount !== undefined ? String(d.audioTrackCount) : "Unavailable" },
+            { label: "Subtitle tracks", value: d.subtitleCount !== undefined ? String(d.subtitleCount) : "Unavailable" }
+        ]
+    }
 
     function armTimeoutWatchdog() {
         if (window && window.currentAltUrl && window.currentAltUrl.length > 0) {
@@ -557,7 +601,8 @@ Rectangle {
                         readonly property string label: root.player ? Theme.qualityLabel(root.player.videoWidth, root.player.videoHeight) : ""
 
                         visible: label.length > 0
-                        anchors.right: parent.right
+                        anchors.right: infoButton.left
+                        anchors.rightMargin: 8
                         anchors.verticalCenter: titleText.verticalCenter
                         anchors.verticalCenterOffset: 4
                         implicitHeight: 24
@@ -575,6 +620,146 @@ Rectangle {
                             font.pixelSize: 12
                             font.weight: Font.Bold
                             font.letterSpacing: 0.6
+                        }
+                    }
+
+                    Rectangle {
+                        id: infoButton
+                        visible: root.hasActiveMedia && root.showControls
+                        anchors.right: parent.right
+                        anchors.verticalCenter: titleText.verticalCenter
+                        anchors.verticalCenterOffset: 4
+                        width: 25
+                        height: 25
+                        radius: 13
+                        color: infoMouse.containsMouse ? "#E6FFFFFF" : "#55000000"
+                        border.width: 1
+                        border.color: "#80FFFFFF"
+                        z: 3
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "i"
+                            color: infoMouse.containsMouse ? "#17181B" : "#FFFFFF"
+                            font.pixelSize: 14
+                            font.family: "Segoe UI"
+                            font.weight: Font.Bold
+                        }
+
+                        MouseArea {
+                            id: infoMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: mediaDetailsPopup.open()
+                        }
+
+                        ToolTip.visible: infoMouse.containsMouse
+                        ToolTip.text: "Media details"
+                        ToolTip.delay: 600
+                    }
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: mediaDetailsPopup
+        x: Math.max(12, root.width - width - 24)
+        y: 82
+        width: 420
+        height: Math.min(detailsColumn.implicitHeight + 36, root.height - 100)
+        padding: 18
+        modal: false
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        background: Rectangle {
+            radius: 0
+            color: "#F01B1D22"
+            border.color: "#66FFFFFF"
+            border.width: 1
+        }
+
+        contentItem: Flickable {
+            clip: true
+            contentWidth: detailsColumn.width
+            contentHeight: detailsColumn.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+
+            ColumnLayout {
+                id: detailsColumn
+                width: 384
+                spacing: 10
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "MEDIA DETAILS"
+                    color: "#FFFFFF"
+                    font.pixelSize: 17
+                    font.weight: Font.Bold
+                    font.letterSpacing: 0.7
+                    elide: Text.ElideRight
+                }
+
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#66FFFFFF" }
+
+                Repeater {
+                    model: root.mediaDetailRows
+
+                    delegate: RowLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        Text {
+                            Layout.preferredWidth: 148
+                            text: modelData.label
+                            color: "#AFFFFFFF"
+                            font.pixelSize: 14
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.value
+                            color: "#FFFFFF"
+                            font.pixelSize: 14
+                            horizontalAlignment: Text.AlignRight
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+
+                Rectangle { Layout.fillWidth: true; height: 1; color: "#66FFFFFF" }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "AUDIO"
+                    color: "#FFFFFF"
+                    font.pixelSize: 15
+                    font.weight: Font.Bold
+                    font.letterSpacing: 0.5
+                }
+
+                Repeater {
+                    model: root.audioDetailRows
+
+                    delegate: RowLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        Text {
+                            Layout.preferredWidth: 148
+                            text: modelData.label
+                            color: "#AFFFFFFF"
+                            font.pixelSize: 14
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.value
+                            color: "#FFFFFF"
+                            font.pixelSize: 14
+                            horizontalAlignment: Text.AlignRight
+                            elide: Text.ElideRight
                         }
                     }
                 }
