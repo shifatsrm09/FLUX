@@ -849,7 +849,7 @@ Item {
                             implicitWidth: 24
                             implicitHeight: 24
 
-                            readonly property bool canDecrease: !!(root.player && root.player.subtitleScale > 50)
+                            readonly property bool canDecrease: !!(root.player && root.player.subtitleScale > 25)
 
                             Rectangle {
                                 anchors.fill: parent

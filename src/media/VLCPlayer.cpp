@@ -1716,7 +1716,7 @@ QString VLCPlayer::currentSubtitleType() const {
 }
 
 void VLCPlayer::setSubtitleScale(int scale) {
-    scale = std::clamp(scale, 50, 200);
+    scale = std::clamp(scale, 25, 200);
     if (m_subtitleScale == scale) return;
 
     m_subtitleScale = scale;
@@ -1728,7 +1728,7 @@ void VLCPlayer::setSubtitleScale(int scale) {
 
 void VLCPlayer::increaseSubtitleScale() {
 
-    setSubtitleScale(std::min(200, m_subtitleScale + 10));
+    setSubtitleScale(std::min(200, m_subtitleScale + 5));
 
 }
 
@@ -1736,7 +1736,7 @@ void VLCPlayer::increaseSubtitleScale() {
 
 void VLCPlayer::decreaseSubtitleScale() {
 
-    setSubtitleScale(std::max(50, m_subtitleScale - 10));
+    setSubtitleScale(std::max(25, m_subtitleScale - 5));
 
 }
 
