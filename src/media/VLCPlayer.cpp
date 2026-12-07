@@ -792,6 +792,8 @@ void VLCPlayer::play(const QString &mediaUrl) {
     }
 
     libvlc_media_player_set_media(m_mediaPlayer, m_currentMedia);
+    libvlc_video_set_spu_delay(m_mediaPlayer, static_cast<int64_t>(m_subtitleDelayMs) * 1000);
+    emit subtitleDelayChanged();
     libvlc_media_player_set_rate(m_mediaPlayer, 1.0f);
 
     // A new stream starts fresh: drop any seek still queued for the previous one
@@ -1147,6 +1149,11 @@ void VLCPlayer::notifyVideoSize(int w, int h) {
 
 void VLCPlayer::updateTracks() {
     if (!m_mediaPlayer) return;
+    if (m_currentMedia && m_subtitleDelayMs != 0) {
+        // VLC resets its internal subtitle offset on media changes. Reapply the
+        // user's current offset once the new input exposes its tracks.
+        libvlc_video_set_spu_delay(m_mediaPlayer, static_cast<int64_t>(m_subtitleDelayMs) * 1000);
+    }
 
     QVariantMap details;
     details.insert(QStringLiteral("title"), QFileInfo(QUrl(m_url).isLocalFile()
@@ -1830,6 +1837,25 @@ void VLCPlayer::decreaseSubtitleScale() {
 
     setSubtitleScale(std::max(25, m_subtitleScale - 5));
 
+}
+
+
+int VLCPlayer::subtitleDelayMs() const {
+    return m_subtitleDelayMs;
+}
+
+void VLCPlayer::setSubtitleDelayMs(int delayMs) {
+    const int bounded = std::clamp(delayMs, -10000, 10000);
+    if (m_subtitleDelayMs == bounded) return;
+    m_subtitleDelayMs = bounded;
+    if (m_mediaPlayer && m_currentMedia) {
+        libvlc_video_set_spu_delay(m_mediaPlayer, static_cast<int64_t>(bounded) * 1000);
+    }
+    emit subtitleDelayChanged();
+}
+
+void VLCPlayer::adjustSubtitleDelayMs(int deltaMs) {
+    setSubtitleDelayMs(subtitleDelayMs() + deltaMs);
 }
 
 

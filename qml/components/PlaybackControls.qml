@@ -13,8 +13,8 @@ Item {
     property bool hasEpisodes: false
     property bool episodesOpen: false
 
-    readonly property bool menuOpen: tracksPopup.visible || root.episodesOpen || serverPopup.visible
-    property bool isUserInteracting: (seekSlider.pressed || seekGraceArea.pressed || volumeSlider.pressed || tracksPopup.visible || controlsHover.hovered || root.episodesOpen || serverPopup.visible)
+    readonly property bool menuOpen: tracksPopup.visible || settingsPopup.visible || subtitleDelayPopup.visible || root.episodesOpen || serverPopup.visible
+    property bool isUserInteracting: (seekSlider.pressed || seekGraceArea.pressed || volumeSlider.pressed || tracksPopup.visible || settingsPopup.visible || subtitleDelayPopup.visible || controlsHover.hovered || root.episodesOpen || serverPopup.visible)
 
     // Used to stop the "press outside closes popup" + "click toggles popup" double-fire
     property double popupClosedAt: 0
@@ -27,6 +27,8 @@ Item {
     function closeMenus() {
         tracksPopup.close()
         serverPopup.close()
+        settingsPopup.close()
+        subtitleDelayPopup.close()
     }
 
     implicitHeight: controlsColumn.implicitHeight
@@ -474,6 +476,26 @@ Item {
                 }
             }
 
+            // Subtitle playback settings
+            IconButton {
+                id: settingsBtn
+                iconName: "settings"
+                iconSize: 22
+                tip: "Subtitle settings"
+                iconColor: settingsPopup.visible || subtitleDelayPopup.visible ? Theme.accentHover : "#FFFFFF"
+
+                onClicked: {
+                    if (subtitleDelayPopup.visible) {
+                        subtitleDelayPopup.close()
+                    } else if (settingsPopup.visible) {
+                        settingsPopup.close()
+                    } else {
+                        tracksPopup.close()
+                        settingsPopup.open()
+                    }
+                }
+            }
+
             // Episode list
             IconButton {
                 id: episodesBtn
@@ -493,6 +515,8 @@ Item {
                 tip: "Audio & Subtitles"
 
                 onClicked: {
+                    settingsPopup.close()
+                    subtitleDelayPopup.close()
                     if (tracksPopup.visible) {
                         tracksPopup.close()
                     } else if (Date.now() - root.popupClosedAt > 250) {
@@ -705,6 +729,293 @@ Item {
                         if (serverPopup.activeServer !== "Circle FTP" && window && window.switchTopPickToServer) {
                             window.switchTopPickToServer(3)
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- Subtitle settings menu ------------------------------------------------------------
+    Popup {
+        id: settingsPopup
+        parent: settingsBtn
+        x: settingsBtn.width - width
+        y: -height - 12
+        width: 218
+        padding: 8
+        modal: false
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+        background: Rectangle {
+            radius: 10
+            color: "#F2101015"
+            border.width: 1
+            border.color: "#33FFFFFF"
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 4
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 40
+                radius: 6
+                color: delayOptionMouse.containsMouse ? "#20FFFFFF" : "transparent"
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "Subtitle Delay"
+                        color: Theme.text
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                    }
+                    FluxIcon {
+                        name: "chevronRight"
+                        size: 16
+                        color: Theme.textDim
+                    }
+                }
+
+                MouseArea {
+                    id: delayOptionMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        settingsPopup.close()
+                        Qt.callLater(function() { subtitleDelayPopup.open() })
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                height: 40
+                radius: 6
+                color: "transparent"
+                opacity: 0.48
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: "VLSUB"
+                        color: Theme.textDim
+                        font.pixelSize: 13
+                    }
+                    Text {
+                        text: "LOCKED"
+                        color: Theme.textMute
+                        font.pixelSize: 9
+                        font.weight: Font.Bold
+                        font.letterSpacing: 0.5
+                    }
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: subtitleDelayPopup
+        parent: settingsBtn
+        x: settingsBtn.width - width
+        y: -height - 12
+        width: 300
+        padding: 16
+        modal: false
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+        background: Rectangle {
+            radius: 10
+            color: "#F2101015"
+            border.width: 1
+            border.color: "#33FFFFFF"
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 12
+
+            Text {
+                text: "Subtitle Delay"
+                color: Theme.text
+                font.pixelSize: 15
+                font.weight: Font.Bold
+            }
+
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 8
+
+                Button {
+                    text: "−"
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 32
+                    enabled: !!root.player && root.player.selectedSubtitleTrack >= 0
+                             && root.player.subtitleDelayMs > -10000
+                    onClicked: if (root.player) root.player.adjustSubtitleDelayMs(-50)
+                    background: Rectangle {
+                        radius: 5
+                        color: parent.down ? "#40FFFFFF" : (parent.hovered ? "#26FFFFFF" : "#14000000")
+                        border.color: "#2EFFFFFF"
+                        border.width: 1
+                    }
+                    contentItem: Text {
+                        text: "−"
+                        color: parent.enabled ? Theme.text : Theme.textMute
+                        font.pixelSize: 20
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Show subtitles earlier"
+                }
+
+                Text {
+                    Layout.preferredWidth: 86
+                    horizontalAlignment: Text.AlignHCenter
+                    text: {
+                        var delay = root.player ? root.player.subtitleDelayMs : 0
+                        return delay > 0 ? "+" + delay + " ms" : delay + " ms"
+                    }
+                    color: Theme.text
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
+
+                Button {
+                    text: "+"
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 32
+                    enabled: !!root.player && root.player.selectedSubtitleTrack >= 0
+                             && root.player.subtitleDelayMs < 10000
+                    onClicked: if (root.player) root.player.adjustSubtitleDelayMs(50)
+                    background: Rectangle {
+                        radius: 5
+                        color: parent.down ? "#40FFFFFF" : (parent.hovered ? "#26FFFFFF" : "#14000000")
+                        border.color: "#2EFFFFFF"
+                        border.width: 1
+                    }
+                    contentItem: Text {
+                        text: "+"
+                        color: parent.enabled ? Theme.text : Theme.textMute
+                        font.pixelSize: 20
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    ToolTip.visible: hovered
+                    ToolTip.text: "Show subtitles later"
+                }
+            }
+
+            Slider {
+                id: subtitleDelaySlider
+                Layout.fillWidth: true
+                from: -10000
+                to: 10000
+                stepSize: 50
+                snapMode: Slider.SnapAlways
+                enabled: !!root.player && root.player.selectedSubtitleTrack >= 0
+                value: root.player ? root.player.subtitleDelayMs : 0
+                onMoved: {
+                    if (root.player) root.player.setSubtitleDelayMs(Math.round(value / 50) * 50)
+                }
+
+                Connections {
+                    target: root.player
+                    function onSubtitleDelayChanged() {
+                        if (root.player) subtitleDelaySlider.value = root.player.subtitleDelayMs
+                    }
+                }
+
+                background: Item {
+                    x: subtitleDelaySlider.leftPadding
+                    y: subtitleDelaySlider.topPadding + subtitleDelaySlider.availableHeight / 2 - height / 2
+                    width: subtitleDelaySlider.availableWidth
+                    height: 18
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width
+                        height: 4
+                        radius: 2
+                        color: "#4DFFFFFF"
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: Math.min(subtitleDelaySlider.visualPosition, 0.5) * parent.width
+                        width: Math.abs(subtitleDelaySlider.visualPosition - 0.5) * parent.width
+                        height: 4
+                        radius: 2
+                        color: Theme.accentHover
+                    }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: parent.width / 2 - 1
+                        width: 2
+                        height: 12
+                        radius: 1
+                        color: "#CCFFFFFF"
+                    }
+                }
+
+                handle: Rectangle {
+                    x: subtitleDelaySlider.leftPadding + subtitleDelaySlider.visualPosition * subtitleDelaySlider.availableWidth - width / 2
+                    y: subtitleDelaySlider.topPadding + subtitleDelaySlider.availableHeight / 2 - height / 2
+                    width: 14
+                    height: 14
+                    radius: 7
+                    color: subtitleDelaySlider.pressed ? Theme.accent : "#FFFFFF"
+                    border.width: 1
+                    border.color: "#80FFFFFF"
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "Select a subtitle track first"
+                    color: Theme.textDim
+                    font.pixelSize: 11
+                    visible: !root.player || root.player.selectedSubtitleTrack < 0
+                }
+
+                Button {
+                    text: "Reset"
+                    enabled: !!root.player && root.player.subtitleDelayMs !== 0
+                    onClicked: if (root.player) root.player.setSubtitleDelayMs(0)
+                    opacity: enabled ? 1.0 : 0.55
+                    implicitWidth: 82
+                    implicitHeight: 32
+                    background: Rectangle {
+                        radius: 5
+                        color: parent.down ? Theme.accentPressed
+                                           : (parent.hovered ? Theme.accentHover : Theme.accent)
+                        border.color: "#A0FFFFFF"
+                        border.width: 1
+                    }
+                    contentItem: Text {
+                        text: parent.text
+                        color: "#FFFFFF"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                     }
                 }
             }

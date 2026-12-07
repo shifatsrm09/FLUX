@@ -613,7 +613,7 @@ Rectangle {
 
                         visible: label.length > 0
                         anchors.right: infoButton.left
-                        anchors.rightMargin: 8
+                        anchors.rightMargin: 16
                         anchors.verticalCenter: titleText.verticalCenter
                         anchors.verticalCenterOffset: 4
                         implicitHeight: 24

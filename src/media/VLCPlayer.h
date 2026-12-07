@@ -40,6 +40,7 @@ class VLCPlayer : public QObject {
     Q_PROPERTY(QVariantList subtitleTracks READ subtitleTracks NOTIFY subtitleTracksChanged)
     Q_PROPERTY(int selectedSubtitleTrack READ selectedSubtitleTrack WRITE selectSubtitleTrack NOTIFY selectedSubtitleTrackChanged)
     Q_PROPERTY(int subtitleScale READ subtitleScale WRITE setSubtitleScale NOTIFY subtitleScaleChanged)
+    Q_PROPERTY(int subtitleDelayMs READ subtitleDelayMs NOTIFY subtitleDelayChanged)
     Q_PROPERTY(bool isCurrentSubtitleScalable READ isCurrentSubtitleScalable NOTIFY selectedSubtitleTrackChanged)
     Q_PROPERTY(QString currentSubtitleType READ currentSubtitleType NOTIFY selectedSubtitleTrackChanged)
 
@@ -131,6 +132,9 @@ public slots:
     Q_INVOKABLE void setSubtitleScale(int scale);
     Q_INVOKABLE void increaseSubtitleScale();
     Q_INVOKABLE void decreaseSubtitleScale();
+    int subtitleDelayMs() const;
+    Q_INVOKABLE void setSubtitleDelayMs(int delayMs);
+    Q_INVOKABLE void adjustSubtitleDelayMs(int deltaMs);
 
     // Teleparty: apply another member's action. These never emit userToggledPlay /
     // userSeeked, so an applied action is not broadcast back to the session.
@@ -166,6 +170,7 @@ signals:
     void subtitleTracksChanged();
     void selectedSubtitleTrackChanged();
     void subtitleScaleChanged();
+    void subtitleDelayChanged();
     void errorOccurred(const QString &message);
     void mediaPlayerRecreated();
     void languagePreferencesChanged();
@@ -265,6 +270,7 @@ private:
     // Playback rate (1.0 = normal speed; adaptive Teleparty drift control uses 0.96..1.04)
     double m_playbackRate = 1.0;
     int m_subtitleScale = 100;
+    int m_subtitleDelayMs = 0;
     QTimer *m_subScaleTimer = nullptr;
     void applySubtitleScaleLive();
 
