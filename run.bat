@@ -9,7 +9,7 @@ echo =======================================================
 :: Close every running FLUX instance before building so the output executable is not locked
 echo [*] Closing any running FLUX instances...
 taskkill /F /T /IM FLUX.exe >nul 2>&1
-timeout /t 1 /nobreak >nul
+powershell -NoProfile -Command "Start-Sleep -Milliseconds 800" >nul 2>&1
 
 :: 1. Clean up old temporary binaries from previous runs
 del /q /f "build\Release\FLUX_old_*.exe" >nul 2>&1
