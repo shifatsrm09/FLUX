@@ -1777,7 +1777,7 @@ void VLCPlayer::loadVlsubLanguages() {
     m_vlsubLanguagesLoading = true;
     QNetworkRequest request(QUrl(QStringLiteral("https://api.opensubtitles.com/api/v1/infos/languages")));
     request.setRawHeader("Api-Key", openSubtitlesApiKey());
-    request.setRawHeader("User-Agent", "FLUX/2.2.6");
+    request.setRawHeader("User-Agent", "FLUX/2.3.0");
     request.setRawHeader("Accept", "application/json");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     auto *reply = m_vlsubNetwork.get(request);
@@ -1867,7 +1867,7 @@ void VLCPlayer::searchVlsub(const QString &query, const QString &language, bool 
     QNetworkRequest request(url);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setRawHeader("Api-Key", openSubtitlesApiKey());
-    request.setRawHeader("User-Agent", "FLUX/2.2.6");
+    request.setRawHeader("User-Agent", "FLUX/2.3.0");
     request.setRawHeader("Accept", "application/json");
     m_vlsubResults.clear();
     emit vlsubResultsChanged();
@@ -1927,7 +1927,7 @@ void VLCPlayer::requestVlsubDownload(int fileId, const QString &displayName, int
     QNetworkRequest request(QUrl(QStringLiteral("https://api.opensubtitles.com/api/v1/download")));
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
     request.setRawHeader("Api-Key", openSubtitlesApiKey());
-    request.setRawHeader("User-Agent", "FLUX/2.2.6");
+    request.setRawHeader("User-Agent", "FLUX/2.3.0");
     request.setRawHeader("Accept", "application/json");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     auto *reply = m_vlsubNetwork.post(request, QJsonDocument(QJsonObject{{QStringLiteral("file_id"), fileId},

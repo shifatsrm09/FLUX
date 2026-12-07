@@ -7,7 +7,7 @@
 ; The self-updater downloads the release asset named  FLUX-<version>-Setup.exe
 ; and runs it silently:  FLUX-<version>-Setup.exe /S /NOGUI /D=<install dir>
 !ifndef VERSION
-  !define VERSION "2.2.6"
+  !define VERSION "2.3.0"
 !endif
 
 ; General — Discord-style per-user zero-click setup:
@@ -112,7 +112,7 @@ Section "FLUX" SecMain
 
     !insertmacro WriteProgress "35|INSTALLING UPDATE 1 OF 1"
     SetOutPath "$INSTDIR"
-    File /r /x "flux_test_*.exe" /x "*.lib" /x "*.exp" "..\dist\FLUX-${VERSION}\*.*"
+    File /r /x "flux_test_*.exe" /x "FLUX.exe.*" /x "*.lib" /x "*.exp" "..\dist\FLUX-${VERSION}\*.*"
 
     ; Write uninstaller
     !insertmacro WriteProgress "88|INSTALLING UPDATE 1 OF 1"
