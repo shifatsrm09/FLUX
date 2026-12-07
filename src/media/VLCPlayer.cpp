@@ -8,6 +8,17 @@
 #include <QUrl>
 #include <QRegularExpression>
 #include <QHash>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
+#include <QDir>
+#include <QStandardPaths>
+#include <QTimer>
+#include <QFile>
+#include <QDateTime>
+#include <QUrlQuery>
 #include <QStringList>
 #include <algorithm>
 #include <cmath>
@@ -50,6 +61,11 @@ namespace Flux {
 // ============================================================================
 namespace {
 
+QByteArray openSubtitlesApiKey() {
+    QSettings settings(QSettings::IniFormat, QSettings::UserScope,
+                       QStringLiteral("FLUX"), QStringLiteral("FLUX"));
+    return settings.value(QStringLiteral("vlsub/apiKey")).toString().trimmed().toUtf8();
+}
 // Full language names (and unambiguous 3-letter codes) -> canonical display name
 const QHash<QString, QString> &languageAliases() {
     static const QHash<QString, QString> aliases = []() {
@@ -680,6 +696,7 @@ void VLCPlayer::handleVlcEvent(const libvlc_event_t *event, void *opaque) {
 void VLCPlayer::setUrl(const QString &url) {
     if (m_url == url) return;
     m_url = url;
+    m_vlsubTrackIds.clear();
     m_lastStatsBytes = -1;
     m_lastStatsSampleMs = 0;
     m_liveInputBitrate = 0;
@@ -1262,6 +1279,9 @@ void VLCPlayer::updateTracks() {
     while (cur) {
         const QString rawName = cur->psz_name ? QString::fromUtf8(cur->psz_name) : QString("Subtitle %1").arg(cur->i_id);
         QVariantMap tr = makeTrack(cur->i_id, rawName);
+        if (m_vlsubTrackIds.contains(cur->i_id)) {
+            tr["name"] = QStringLiteral("[VLSUB] ") + m_vlsubTrackIds.value(cur->i_id);
+        }
         const QString st = subTypeMap.value(cur->i_id, QStringLiteral("text"));
         tr["subType"] = st;
         tr["isBitmap"] = (st == QLatin1String("bitmap"));
@@ -1712,6 +1732,287 @@ void VLCPlayer::learnSubtitleChoice(int spuId) {
 
 void VLCPlayer::refreshTracks() {
     updateTracks();
+}
+bool VLCPlayer::vlsubApiKeyConfigured() const {
+    return !openSubtitlesApiKey().isEmpty();
+}
+
+QString VLCPlayer::vlsubApiKey() const {
+    return QString::fromUtf8(openSubtitlesApiKey());
+}
+
+void VLCPlayer::setVlsubApiKey(const QString &apiKey) {
+    const QString cleaned = apiKey.trimmed();
+    QSettings settings(QSettings::IniFormat, QSettings::UserScope,
+                       QStringLiteral("FLUX"), QStringLiteral("FLUX"));
+    const QString current = settings.value(QStringLiteral("vlsub/apiKey")).toString();
+    if (current == cleaned) return;
+
+    if (cleaned.isEmpty())
+        settings.remove(QStringLiteral("vlsub/apiKey"));
+    else
+        settings.setValue(QStringLiteral("vlsub/apiKey"), cleaned);
+    settings.sync();
+
+    m_vlsubLanguages.clear();
+    m_vlsubLanguagesLoaded = false;
+    m_vlsubResults.clear();
+    emit vlsubLanguagesChanged();
+    emit vlsubResultsChanged();
+    emit vlsubApiKeyConfiguredChanged();
+    emit vlsubApiKeyChanged();
+    m_vlsubStatus = cleaned.isEmpty()
+        ? QStringLiteral("OpenSubtitles API key removed. Add one in Settings > VLSUB to unlock subtitle search.")
+        : QStringLiteral("OpenSubtitles API key saved. VLSub is unlocked.");
+    emit vlsubStatusChanged();
+}
+
+void VLCPlayer::loadVlsubLanguages() {
+    if (m_vlsubLanguagesLoading || m_vlsubLanguagesLoaded) return;
+    if (!vlsubApiKeyConfigured()) {
+        m_vlsubStatus = QStringLiteral("Add your OpenSubtitles API key in Settings > VLSUB to use VLSub.");
+        emit vlsubStatusChanged();
+        return;
+    }
+    m_vlsubLanguagesLoading = true;
+    QNetworkRequest request(QUrl(QStringLiteral("https://api.opensubtitles.com/api/v1/infos/languages")));
+    request.setRawHeader("Api-Key", openSubtitlesApiKey());
+    request.setRawHeader("User-Agent", "FLUX/2.2.6");
+    request.setRawHeader("Accept", "application/json");
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    auto *reply = m_vlsubNetwork.get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        m_vlsubLanguagesLoading = false;
+        const auto json = QJsonDocument::fromJson(reply->readAll()).object();
+        QVariantList languages;
+        if (reply->error() == QNetworkReply::NoError) {
+            for (const QJsonValue &item : json.value(QStringLiteral("data")).toArray()) {
+                const auto language = item.toObject();
+                const QString code = language.value(QStringLiteral("language_code")).toString();
+                const QString name = language.value(QStringLiteral("language_name")).toString();
+                if (!code.isEmpty() && !name.isEmpty())
+                    languages.append(QVariantMap{{QStringLiteral("name"), name}, {QStringLiteral("code"), code}});
+            }
+        }
+        if (!languages.isEmpty()) {
+            std::sort(languages.begin(), languages.end(), [](const QVariant &a, const QVariant &b) {
+                return a.toMap().value(QStringLiteral("name")).toString().localeAwareCompare(
+                           b.toMap().value(QStringLiteral("name")).toString()) < 0;
+            });
+            m_vlsubLanguages = languages;
+            m_vlsubLanguagesLoaded = true;
+            emit vlsubLanguagesChanged();
+        }
+        reply->deleteLater();
+    });
+}
+
+void VLCPlayer::searchVlsub(const QString &query, const QString &language, bool byHash, int season, int episode) {
+    if (!vlsubApiKeyConfigured()) {
+        m_vlsubStatus = QStringLiteral("Add your OpenSubtitles API key in Settings > VLSUB to use VLSub.");
+        emit vlsubStatusChanged();
+        return;
+    }
+    const QString title = query.trimmed();
+    if (!byHash && title.isEmpty()) {
+        m_vlsubStatus = QStringLiteral("Enter a movie or episode title.");
+        emit vlsubStatusChanged();
+        return;
+    }
+    QUrl url(QStringLiteral("https://api.opensubtitles.com/api/v1/subtitles"));
+    QUrlQuery params;
+    if (!language.trimmed().isEmpty()) params.addQueryItem(QStringLiteral("languages"), language.trimmed().toLower());
+    if (byHash) {
+        const QUrl mediaUrl(m_url);
+        QString localPath = mediaUrl.isLocalFile() ? mediaUrl.toLocalFile() : m_url;
+        if (!QFileInfo(localPath).isFile()) localPath.clear();
+        QFile media(localPath);
+        const qint64 size = QFileInfo(localPath).size();
+        constexpr qint64 chunkSize = 65536;
+        if (!media.open(QIODevice::ReadOnly) || size < chunkSize * 2) {
+            m_vlsubStatus = QStringLiteral("Hash search needs a local video at least 128 KB in size. Try Search by name.");
+            emit vlsubStatusChanged();
+            return;
+        }
+        const QByteArray first = media.read(chunkSize);
+        if (!media.seek(size - chunkSize)) {
+            m_vlsubStatus = QStringLiteral("Could not read this video for hash search.");
+            emit vlsubStatusChanged();
+            return;
+        }
+        const QByteArray last = media.read(chunkSize);
+        quint64 hash = static_cast<quint64>(size);
+        for (const QByteArray *chunk : {&first, &last}) {
+            for (qsizetype offset = 0; offset + 8 <= chunk->size(); offset += 8) {
+                quint64 word = 0;
+                for (int byte = 0; byte < 8; ++byte)
+                    word |= static_cast<quint64>(static_cast<unsigned char>((*chunk)[offset + byte])) << (byte * 8);
+                hash += word;
+            }
+        }
+        params.addQueryItem(QStringLiteral("moviehash"), QStringLiteral("%1").arg(hash, 16, 16, QLatin1Char('0')));
+        params.addQueryItem(QStringLiteral("moviebytesize"), QString::number(size));
+    } else {
+        QString searchTitle = title;
+        searchTitle.replace(QRegularExpression(QStringLiteral("\\.(mkv|mp4|m4v|avi|mov|webm|wmv|ts|m2ts)$"),
+                                                QRegularExpression::CaseInsensitiveOption), QString());
+        searchTitle.replace(QRegularExpression(QStringLiteral("[._]+")), QStringLiteral(" "));
+        searchTitle = searchTitle.simplified().toLower();
+        params.addQueryItem(QStringLiteral("query"), searchTitle);
+        if (season > 0 && episode > 0) params.addQueryItem(QStringLiteral("type"), QStringLiteral("episode"));
+        if (season > 0) params.addQueryItem(QStringLiteral("season_number"), QString::number(season));
+        if (episode > 0) params.addQueryItem(QStringLiteral("episode_number"), QString::number(episode));
+    }
+    url.setQuery(params);
+    QNetworkRequest request(url);
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    request.setRawHeader("Api-Key", openSubtitlesApiKey());
+    request.setRawHeader("User-Agent", "FLUX/2.2.6");
+    request.setRawHeader("Accept", "application/json");
+    m_vlsubResults.clear();
+    emit vlsubResultsChanged();
+    m_vlsubStatus = QStringLiteral("Searching subtitles…");
+    emit vlsubStatusChanged();
+    auto *reply = m_vlsubNetwork.get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        const auto json = QJsonDocument::fromJson(reply->readAll()).object();
+        m_vlsubResults.clear();
+        const QJsonArray results = json.value(QStringLiteral("data")).toArray();
+        for (const QJsonValue &resultValue : results) {
+            const QJsonObject result = resultValue.toObject();
+            const QJsonObject attributes = result.value(QStringLiteral("attributes")).toObject();
+            const QJsonArray files = attributes.value(QStringLiteral("files")).toArray();
+            for (const QJsonValue &fileValue : files) {
+                const QJsonObject file = fileValue.toObject();
+                m_vlsubResults.append(QVariantMap{
+                    {QStringLiteral("name"), file.value(QStringLiteral("file_name")).toString()},
+                    {QStringLiteral("fileId"), file.value(QStringLiteral("file_id")).toInt()},
+                    {QStringLiteral("language"), attributes.value(QStringLiteral("language")).toString()},
+                    {QStringLiteral("release"), attributes.value(QStringLiteral("release")).toString()},
+                    {QStringLiteral("downloads"), attributes.value(QStringLiteral("download_count")).toInt()}
+                });
+            }
+        }
+        if (reply->error() == QNetworkReply::NoError) {
+            m_vlsubStatus = m_vlsubResults.isEmpty() ? QStringLiteral("No subtitles found.") : QStringLiteral("Select a subtitle to download.");
+        } else {
+            const QString detail = json.value(QStringLiteral("message")).toString();
+            m_vlsubStatus = detail.isEmpty()
+                ? QStringLiteral("Subtitle search failed (%1). Check your connection.").arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt())
+                : detail;
+        }
+        emit vlsubResultsChanged();
+        emit vlsubStatusChanged();
+        reply->deleteLater();
+    });
+}
+
+void VLCPlayer::downloadVlsubSubtitle(int resultIndex) {
+    if (m_vlsubDownloadBusy || resultIndex < 0 || resultIndex >= m_vlsubResults.size()) return;
+    if (!vlsubApiKeyConfigured()) {
+        m_vlsubStatus = QStringLiteral("Add your OpenSubtitles API key in Settings > VLSUB to use VLSub.");
+        emit vlsubStatusChanged();
+        return;
+    }
+    const QVariantMap chosen = m_vlsubResults.at(resultIndex).toMap();
+    const int fileId = chosen.value(QStringLiteral("fileId")).toInt();
+    const QString displayName = chosen.value(QStringLiteral("name")).toString();
+    if (fileId <= 0) return;
+    m_vlsubDownloadBusy = true;
+    emit vlsubDownloadBusyChanged();
+    requestVlsubDownload(fileId, displayName, 0);
+}
+
+void VLCPlayer::requestVlsubDownload(int fileId, const QString &displayName, int retry) {
+    QNetworkRequest request(QUrl(QStringLiteral("https://api.opensubtitles.com/api/v1/download")));
+    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    request.setRawHeader("Api-Key", openSubtitlesApiKey());
+    request.setRawHeader("User-Agent", "FLUX/2.2.6");
+    request.setRawHeader("Accept", "application/json");
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    auto *reply = m_vlsubNetwork.post(request, QJsonDocument(QJsonObject{{QStringLiteral("file_id"), fileId},
+                                                                        {QStringLiteral("sub_format"), QStringLiteral("srt")}}).toJson(QJsonDocument::Compact));
+    m_vlsubStatus = QStringLiteral("Preparing subtitle download…");
+    emit vlsubStatusChanged();
+    connect(reply, &QNetworkReply::finished, this, [this, reply, displayName, fileId, retry]() {
+        const int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        const QByteArray response = reply->readAll();
+        const auto json = QJsonDocument::fromJson(response).object();
+        if ((httpStatus == 502 || httpStatus == 503 || httpStatus == 504) && retry < 2) {
+            reply->deleteLater();
+            m_vlsubStatus = QStringLiteral("OpenSubtitles is temporarily unavailable. Retrying (%1/2)…").arg(retry + 1);
+            emit vlsubStatusChanged();
+            QTimer::singleShot(1500 * (retry + 1), this, [this, fileId, displayName, retry]() {
+                requestVlsubDownload(fileId, displayName, retry + 1);
+            });
+            return;
+        }
+        const QUrl link(json.value(QStringLiteral("link")).toString());
+        if (reply->error() != QNetworkReply::NoError || !link.isValid() || link.scheme() != QStringLiteral("https")) {
+            const QString message = json.value(QStringLiteral("message")).toString();
+            m_vlsubStatus = httpStatus == 503 || httpStatus == 502 || httpStatus == 504
+                ? QStringLiteral("OpenSubtitles is still unavailable (HTTP %1). Please try again shortly.").arg(httpStatus)
+                : (message.isEmpty() ? QStringLiteral("Subtitle download failed (HTTP %1).").arg(httpStatus) : message);
+            emit vlsubStatusChanged();
+            m_vlsubDownloadBusy = false;
+            emit vlsubDownloadBusyChanged();
+            reply->deleteLater();
+            return;
+        }
+        reply->deleteLater();
+        QNetworkRequest fileRequest(link);
+        fileRequest.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+        auto *fileReply = m_vlsubNetwork.get(fileRequest);
+        connect(fileReply, &QNetworkReply::finished, this, [this, fileReply, displayName]() {
+            const QByteArray bytes = fileReply->readAll();
+            const QString error = fileReply->errorString();
+            const int status = fileReply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+            fileReply->deleteLater();
+            if (bytes.isEmpty() || status >= 400 || !m_mediaPlayer) {
+                m_vlsubStatus = QStringLiteral("Could not load downloaded subtitle (HTTP %1): %2").arg(status).arg(error);
+                emit vlsubStatusChanged();
+                m_vlsubDownloadBusy = false;
+                emit vlsubDownloadBusyChanged();
+                return;
+            }
+            const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/subtitles");
+            QDir().mkpath(folder);
+            QString base = QFileInfo(QUrl(m_url).isLocalFile() ? QUrl(m_url).toLocalFile() : m_url).completeBaseName();
+            base.replace(QRegularExpression(QStringLiteral("[^A-Za-z0-9._-]")), QStringLiteral("_"));
+            const QString path = folder + QStringLiteral("/VLSUB_%1_%2.srt").arg(base.isEmpty() ? QStringLiteral("media") : base)
+                                     .arg(QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMddhhmmsszzz")));
+            QFile output(path);
+            if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size()) {
+                m_vlsubStatus = QStringLiteral("Could not save the downloaded subtitle.");
+                emit vlsubStatusChanged();
+                m_vlsubDownloadBusy = false;
+                emit vlsubDownloadBusyChanged();
+                return;
+            }
+            output.close();
+            const QByteArray uri = QUrl::fromLocalFile(path).toEncoded();
+            if (libvlc_media_player_add_slave(m_mediaPlayer, libvlc_media_slave_type_subtitle, uri.constData(), true) != 0) {
+                m_vlsubStatus = QStringLiteral("Subtitle downloaded, but VLC could not attach it.");
+                emit vlsubStatusChanged();
+                m_vlsubDownloadBusy = false;
+                emit vlsubDownloadBusyChanged();
+                return;
+            }
+            m_vlsubStatus = QStringLiteral("Subtitle loaded.");
+            emit vlsubStatusChanged();
+            m_vlsubDownloadBusy = false;
+            emit vlsubDownloadBusyChanged();
+            QTimer::singleShot(700, this, [this, path, displayName]() {
+                const int id = selectedSubtitleTrack();
+                if (id >= 0) {
+                    QString label = displayName;
+                    if (label.endsWith(QStringLiteral(".srt"), Qt::CaseInsensitive)) label.chop(4);
+                    m_vlsubTrackIds.insert(id, label.isEmpty() ? QStringLiteral("Downloaded") : label);
+                }
+                updateTracks();
+            });
+        });
+    });
 }
 
 int VLCPlayer::selectedAudioTrack() const {

@@ -7,6 +7,8 @@
 #include <QVariantMap>
 #include <QTimer>
 #include <QElapsedTimer>
+#include <QHash>
+#include <QNetworkAccessManager>
 #include <vlc/vlc.h>
 
 namespace Flux {
@@ -38,6 +40,12 @@ class VLCPlayer : public QObject {
     Q_PROPERTY(int selectedAudioTrack READ selectedAudioTrack WRITE selectAudioTrack NOTIFY selectedAudioTrackChanged)
 
     Q_PROPERTY(QVariantList subtitleTracks READ subtitleTracks NOTIFY subtitleTracksChanged)
+    Q_PROPERTY(QVariantList vlsubResults READ vlsubResults NOTIFY vlsubResultsChanged)
+    Q_PROPERTY(QVariantList vlsubLanguages READ vlsubLanguages NOTIFY vlsubLanguagesChanged)
+    Q_PROPERTY(QString vlsubStatus READ vlsubStatus NOTIFY vlsubStatusChanged)
+    Q_PROPERTY(bool vlsubDownloadBusy READ vlsubDownloadBusy NOTIFY vlsubDownloadBusyChanged)
+    Q_PROPERTY(bool vlsubApiKeyConfigured READ vlsubApiKeyConfigured NOTIFY vlsubApiKeyConfiguredChanged)
+    Q_PROPERTY(QString vlsubApiKey READ vlsubApiKey NOTIFY vlsubApiKeyChanged)
     Q_PROPERTY(int selectedSubtitleTrack READ selectedSubtitleTrack WRITE selectSubtitleTrack NOTIFY selectedSubtitleTrackChanged)
     Q_PROPERTY(int subtitleScale READ subtitleScale WRITE setSubtitleScale NOTIFY subtitleScaleChanged)
     Q_PROPERTY(int subtitleDelayMs READ subtitleDelayMs NOTIFY subtitleDelayChanged)
@@ -89,6 +97,12 @@ public:
     int selectedAudioTrack() const;
 
     QVariantList subtitleTracks() const { return m_subtitleTracks; }
+    QVariantList vlsubResults() const { return m_vlsubResults; }
+    QVariantList vlsubLanguages() const { return m_vlsubLanguages; }
+    QString vlsubStatus() const { return m_vlsubStatus; }
+    bool vlsubDownloadBusy() const { return m_vlsubDownloadBusy; }
+    bool vlsubApiKeyConfigured() const;
+    QString vlsubApiKey() const;
     int selectedSubtitleTrack() const;
 
     QString errorMessage() const { return m_errorMessage; }
@@ -124,6 +138,11 @@ public slots:
     Q_INVOKABLE void selectSubtitleTrack(int spuId);
     Q_INVOKABLE QString cycleSubtitleTrack();
     Q_INVOKABLE void refreshTracks();
+    Q_INVOKABLE void searchVlsub(const QString &query, const QString &language,
+                                 bool byHash = false, int season = 0, int episode = 0);
+    Q_INVOKABLE void loadVlsubLanguages();
+    Q_INVOKABLE void downloadVlsubSubtitle(int resultIndex);
+    Q_INVOKABLE void setVlsubApiKey(const QString &apiKey);
     Q_INVOKABLE void playFrom(const QString &url, qint64 startMs, qreal startPosition = -1.0);
     Q_INVOKABLE void setLanguagePreferences(const QStringList &audio, const QString &subtitle);
     int subtitleScale() const { return m_subtitleScale; }
@@ -168,6 +187,12 @@ signals:
     void audioTracksChanged();
     void selectedAudioTrackChanged();
     void subtitleTracksChanged();
+    void vlsubResultsChanged();
+    void vlsubLanguagesChanged();
+    void vlsubDownloadBusyChanged();
+    void vlsubStatusChanged();
+    void vlsubApiKeyConfiguredChanged();
+    void vlsubApiKeyChanged();
     void selectedSubtitleTrackChanged();
     void subtitleScaleChanged();
     void subtitleDelayChanged();
@@ -184,6 +209,7 @@ private:
     void setupVlcEvents();
     void detachVlcEvents();
     void updateTracks();
+    void requestVlsubDownload(int fileId, const QString &displayName, int retry);
     void applyPendingSeek();
     bool seekGuardActive() const;
     void applyMute();
@@ -218,6 +244,14 @@ private:
 
     QVariantList m_audioTracks;
     QVariantList m_subtitleTracks;
+    QVariantList m_vlsubResults;
+    QVariantList m_vlsubLanguages;
+    QString m_vlsubStatus;
+    bool m_vlsubDownloadBusy = false;
+    QNetworkAccessManager m_vlsubNetwork;
+    bool m_vlsubLanguagesLoading = false;
+    bool m_vlsubLanguagesLoaded = false;
+    QHash<int, QString> m_vlsubTrackIds;
     QString m_errorMessage;
 
     QTimer *m_pollTimer = nullptr;

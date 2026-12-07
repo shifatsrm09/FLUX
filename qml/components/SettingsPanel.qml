@@ -27,6 +27,8 @@ Popup {
     property bool showPinPrompt: false
     property string devPinErrorText: ""
     property string customCodeSavedText: ""
+    property string vlsubKeyStatus: ""
+    property bool vlsubKeyStatusError: false
 
     // Active category in left sidebar
     property string currentTab: "server"
@@ -43,6 +45,27 @@ Popup {
     readonly property color cTextWhite: "#F2F3F5"       // Primary text
     readonly property color cTextDim: "#949BA4"         // Secondary text
     readonly property color cTextMute: "#80848E"        // Helper / label text
+
+    function saveVlsubKey() {
+        var key = vlsubApiKeyInput.text.trim()
+        if (!key) {
+            vlsubKeyStatus = "Enter your OpenSubtitles API key."
+            vlsubKeyStatusError = true
+            return
+        }
+        if (!fluxPlayer) return
+        fluxPlayer.setVlsubApiKey(key)
+        vlsubKeyStatus = "API key saved. VLSub is unlocked on this account."
+        vlsubKeyStatusError = false
+    }
+
+    function removeVlsubKey() {
+        if (!fluxPlayer) return
+        fluxPlayer.setVlsubApiKey("")
+        vlsubApiKeyInput.clear()
+        vlsubKeyStatus = "API key removed. VLSub is locked."
+        vlsubKeyStatusError = false
+    }
 
     function unlockDevMode() {
         if (!fluxUser) return
@@ -261,6 +284,7 @@ Popup {
 
     onCurrentTabChanged: {
         if (srvDropdownPopup && srvDropdownPopup.visible) srvDropdownPopup.close()
+        if (currentTab === "vlsub" && fluxPlayer) vlsubApiKeyInput.text = fluxPlayer.vlsubApiKey
     }
     onClosed: {
         if (srvDropdownPopup && srvDropdownPopup.visible) srvDropdownPopup.close()
@@ -291,6 +315,7 @@ Popup {
         server3Status = ""
         server3Success = false
         if (currentTab === "") currentTab = "server"
+        if (currentTab === "vlsub" && fluxPlayer) vlsubApiKeyInput.text = fluxPlayer.vlsubApiKey
     }
 
     Overlay.modal: Rectangle { color: "#B3000000" }
@@ -513,6 +538,7 @@ Popup {
                         { id: "storage",   label: "Library & Storage",  icon: "storage" },
                         { id: "system",    label: "System",             icon: "settings" },
                         { id: "developer", label: "Developer",          icon: "shield" },
+                        { id: "vlsub",     label: "VLSUB",              icon: "subtitles" },
                         { id: "about",     label: "About",              icon: "info" }
                     ]
 
@@ -618,6 +644,7 @@ Popup {
                                 case "storage":   return "Library & Storage"
                                 case "system":    return "System & Startup"
                                 case "developer": return "Developer Options"
+                                case "vlsub":     return "VLSUB"
                                 case "about":     return "About FLUX"
                                 default:          return "Settings"
                             }
@@ -1962,7 +1989,104 @@ Popup {
                         }
 
                         // ====================================================
-                        // 7. ABOUT TAB
+                        // 7. VLSUB SETTINGS
+                        // ====================================================
+                        ColumnLayout {
+                            visible: panel.currentTab === "vlsub"
+                            Layout.fillWidth: true
+                            spacing: 12
+
+                            SteamSectionTitle { text: "OpenSubtitles API" }
+
+                            SteamCard {
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    Text {
+                                        text: "OpenSubtitles API key"
+                                        color: panel.cTextWhite
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                    }
+
+                                    Text {
+                                        text: "Enter your application API key to unlock subtitle search and downloads. FLUX stores it in your local settings; your OpenSubtitles username and password are not needed."
+                                        color: panel.cTextMute
+                                        font.pixelSize: 12
+                                        wrapMode: Text.WordWrap
+                                        Layout.fillWidth: true
+                                    }
+
+                                    TextField {
+                                        id: vlsubApiKeyInput
+                                        Layout.fillWidth: true
+                                        implicitHeight: 36
+                                        echoMode: TextInput.Normal
+                                        placeholderText: "Paste API key"
+                                        color: panel.cTextWhite
+                                        placeholderTextColor: panel.cTextMute
+                                        selectionColor: panel.cSteamBlue
+                                        selectedTextColor: "#FFFFFF"
+                                        font.pixelSize: 13
+                                        background: Rectangle {
+                                            radius: 4
+                                            color: "#171a21"
+                                            border.width: 1
+                                            border.color: vlsubApiKeyInput.activeFocus ? panel.cSteamBlue : "#384152"
+                                        }
+                                        onAccepted: panel.saveVlsubKey()
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: fluxPlayer && fluxPlayer.vlsubApiKeyConfigured
+                                              ? "A key is saved. Enter another above to replace it."
+                                              : "No key saved. VLSub is locked until you add one."
+                                        color: fluxPlayer && fluxPlayer.vlsubApiKeyConfigured ? Theme.success : panel.cTextMute
+                                        font.pixelSize: 11
+                                    }
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+
+                                        SteamButton {
+                                            text: "Save API Key"
+                                            isAccent: true
+                                            onClicked: panel.saveVlsubKey()
+                                        }
+                                        SteamButton {
+                                            visible: !!fluxPlayer && fluxPlayer.vlsubApiKeyConfigured
+                                            text: "Remove Key"
+                                            onClicked: panel.removeVlsubKey()
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                    }
+
+                                    Text {
+                                        visible: panel.vlsubKeyStatus !== ""
+                                        text: panel.vlsubKeyStatus
+                                        color: panel.vlsubKeyStatusError ? Theme.danger : Theme.success
+                                        font.pixelSize: 11
+                                        wrapMode: Text.WordWrap
+                                    }
+                                }
+                            }
+
+                            SteamCard {
+                                Text {
+                                    textFormat: Text.RichText
+                                    text: "Get an API key from <a href=\"https://www.opensubtitles.com/consumers\">OpenSubtitles API Consumers</a>."
+                                    color: panel.cTextMute
+                                    font.pixelSize: 12
+                                    onLinkActivated: function(link) { Qt.openUrlExternally(link) }
+                                }
+                            }
+                        }
+
+                        // ====================================================
+                        // 8. ABOUT TAB
                         // ====================================================
                         ColumnLayout {
                             visible: panel.currentTab === "about"

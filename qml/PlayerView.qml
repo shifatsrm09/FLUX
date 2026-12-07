@@ -417,7 +417,7 @@ Rectangle {
         property real anchorY: -1
 
         onPressed: {
-            menuWasOpenAtPress = root.menuOpen
+            menuWasOpenAtPress = root.menuOpen || (Date.now() - controlsBar.popupClosedAt < 350)
             wasActiveAtPress = (window ? window.active : true)
             var justActivated = (window && (Date.now() - window.lastActivatedAt < 350))
             wasActivationClick = (!wasActiveAtPress || justActivated)

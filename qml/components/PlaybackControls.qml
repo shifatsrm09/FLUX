@@ -13,8 +13,8 @@ Item {
     property bool hasEpisodes: false
     property bool episodesOpen: false
 
-    readonly property bool menuOpen: tracksPopup.visible || settingsPopup.visible || subtitleDelayPopup.visible || root.episodesOpen || serverPopup.visible
-    property bool isUserInteracting: (seekSlider.pressed || seekGraceArea.pressed || volumeSlider.pressed || tracksPopup.visible || settingsPopup.visible || subtitleDelayPopup.visible || controlsHover.hovered || root.episodesOpen || serverPopup.visible)
+    readonly property bool menuOpen: tracksPopup.visible || settingsPopup.visible || subtitleDelayPopup.visible || vlsubPopup.visible || root.episodesOpen || serverPopup.visible
+    property bool isUserInteracting: (seekSlider.pressed || seekGraceArea.pressed || volumeSlider.pressed || tracksPopup.visible || settingsPopup.visible || subtitleDelayPopup.visible || vlsubPopup.visible || controlsHover.hovered || root.episodesOpen || serverPopup.visible)
 
     // Used to stop the "press outside closes popup" + "click toggles popup" double-fire
     property double popupClosedAt: 0
@@ -29,6 +29,7 @@ Item {
         serverPopup.close()
         settingsPopup.close()
         subtitleDelayPopup.close()
+        vlsubPopup.close()
     }
 
     implicitHeight: controlsColumn.implicitHeight
@@ -90,6 +91,46 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: trackItem.activated()
+        }
+    }
+
+    component VlsubButton: Button {
+        property bool primary: false
+        implicitHeight: 34
+        background: Rectangle {
+            radius: 6
+            color: !parent.enabled ? Theme.bgRaised
+                 : parent.primary ? (parent.down ? Theme.accentPressed : (parent.hovered ? Theme.accentHover : Theme.accent))
+                                  : (parent.down ? Theme.surfaceTop : (parent.hovered ? Theme.surfaceHi : Theme.bgRaised))
+            border.width: 1
+            border.color: parent.primary ? Theme.accent : Theme.borderHi
+        }
+        contentItem: Text {
+            text: parent.text
+            color: parent.enabled ? Theme.text : Theme.textMute
+            font.family: Theme.fontFamily
+            font.pixelSize: 12
+            font.weight: Font.DemiBold
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            leftPadding: 10
+            rightPadding: 10
+        }
+    }
+
+    component VlsubTextField: TextField {
+        implicitHeight: 36
+        leftPadding: 10
+        rightPadding: 10
+        color: Theme.text
+        placeholderTextColor: Theme.textMute
+        font.family: Theme.fontFamily
+        font.pixelSize: 12
+        background: Rectangle {
+            radius: 6
+            color: Theme.bg
+            border.width: parent.activeFocus ? 1 : 0
+            border.color: Theme.accent
         }
     }
 
@@ -482,11 +523,13 @@ Item {
                 iconName: "settings"
                 iconSize: 22
                 tip: "Subtitle settings"
-                iconColor: settingsPopup.visible || subtitleDelayPopup.visible ? Theme.accentHover : "#FFFFFF"
+                iconColor: settingsPopup.visible || subtitleDelayPopup.visible || vlsubPopup.visible ? Theme.accentHover : "#FFFFFF"
 
                 onClicked: {
                     if (subtitleDelayPopup.visible) {
                         subtitleDelayPopup.close()
+                    } else if (vlsubPopup.visible) {
+                        vlsubPopup.close()
                     } else if (settingsPopup.visible) {
                         settingsPopup.close()
                     } else {
@@ -551,7 +594,10 @@ Item {
         readonly property string activeServer: window ? window.currentServerName : ""
         readonly property var topPickItem: window ? window.currentTopPickItem : null
 
-        onClosed: root.serverPopupClosedAt = Date.now()
+        onClosed: {
+            root.serverPopupClosedAt = Date.now()
+            root.popupClosedAt = Date.now()
+        }
 
         enter: Transition {
             NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 140 }
@@ -746,6 +792,7 @@ Item {
         modal: false
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        onClosed: root.popupClosedAt = Date.now()
 
         background: Rectangle {
             radius: 10
@@ -799,8 +846,7 @@ Item {
                 Layout.fillWidth: true
                 height: 40
                 radius: 6
-                color: "transparent"
-                opacity: 0.48
+                color: vlsubOptionMouse.containsMouse ? "#20FFFFFF" : "transparent"
 
                 RowLayout {
                     anchors.fill: parent
@@ -811,17 +857,276 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: "VLSUB"
-                        color: Theme.textDim
+                        color: root.player && root.player.vlsubApiKeyConfigured ? Theme.text : Theme.textMute
                         font.pixelSize: 13
+                        font.weight: Font.DemiBold
                     }
                     Text {
-                        text: "LOCKED"
+                        text: root.player && root.player.vlsubApiKeyConfigured ? "Search subtitles" : "Locked"
                         color: Theme.textMute
-                        font.pixelSize: 9
-                        font.weight: Font.Bold
-                        font.letterSpacing: 0.5
+                        font.pixelSize: 11
                     }
                 }
+
+                MouseArea {
+                    id: vlsubOptionMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: root.player && root.player.vlsubApiKeyConfigured ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    ToolTip.visible: containsMouse && !(root.player && root.player.vlsubApiKeyConfigured)
+                    ToolTip.text: "Add your OpenSubtitles API key in Settings > VLSUB to unlock."
+                    onClicked: {
+                        if (!root.player || !root.player.vlsubApiKeyConfigured) return
+                        settingsPopup.close()
+                        var name = window && window.currentPlayingTitle
+                                   ? window.currentPlayingTitle
+                                   : (root.player ? (root.player.mediaDetails.title || "") : "")
+                        name = name.replace(/\.[^.]+$/, "").replace(/[._]/g, " ").trim()
+                        vlsubQuery.text = /^[0-9a-f]{24,}$/i.test(name) ? "" : name
+                        vlsubSeason.clear()
+                        vlsubEpisode.clear()
+                        Qt.callLater(function() { vlsubPopup.open() })
+                    }
+                }
+            }
+        }
+    }
+
+    Popup {
+        id: vlsubPopup
+        parent: root
+        x: Math.max(8, (root.width - width) / 2)
+        y: -height - 14
+        width: 530
+        height: 470
+        padding: 14
+        modal: false
+        focus: true
+        onOpened: if (root.player) root.player.loadVlsubLanguages()
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        onClosed: root.popupClosedAt = Date.now()
+        background: Rectangle {
+            radius: 10
+            color: Theme.bgRaised
+            border.width: 1
+            border.color: Theme.borderHi
+        }
+        contentItem: ColumnLayout {
+            spacing: 8
+            Text {
+                text: "VLSub"
+                color: Theme.text
+                font.family: Theme.fontFamily
+                font.pixelSize: 16
+                font.weight: Font.Bold
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Text {
+                    text: "Subtitles language:"
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    Layout.preferredWidth: 105
+                }
+                ComboBox {
+                    id: vlsubLanguage
+                    Layout.fillWidth: true
+                    implicitHeight: 36
+                    property string selectedLanguageCode: "en"
+                    textRole: "name"
+                    valueRole: "code"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 12
+                    model: root.player && root.player.vlsubLanguages.length > 0 ? root.player.vlsubLanguages : [
+                        { name: "English", code: "en" }, { name: "Arabic", code: "ar" },
+                        { name: "Bengali", code: "bn" }, { name: "Chinese", code: "zh" },
+                        { name: "French", code: "fr" }, { name: "German", code: "de" },
+                        { name: "Hindi", code: "hi" }, { name: "Japanese", code: "ja" },
+                        { name: "Korean", code: "ko" }, { name: "Russian", code: "ru" },
+                        { name: "Spanish", code: "es" }, { name: "Turkish", code: "tr" }
+                    ]
+                    onActivated: selectedLanguageCode = currentValue
+                    contentItem: Text {
+                        leftPadding: 10
+                        rightPadding: 32
+                        text: vlsubLanguage.displayText
+                        color: Theme.text
+                        font: vlsubLanguage.font
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+                    indicator: Text {
+                        x: vlsubLanguage.width - width - 10
+                        y: (vlsubLanguage.height - height) / 2
+                        text: "⌄"
+                        color: Theme.textDim
+                        font.pixelSize: 16
+                    }
+                    background: Rectangle {
+                        radius: 6
+                        color: Theme.bg
+                        border.width: vlsubLanguage.activeFocus ? 1 : 0
+                        border.color: Theme.accent
+                    }
+                    delegate: ItemDelegate {
+                        width: vlsubLanguage.width
+                        height: 34
+                        contentItem: Text {
+                            text: modelData.name
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            verticalAlignment: Text.AlignVCenter
+                            leftPadding: 10
+                        }
+                        background: Rectangle {
+                            color: parent.highlighted ? Theme.surfaceHi : Theme.surface
+                            radius: 4
+                        }
+                    }
+                    popup: Popup {
+                        y: vlsubLanguage.height
+                        width: vlsubLanguage.width
+                        padding: 4
+                        implicitHeight: Math.min(contentItem.implicitHeight, 250)
+                        contentItem: ListView {
+                            clip: true
+                            implicitHeight: contentHeight
+                            model: vlsubLanguage.popup.visible ? vlsubLanguage.delegateModel : null
+                            currentIndex: vlsubLanguage.highlightedIndex
+                            ScrollBar.vertical: FluxScrollBar { }
+                        }
+                        background: Rectangle {
+                            color: Theme.surface
+                            radius: 6
+                            border.width: 1
+                            border.color: Theme.borderHi
+                        }
+                    }
+                }
+                Connections {
+                    target: root.player
+                    function onVlsubLanguagesChanged() {
+                        for (var i = 0; i < vlsubLanguage.count; ++i) {
+                            if (vlsubLanguage.model[i].code === vlsubLanguage.selectedLanguageCode) {
+                                vlsubLanguage.currentIndex = i
+                                break
+                            }
+                        }
+                    }
+                }
+                VlsubButton {
+                    text: "Search by hash"
+                    Layout.preferredWidth: 126
+                    onClicked: if (root.player) root.player.searchVlsub(vlsubQuery.text, vlsubLanguage.currentValue, true)
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Text { text: "Title:"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 12; Layout.preferredWidth: 105 }
+                VlsubTextField {
+                    id: vlsubQuery
+                    Layout.fillWidth: true
+                    placeholderText: "Movie or episode title"
+                    onAccepted: if (root.player) root.player.searchVlsub(text, vlsubLanguage.currentValue, false,
+                                                                         parseInt(vlsubSeason.text) || 0, parseInt(vlsubEpisode.text) || 0)
+                }
+                VlsubButton {
+                    text: "Search by name"
+                    Layout.preferredWidth: 126
+                    onClicked: if (root.player) root.player.searchVlsub(vlsubQuery.text, vlsubLanguage.currentValue, false,
+                                                                        parseInt(vlsubSeason.text) || 0, parseInt(vlsubEpisode.text) || 0)
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Text { text: "Season (series):"; color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: 12; Layout.preferredWidth: 105 }
+                VlsubTextField { id: vlsubSeason; Layout.fillWidth: true; validator: IntValidator { bottom: 0 } }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                Text { text: "Episode (series):"; color: Theme.textDim; font.family: Theme.fontFamily; font.pixelSize: 12; Layout.preferredWidth: 105 }
+                VlsubTextField { id: vlsubEpisode; Layout.fillWidth: true; validator: IntValidator { bottom: 0 } }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: root.player ? root.player.vlsubStatus : ""
+                color: Theme.textDim
+                font.family: Theme.fontFamily
+                font.pixelSize: 11
+                wrapMode: Text.WordWrap
+            }
+            ListView {
+                id: vlsubResultsList
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 4
+                model: root.player ? root.player.vlsubResults : []
+                ScrollBar.vertical: FluxScrollBar { }
+                Connections {
+                    target: root.player
+                    function onVlsubResultsChanged() { vlsubResultsList.currentIndex = -1 }
+                }
+                delegate: Rectangle {
+                    required property int index
+                    required property var modelData
+                    width: vlsubResultsList.width
+                    height: 36
+                    radius: 4
+                    color: vlsubResultsList.currentIndex === index ? Theme.accentSoft : (vlsubResultMouse.containsMouse ? Theme.surfaceHi : "transparent")
+                    MouseArea {
+                        id: vlsubResultMouse
+                        anchors.fill: parent
+                        z: 2
+                        hoverEnabled: true
+                        onClicked: vlsubResultsList.currentIndex = index
+                    }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 8
+                        spacing: 8
+                        Text {
+                            Layout.fillWidth: true
+                            text: modelData.name || "Subtitle"
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            text: modelData.language || ""
+                            color: Theme.textMute
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 11
+                            Layout.preferredWidth: 55
+                        }
+                        Text {
+                            text: modelData.downloads ? modelData.downloads + " downloads" : ""
+                            color: Theme.textMute
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                            Layout.preferredWidth: 85
+                        }
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Item { Layout.fillWidth: true }
+                VlsubButton {
+                    text: root.player && root.player.vlsubDownloadBusy ? "Downloading…" : "Download selection"
+                    primary: true
+                    enabled: vlsubResultsList.currentIndex >= 0 && !(root.player && root.player.vlsubDownloadBusy)
+                    onClicked: if (root.player) root.player.downloadVlsubSubtitle(vlsubResultsList.currentIndex)
+                }
+                VlsubButton { text: "Close"; onClicked: vlsubPopup.close() }
             }
         }
     }
@@ -836,6 +1141,7 @@ Item {
         modal: false
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        onClosed: root.popupClosedAt = Date.now()
 
         background: Rectangle {
             radius: 10
