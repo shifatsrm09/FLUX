@@ -112,7 +112,7 @@ Section "FLUX" SecMain
 
     !insertmacro WriteProgress "35|INSTALLING UPDATE 1 OF 1"
     SetOutPath "$INSTDIR"
-    File /r /x "flux_test_*.exe" /x "FLUX.exe.*" /x "*.lib" /x "*.exp" "..\dist\FLUX-${VERSION}\*.*"
+    File /r /x "flux_test_*.exe" /x "FLUX.exe.639286171945295406" /x "FLUX.exe.running" /x "*.lib" /x "*.exp" "..\dist\FLUX-${VERSION}\*.*"
 
     ; Write uninstaller
     !insertmacro WriteProgress "88|INSTALLING UPDATE 1 OF 1"
