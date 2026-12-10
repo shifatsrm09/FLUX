@@ -168,6 +168,7 @@ void SystemManager::setWindow(QQuickWindow *window) {
     }
     m_window = window;
     if (m_window) {
+#ifdef Q_OS_WIN
         initTray();
         connect(m_window, &QWindow::visibilityChanged, this, [this](QWindow::Visibility v) {
             if (!m_trayInstalled && v != QWindow::Hidden) {
@@ -175,6 +176,7 @@ void SystemManager::setWindow(QQuickWindow *window) {
                 initTray();
             }
         });
+#endif
     }
 }
 

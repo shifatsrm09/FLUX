@@ -20,14 +20,25 @@ find_package(Qt6 6.5 REQUIRED COMPONENTS
 )
 
 # libVLC configuration
-set(VLC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/vlc")
-set(VLC_INCLUDE_DIRS
-    "${VLC_DIR}/include"
-)
-set(VLC_LIBRARIES
-    "${VLC_DIR}/lib/libvlc.lib"
-    "${VLC_DIR}/lib/libvlccore.lib"
-)
+if(WIN32)
+    set(VLC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/third_party/vlc")
+    set(VLC_INCLUDE_DIRS
+        "${VLC_DIR}/include"
+    )
+    set(VLC_LIBRARIES
+        "${VLC_DIR}/lib/libvlc.lib"
+        "${VLC_DIR}/lib/libvlccore.lib"
+    )
+else()
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(LIBVLC REQUIRED libvlc)
+    find_library(VLCCORE_LIBRARY vlccore)
+    set(VLC_INCLUDE_DIRS ${LIBVLC_INCLUDE_DIRS})
+    set(VLC_LIBRARIES ${LIBVLC_LIBRARIES})
+    if(VLCCORE_LIBRARY)
+        list(APPEND VLC_LIBRARIES ${VLCCORE_LIBRARY})
+    endif()
+endif()
 
 include_directories(
     src
@@ -82,12 +93,14 @@ qt_add_executable(FLUX WIN32
     src/core/Updater.h
     src/core/Updater.cpp
     src/core/Version.h
-    resources/flux.rc
 )
 
-set_target_properties(FLUX PROPERTIES
-    WIN32_EXECUTABLE TRUE
-)
+if(WIN32)
+    target_sources(FLUX PRIVATE resources/flux.rc)
+    set_target_properties(FLUX PROPERTIES
+        WIN32_EXECUTABLE TRUE
+    )
+endif()
 
 # The app version lives in project(FLUX VERSION ...) above. The updater compares
 # it against the latest GitHub release tag (see src/core/Version.h).
@@ -184,6 +197,24 @@ if(WIN32)
             COMMENT "Copying runtime assets and libVLC binaries to build output directory"
         )
     endif()
+else()
+    set_target_properties(FLUX PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+    )
+    add_custom_command(TARGET FLUX POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory
+            "$<TARGET_FILE_DIR:FLUX>/resources"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/resources/media_library.json"
+            "$<TARGET_FILE_DIR:FLUX>/resources/media_library.json"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/resources/icc_library.json"
+            "$<TARGET_FILE_DIR:FLUX>/resources/icc_library.json"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/resources/circle_library.json"
+            "$<TARGET_FILE_DIR:FLUX>/resources/circle_library.json"
+        COMMENT "Copying runtime assets to build output directory"
+    )
 endif()
 
 # Standalone CLI test for SearchManager

@@ -43,8 +43,13 @@ public:
 
     void showContextMenu();
     void reinstallTray();
+#ifdef Q_OS_WIN
     unsigned int taskbarCreatedMsg() const { return m_taskbarCreatedMsg; }
     unsigned int activateInstanceMsg() const { return m_activateInstanceMsg; }
+#else
+    unsigned int taskbarCreatedMsg() const { return 0; }
+    unsigned int activateInstanceMsg() const { return 0; }
+#endif
 
 signals:
     void autostartChanged(bool enabled);

@@ -35,6 +35,12 @@
 #endif
 
 
+#ifdef Q_OS_WIN
+#define FLUX_VLC_IMPORT __declspec(dllimport)
+#else
+#define FLUX_VLC_IMPORT
+#endif
+
 extern "C" {
     typedef union {
         int64_t i_int;
@@ -44,11 +50,13 @@ extern "C" {
         void *p_address;
     } vlc_value_t;
 
-    __declspec(dllimport) void config_PutInt(void *p_this, const char *psz_name, int64_t i_val);
-    __declspec(dllimport) int var_Create(void *p_this, const char *psz_name, int i_type);
-    __declspec(dllimport) int var_SetChecked(void *p_this, const char *psz_name, int expected_type, vlc_value_t val);
-    __declspec(dllimport) void *libvlc_get_input_thread(libvlc_media_player_t *p_mi);
-    __declspec(dllimport) void vlc_object_release(void *p_obj);
+    FLUX_VLC_IMPORT void config_PutInt(void *p_this, const char *psz_name, int64_t i_val);
+    FLUX_VLC_IMPORT int var_Create(void *p_this, const char *psz_name, int i_type);
+    FLUX_VLC_IMPORT int var_SetChecked(void *p_this, const char *psz_name, int expected_type, vlc_value_t val);
+#ifdef Q_OS_WIN
+    FLUX_VLC_IMPORT void *libvlc_get_input_thread(libvlc_media_player_t *p_mi);
+#endif
+    FLUX_VLC_IMPORT void vlc_object_release(void *p_obj);
 }
 
 namespace Flux {
@@ -2184,6 +2192,7 @@ void VLCPlayer::applySubtitleScaleLive() {
     var_Create(m_mediaPlayer, "sub-text-scale", 0x0020 | 0x8000);
     var_SetChecked(m_mediaPlayer, "sub-text-scale", 0x0020, val);
 
+#ifdef Q_OS_WIN
     // 4. Update active input thread variable if streaming
     void *input = libvlc_get_input_thread(m_mediaPlayer);
     if (input) {
@@ -2191,6 +2200,7 @@ void VLCPlayer::applySubtitleScaleLive() {
         var_SetChecked(input, "sub-text-scale", 0x0020, val);
         vlc_object_release(input);
     }
+#endif
 
     FLUX_LOG_INFO("VLCPlayer", QString("Applied subtitle scale %1% dynamically without interrupting playback").arg(m_subtitleScale));
 }

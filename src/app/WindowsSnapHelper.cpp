@@ -285,6 +285,7 @@ WindowsSnapHelper* WindowsSnapHelper::instance() {
 WindowsSnapHelper::WindowsSnapHelper(QObject *parent) : QObject(parent) {}
 void WindowsSnapHelper::setLeftInteractiveWidth(int) {}
 void WindowsSnapHelper::setRightInteractiveWidth(int) {}
+void WindowsSnapHelper::setMenuOpen(bool) {}
 void WindowsSnapHelper::setWindow(QQuickWindow *) {}
 void installWindowsSnapHelper(QQuickWindow *) {}
 
