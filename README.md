@@ -142,5 +142,5 @@ with `windeployqt --qmldir qml build/Release/FLUX.exe`.
 |----------|--------|
 | Windows  | ✅ Available |
 | Android  |  In Development |
-| Linux    |  In Development |
-| iOS      |  😭 😭 |
+| Linux    |  ✅ Available |
+| iOS      |  In Development |
