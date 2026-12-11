@@ -319,24 +319,24 @@ h1 span { display: block; max-width: 470px; margin-top: 12px; color: var(--secon
 .network-check-arrow { margin-left: 5px; color: var(--muted); }
 
 .app-preview { min-width: 0; margin: 0; align-self: center; }
-.app-preview img { display: block; width: 100%; max-height: min(42vh, 390px); aspect-ratio: 1.89 / 1; object-fit: cover; object-position: top center; border: 1px solid #343945; border-radius: 12px; background: var(--surface); }
+.app-preview img { display: block; width: 100%; max-height: min(42vh, 390px); aspect-ratio: 1.89 / 1; object-fit: cover; object-position: top center; border: 1px solid #343945; border-radius: 0; background: var(--surface); }
 .app-preview figcaption { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--secondary); font-size: 12px; line-height: 18px; }
 .preview-indicator { width: 7px; height: 7px; border-radius: 50%; background: #5865f2; }
 
-.platforms { min-width: 0; margin: 0; }
+.platforms { width: 35%; min-width: 280px; margin: 0; }
 .platforms-heading { margin: 0 0 10px; align-items: baseline; }
-.platforms-heading h2 { color: var(--ink); font-size: 18px; font-weight: 500; letter-spacing: -.02em; }
+.platforms-heading h2 { color: var(--ink); font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
 .platforms-heading > span { color: var(--muted); font: 400 12px/18px Manrope, system-ui, sans-serif; letter-spacing: 0; }
-.platform-table-wrap { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.platform-table th, .platform-table td { padding: 8px 14px; font-size: 13px; line-height: 20px; }
-.platform-table thead th { color: var(--muted); border-bottom-color: var(--line); font: 400 12px/18px Manrope, system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+.platform-table-wrap { border: 1px solid var(--line); border-radius: 0; background: var(--surface); }
+.platform-table th, .platform-table td { padding: 8px 14px; font-size: 15px; font-weight: 700; line-height: 22px; }
+.platform-table thead th { color: var(--muted); border-bottom-color: var(--line); font: 700 14px/20px Manrope, system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
 .platform-table thead th + th, .platform-table tbody td { border-left-color: var(--line); }
-.platform-table tbody th { color: var(--ink); font-weight: 500; }
+.platform-table tbody th { color: var(--ink); font-weight: 700; }
 .platform-table tbody td { color: var(--secondary); }
 .platform-table tbody tr:not(:last-child) th, .platform-table tbody tr:not(:last-child) td { border-bottom-color: #242833; }
 .platform-table tbody tr { transition: background-color 150ms var(--ease); }
 .platform-table tbody tr:hover { background: var(--raised); }
-.platform-status { gap: 8px; color: var(--secondary); font-size: 13px; }
+.platform-status { gap: 8px; color: var(--secondary); font-size: 15px; font-weight: 700; }
 .platform-status > span { width: 8px; height: 8px; border: 1px solid #687083; border-radius: 50%; background: transparent; }
 .platform-status.available { color: #b6eccd; }
 .platform-status.available > span { border-color: #4cc38a; background: #4cc38a; }
@@ -344,6 +344,9 @@ h1 span { display: block; max-width: 470px; margin-top: 12px; color: var(--secon
 .platform-status.planned { color: var(--muted); }
 .platform-status.planned > span { border-color: #596071; }
 
+.download-os-label { margin: 14px 0 6px; color: #fff; font: 700 15px/20px Manrope, system-ui, sans-serif; letter-spacing: .02em; }
+.download-stats-bar--linux { margin-top: 0; width: fit-content; grid-template-columns: auto; }
+.download-stats-bar--linux .download-stats-action { padding: 0 24px; min-width: 230px; }
 .footer { min-height: 18px; color: var(--muted); font: 400 11px/18px Manrope, system-ui, sans-serif; letter-spacing: 0; }
 .footer-right { letter-spacing: 0; }
 .footer-dot { padding: 0 7px; color: #596071; }
