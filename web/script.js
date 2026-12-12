@@ -34,8 +34,8 @@ async function loadLatestRelease() {
     status.textContent = "Latest release";
   } catch (error) {
     // The releases page remains a working fallback if the API is unavailable.
-    note.textContent = "Latest downloads on GitHub · Windows 10/11";
-    status.textContent = "Ready to download";
+    note.remove();
+    status.closest(".eyebrow").remove();
   }
 }
 
