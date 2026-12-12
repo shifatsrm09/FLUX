@@ -3,8 +3,6 @@ const portableBadgeLink = document.querySelector("#portable-badge-link");
 const networkDownloadLink = document.querySelector("#network-check-download");
 const downloadBadgeLink = document.querySelector("#download-badge-link");
 const portableBadgeTotal = document.querySelector("#portable-badge-total");
-const note = document.querySelector("#release-note");
-const status = document.querySelector("#release-status");
 const downloadCounterUrl = "https://raw.githubusercontent.com/shifatsrm09/FLUX/main/resources/download-button.svg";
 
 async function loadLatestRelease() {
@@ -27,20 +25,9 @@ async function loadLatestRelease() {
     if (portable) {
       if (portableBadgeLink) portableBadgeLink.href = portable.browser_download_url;
     }
-    if (!setup || !portable) throw new Error("One or more download assets were not found");
-
-    const version = release.tag_name || release.name || "Latest";
-    note.textContent = `${version}  ·  Installer ${formatSize(setup.size)}  ·  Portable ${formatSize(portable.size)}`;
-    status.textContent = "Latest release";
-  } catch (error) {
-    // The releases page remains a working fallback if the API is unavailable.
-    note.remove();
-    status.closest(".eyebrow").remove();
+  } catch {
+    // Keep the download links supplied in the HTML when GitHub is unavailable.
   }
-}
-
-function formatSize(bytes) {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 loadLatestRelease();
