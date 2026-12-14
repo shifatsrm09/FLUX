@@ -420,6 +420,15 @@ h1 span { display: block; max-width: 470px; margin-top: 12px; color: var(--secon
 .manual-check-link a, .manual-check-link small { color: var(--secondary); font: 400 11px/1.5 var(--mono); }
 .manual-check-link a:hover { color: var(--ink); }
 .manual-check-link small { color: var(--muted); }
+.manual-check-link .open-network-link {
+  flex: 0 0 auto;
+  color: var(--ink);
+  font: 500 12px/18px Manrope, system-ui, sans-serif;
+}
+@media (max-width: 600px) {
+  .manual-check-link { flex-wrap: wrap; justify-content: flex-start; }
+  .manual-check-link > span { flex: 0 0 100%; }
+}
 .manual-check-copy-status { color: #7bd8a7 !important; font-size: 12px !important; }
 .network-check-intro[hidden], .network-check-panel[hidden], .network-check-results[hidden], .network-manual-check[hidden] { display: none !important; }
 
