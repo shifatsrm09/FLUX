@@ -12,6 +12,16 @@ int main(int argc, char *argv[]) {
     std::cout << "========================================\n";
 
     Flux::SearchManager searchMgr;
+    searchMgr.setActiveServer(1);
+    const int count = searchMgr.libraryModel()->rowCount();
+    if (count < 2 || !searchMgr.isAllSelected() || searchMgr.selectedCount() != count)
+        return 3;
+    for (int i = 0; i < count; ++i)
+        if (!searchMgr.isLibrarySelected(i)) return 4;
+    searchMgr.restoreSelection({QStringLiteral("english_movies")});
+    if (searchMgr.isAllSelected() || searchMgr.selectedCount() != 1 ||
+        !searchMgr.isCategorySelected("english_movies")) return 5;
+    if (app.arguments().contains("--defaults-only")) return 0;
     int step = 1;
 
     QObject::connect(&searchMgr, &Flux::SearchManager::resultCountChanged, [&]() {

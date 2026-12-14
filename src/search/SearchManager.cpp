@@ -97,10 +97,10 @@ bool SearchManager::hasMedia() const {
     return mediaCount() > 0;
 }
 
-// Default selection: English Movies only (falls back to All if the id is missing)
+// Dhaka Flix starts with every category. Saved user selections are restored afterwards.
 void SearchManager::applyDefaultSelection() {
     const int count = m_libraryModel ? m_libraryModel->rowCount() : 0;
-    const int defaultIdx = m_libraryModel
+    const int defaultIdx = m_libraryModel && m_activeServer != 1
         ? m_libraryModel->indexOfId(m_activeServer == 2 ? QStringLiteral("icc_eng_movies")
                                                         : QStringLiteral("english_movies"))
         : -1;
