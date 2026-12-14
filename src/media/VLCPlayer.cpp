@@ -704,6 +704,8 @@ void VLCPlayer::handleVlcEvent(const libvlc_event_t *event, void *opaque) {
 void VLCPlayer::setUrl(const QString &url) {
     if (m_url == url) return;
     m_url = url;
+    m_sizeProbe.cancel();
+    m_streamBytes = 0;
     m_vlsubTrackIds.clear();
     m_lastStatsBytes = -1;
     m_lastStatsSampleMs = 0;
@@ -787,6 +789,14 @@ void VLCPlayer::play(const QString &mediaUrl) {
         emit errorOccurred(m_errorMessage);
         FLUX_LOG_ERROR("VLCPlayer", m_errorMessage);
         return;
+    }
+
+    if (!m_streamBytes) {
+        m_sizeProbe.lookup(QUrl(playLocation), [this](qint64 bytes) {
+            m_streamBytes = bytes;
+            m_mediaDetails.insert(QStringLiteral("fileSizeBytes"), bytes);
+            emit mediaDetailsChanged();
+        });
     }
 
     // Configure options for progressive HTTP range streaming.
@@ -941,6 +951,7 @@ void VLCPlayer::togglePlay() {
 }
 
 void VLCPlayer::stop() {
+    m_sizeProbe.cancel();
     emit aboutToStop();
     m_resumePositionPending = false;
     endSeekMute();
@@ -1192,7 +1203,7 @@ void VLCPlayer::updateTracks() {
         details.insert(QStringLiteral("fileSizeBytes"), mediaFile.size());
         details.insert(QStringLiteral("container"), mediaFile.suffix().toUpper());
     } else {
-        details.insert(QStringLiteral("fileSizeBytes"), qint64(0));
+        details.insert(QStringLiteral("fileSizeBytes"), m_streamBytes);
         details.insert(QStringLiteral("container"), QStringLiteral("Stream"));
     }
     details.insert(QStringLiteral("videoWidth"), m_videoWidth);

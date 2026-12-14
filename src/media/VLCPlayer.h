@@ -9,6 +9,7 @@
 #include <QElapsedTimer>
 #include <QHash>
 #include <QNetworkAccessManager>
+#include "StreamSize.h"
 #include <vlc/vlc.h>
 
 namespace Flux {
@@ -241,6 +242,8 @@ private:
     int m_videoWidth = 0;
     int m_videoHeight = 0;
     QVariantMap m_mediaDetails;
+    StreamSize m_sizeProbe;
+    qint64 m_streamBytes = 0;
 
     QVariantList m_audioTracks;
     QVariantList m_subtitleTracks;
