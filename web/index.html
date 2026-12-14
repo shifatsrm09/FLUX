@@ -89,9 +89,13 @@
         <button class="network-dialog-close" id="network-check-close" type="button" aria-label="Close network check">×</button>
       </div>
       <section class="network-check-intro" id="network-check-intro">
-        <p class="network-dialog-copy"><strong>Use Brave or Chrome for the best chance of a successful check.</strong></p>
-        <p class="network-dialog-copy">An “Unavailable” result doesn’t necessarily mean FLUX won’t work. Browser security and CORS restrictions can sometimes block this check. Download FLUX and try the app to confirm whether it works on your network.</p>
-        <button id="network-check-proceed" class="network-result-button positive" type="button">I understand</button>
+        <ul class="network-check-tips">
+          <li>You must use Brave or Chromium.</li>
+          <li>Auto Check will most likely fail.</li>
+          <li>Use Guaranteed Check.</li>
+          <li>Download FLUX and check in the app.</li>
+        </ul>
+        <button id="network-check-proceed" class="network-result-button" type="button">I understand</button>
       </section>
       <section class="network-check-panel" id="network-check-panel" hidden>
         <div class="network-check-results" id="network-check-results">
@@ -103,7 +107,9 @@
         <ul class="network-check-sources" aria-label="Network source results">
           <li><span><strong>DHAKA FLIX</strong><small>172.16.50.4</small></span><span class="source-result" id="source-result-gateway" data-state="checking">Checking</span></li>
           <li><span><strong>ICC FTP</strong><small>10.16.100.244</small></span><span class="source-result" id="source-result-dashboard" data-state="checking">Checking</span></li>
-          <li><span><strong>Circle FTP</strong><small>new.circleftp.net:5000</small></span><span class="source-result" id="source-result-circle" data-state="checking">Checking</span></li>
+          <li><span><strong>Circle FTP</strong><small>new.circleftp.net:5000</small>
+            <small id="circle-direct" hidden><a href="http://new.circleftp.net:5000/api/categories" target="_blank" rel="noopener noreferrer">Open Circle in a new tab</a><br>If categories appear, your network can reach Circle.</small>
+          </span><span class="source-result" id="source-result-circle" data-state="checking">Checking</span></li>
         </ul>
         <div class="network-dialog-foot">
           <p>Allow local network access if your browser prompts you.</p>

@@ -375,6 +375,8 @@ h1 span { display: block; max-width: 470px; margin-top: 12px; color: var(--secon
 .network-check-sources small { color: var(--muted); font: 400 11px/16px var(--mono); }
 .network-source-note { color: var(--secondary) !important; font: 400 12px/18px Manrope, system-ui, sans-serif !important; }
 .source-result { color: var(--secondary); font-size: 12px; }
+#circle-direct[hidden] { display: none; }
+#circle-direct a { color: #c2caff; text-decoration: underline; }
 .source-result[data-state="success"] { color: #b6eccd; }
 .source-result-check { background: #4cc38a; color: #07130c; }
 .source-result-cross { background: #c84f58; color: #fff; }
@@ -385,6 +387,32 @@ h1 span { display: block; max-width: 470px; margin-top: 12px; color: var(--secon
 .network-result-button:hover { border-color: #596174; background: #505259; }
 .network-result-button.positive { border-color: #eef0f5; background: #eef0f5; color: #11141c; }
 .network-result-button.positive:hover { border-color: #fff; background: #fff; }
+.network-check-tips {
+  margin: 0;
+  padding: 12px 16px 12px 32px;
+  list-style: disc;
+  background: #ffda5812;
+  color: #ffe079;
+  font: 600 14px/1.55 Manrope, system-ui, sans-serif;
+}
+.network-check-tips li + li { margin-top: 6px; }
+:is(#network-guaranteed-check, #network-check-proceed) { border-color: #aeb8ff; }
+@property --guaranteed-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(#network-guaranteed-check, #network-check-proceed) {
+    border-color: transparent;
+    background:
+      linear-gradient(var(--check-fill, var(--raised)) 0 0) padding-box,
+      conic-gradient(from var(--guaranteed-angle), #626783 65%, #8594ff 88%, #fff 98%, #626783) border-box;
+    animation: guaranteed-orbit 2.4s linear infinite;
+  }
+  :is(#network-guaranteed-check, #network-check-proceed):hover { --check-fill: #505259; }
+  @keyframes guaranteed-orbit { to { --guaranteed-angle: 360deg; } }
+}
 .network-manual-check { gap: 8px; padding: 10px; border-color: var(--line); border-radius:0; background: #2b2d31; }
 .network-manual-check > p { color: var(--secondary); font-size: 13px; line-height: 1.5; }
 .manual-check-link { padding: 9px 10px; border-color: var(--line); border-radius: 0; background: #232428; }

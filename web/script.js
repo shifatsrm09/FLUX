@@ -62,7 +62,7 @@ const networkCheckIndicator = document.querySelector("#network-check-indicator")
 const networkSources = [
   { name: "DHAKA FLIX", url: "http://172.16.50.4/", resultId: "#source-result-gateway" },
   { name: "ICC FTP", url: "http://10.16.100.244/login.php", resultId: "#source-result-dashboard" },
-  { name: "Circle FTP", url: "http://new.circleftp.net:5000/api/categories", resultId: "#source-result-circle" },
+  { name: "Circle FTP", url: "http://new.circleftp.net:5000/api/categories", resultId: "#source-result-circle", direct: "#circle-direct" },
 ];
 let activeNetworkChecks = [];
 let networkCheckRun = 0;
@@ -150,13 +150,6 @@ async function runNetworkCheck() {
   networkSources.forEach((source) => setNetworkSourceResult(source, "checking", "Checking"));
 
   try {
-    if (localNetworkPermission === "denied") {
-      networkCheckResult.textContent = "Local network access is blocked for this site. Allow it in your browser’s site settings, then try again.";
-      networkCheckIndicator.dataset.state = "failure";
-      networkSources.forEach((source) => setNetworkSourceResult(source, "failure", "Blocked"));
-      return;
-    }
-
     const results = await Promise.all(networkSources.map((source) => checkNetworkSource(source, run)));
     if (run !== networkCheckRun) return;
 
@@ -169,6 +162,7 @@ async function runNetworkCheck() {
     }
 
     const permission = await getLocalNetworkPermission();
+    if (run !== networkCheckRun) return;
     localNetworkPermission = permission;
     if (permission === "denied") {
       networkCheckResult.textContent = "Local network access is blocked for this site. Allow it in your browser’s site settings, then try again.";
@@ -206,7 +200,9 @@ async function runNetworkCheck() {
 }
 
 async function checkNetworkSource(source, run) {
-  if (localNetworkPermission === "denied") {
+  const securePage = window.location.protocol === "https:";
+  const denied = localNetworkPermission === "denied";
+  if (denied && !source.direct) {
     setNetworkSourceResult(source, "failure", "Blocked");
     return { reachable: false, timedOut: false };
   }
@@ -216,19 +212,36 @@ async function checkNetworkSource(source, run) {
   const timeout = window.setTimeout(() => controller.abort(), 15000);
 
   try {
-    await fetch(source.url, {
+    const options = {
       method: "GET",
       mode: "no-cors",
       cache: "no-store",
       redirect: "follow",
       signal: controller.signal,
-      targetAddressSpace: "local",
-    });
+      credentials: "omit",
+    };
+    if (source.direct) {
+      // Circle can resolve to a public address. Only mark HTTP as local
+      // when trying the secure page's private-network exception.
+      if (securePage) {
+        const attempts = [fetch(source.url.replace(/^http:/, "https:"), options)];
+        if (!denied) attempts.push(fetch(source.url, { ...options, targetAddressSpace: "local" }));
+        await Promise.any(attempts);
+        controller.abort();
+      } else {
+        await fetch(source.url, options);
+      }
+    } else {
+      await fetch(source.url, { ...options, targetAddressSpace: "local" });
+    }
 
     if (run === networkCheckRun) setNetworkSourceResult(source, "success", "Reachable");
     return { reachable: true, timedOut: false };
   } catch {
-    if (run === networkCheckRun) setNetworkSourceResult(source, "failure", controller.signal.aborted ? "Timed out" : "Unavailable");
+    if (run === networkCheckRun) {
+      if (source.direct && securePage) setNetworkSourceResult(source, "unknown", "Unverified");
+      else setNetworkSourceResult(source, "failure", controller.signal.aborted ? "Timed out" : "Unavailable");
+    }
     return { reachable: false, timedOut: controller.signal.aborted };
   } finally {
     window.clearTimeout(timeout);
@@ -236,6 +249,7 @@ async function checkNetworkSource(source, run) {
 }
 
 function setNetworkSourceResult(source, state, label) {
+  if (source.direct) document.querySelector(source.direct).hidden = state !== "unknown";
   const result = document.querySelector(source.resultId);
   result.dataset.state = state;
   if (state === "success") {
