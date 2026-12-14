@@ -37,6 +37,7 @@ Item {
     signal searchClicked()
     signal bookmarksClicked()
     signal libraryClicked()
+    signal iosClicked()
     signal nowPlayingClicked()
     signal settingsClicked()
     signal downloadsClicked()
@@ -582,6 +583,27 @@ Item {
             }
         }
 
+
+        Button {
+            text: "iOS"
+            implicitHeight: 24
+            implicitWidth: 48
+            Layout.alignment: Qt.AlignVCenter
+            Layout.rightMargin: 8
+            onClicked: root.iosClicked()
+            contentItem: Text {
+                text: "iOS"
+                color: Theme.text
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+            }
+            background: Rectangle {
+                radius: 12
+                color: root.section === "ios" ? Theme.accent : parent.hovered ? Theme.surfaceHi : Theme.surface
+            }
+        }
 
         // Teleparty: host / join a watch party. Reads "Teleparty: Joined" while in one.
         Rectangle {

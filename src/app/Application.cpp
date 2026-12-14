@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "../core/IOSSetup.h"
 #include "WindowsSnapHelper.h"
 #include "../media/VLCInstance.h"
 #include "../media/VLCPlayer.h"
@@ -234,6 +235,7 @@ bool Application::initialize(QQmlApplicationEngine &engine, bool startedFromBoot
     rootContext->setContextProperty("fluxUser", m_userStore.get());
     rootContext->setContextProperty("fluxBookmarks", m_bookmarks.get());
     rootContext->setContextProperty("fluxUpdater", m_updater.get());
+    rootContext->setContextProperty("fluxIOS", new IOSSetup(this));
     rootContext->setContextProperty("fluxTeleparty", m_teleparty.get());
     rootContext->setContextProperty("fluxSync", m_sync.get());
     rootContext->setContextProperty("fluxLibrary", m_searchManager->libraryModel());

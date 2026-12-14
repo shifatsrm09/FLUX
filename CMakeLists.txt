@@ -80,6 +80,7 @@ qt_add_executable(FLUX WIN32
     src/core/BookmarkManager.h
     src/core/BookmarkManager.cpp
     src/core/Updater.h
+    src/core/IOSSetup.h
     src/core/Updater.cpp
     src/core/Version.h
     resources/flux.rc
@@ -96,6 +97,8 @@ target_compile_definitions(FLUX PRIVATE
 )
 
 
+qt_add_resources(FLUX ios_setup PREFIX "/ios" BASE resources FILES resources/setup.ps1)
+
 # Qt Quick / QML Module
 qt_add_qml_module(FLUX
     URI FLUX
@@ -104,6 +107,7 @@ qt_add_qml_module(FLUX
         qml/Main.qml
         qml/SearchPage.qml
         qml/LibraryPage.qml
+        qml/IOSPage.qml
         qml/PlayerView.qml
         qml/components/MediaCard.qml
         qml/components/PlaybackControls.qml

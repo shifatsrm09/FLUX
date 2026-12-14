@@ -684,6 +684,8 @@ ApplicationWindow {
                 toggleFullscreen()
             } else if (currentPage === "player") {
                 window.returnToSearch()
+            } else if (currentPage === "ios") {
+                currentPage = "search"
             } else if (currentPage === "library") {
                 // Inside a Library folder: step out one level
                 libraryPage.goUp()
@@ -1044,6 +1046,13 @@ ApplicationWindow {
             }
         }
 
+        Loader {
+            anchors.fill: parent
+            anchors.topMargin: customTitleBar.height
+            active: window.currentPage === "ios"
+            sourceComponent: Component { IOSPage {} }
+        }
+
         // Nav / title bar (frameless window chrome)
         ClassicTitleBar {
             id: customTitleBar
@@ -1053,8 +1062,8 @@ ApplicationWindow {
             anchors.right: parent.right
             z: 100
             window: window
-            solid: searchPage.navSolid || currentPage === "library"
-            section: currentPage === "library" ? "library"
+            solid: searchPage.navSolid || currentPage === "library" || currentPage === "ios"
+            section: currentPage === "ios" ? "ios" : currentPage === "library" ? "library"
                                                 : (currentPage === "search" ? (searchPage.bookmarksOpen ? "bookmarks" : (searchPage.showSearch ? "search" : "home")) : "")
             overlayMode: currentPage === "player"
             shown: !window.isFullscreen && (currentPage !== "player" || playerView.showControls || menuOpen)
@@ -1115,6 +1124,10 @@ ApplicationWindow {
             onSearchClicked: window.showSearch()
             onBookmarksClicked: window.showBookmarks()
             onLibraryClicked: window.showLibrary()
+            onIosClicked: {
+                if (fluxPlayer && !window.inTeleparty) fluxPlayer.pause()
+                window.currentPage = "ios"
+            }
             onDownloadsClicked: downloadsPanel.opened ? downloadsPanel.close() : downloadsPanel.open()
             onSettingsClicked: settingsPanel.opened ? settingsPanel.dismiss() : settingsPanel.open()
             onClosePopupsRequested: {
