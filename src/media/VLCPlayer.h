@@ -10,6 +10,8 @@
 #include <QHash>
 #include <QNetworkAccessManager>
 #include "StreamSize.h"
+#include "TrackRates.h"
+#include <QProcess>
 #include <vlc/vlc.h>
 
 namespace Flux {
@@ -136,6 +138,7 @@ public slots:
     Q_INVOKABLE void seek(qreal position);
     Q_INVOKABLE void seekRelative(qint64 deltaMs);
     Q_INVOKABLE void selectAudioTrack(int trackId);
+    Q_INVOKABLE void probeTrackRates();
     Q_INVOKABLE void selectSubtitleTrack(int spuId);
     Q_INVOKABLE QString cycleSubtitleTrack();
     Q_INVOKABLE void refreshTracks();
@@ -244,6 +247,9 @@ private:
     QVariantMap m_mediaDetails;
     StreamSize m_sizeProbe;
     qint64 m_streamBytes = 0;
+    TrackRates m_rates;
+    QProcess *m_rateProbe = nullptr;
+    QString m_playLocation;
 
     QVariantList m_audioTracks;
     QVariantList m_subtitleTracks;

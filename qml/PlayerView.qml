@@ -130,7 +130,7 @@ Rectangle {
             { label: "Resolution", value: width > 0 && height > 0 ? width + " × " + height : "Unavailable" },
             { label: "Video codec", value: d.videoCodec || "Unavailable" },
             { label: "Average bitrate", value: root.formatMediaBitrate(d.averageBitrate) },
-            { label: "Video bitrate", value: d.videoBitrate > 0 ? root.formatMediaBitrate(d.videoBitrate) : "Not reported separately" },
+            { label: "Video bitrate", value: (d.videoEstimated ? "≈ " : "") + root.formatMediaBitrate(d.videoBitrate) },
             { label: "Frame rate", value: d.frameRate > 0 ? Number(d.frameRate).toFixed(3) + " fps" : "Unavailable" },
             { label: "Video tracks", value: d.videoTrackCount !== undefined ? String(d.videoTrackCount) : "Unavailable" },
             { label: "Duration", value: root.player ? root.player.formattedDuration : "Unavailable" }
@@ -143,7 +143,7 @@ Rectangle {
         var d = root.player ? root.player.mediaDetails : ({})
         return [
             { label: "Audio codec", value: d.audioCodec || "Unavailable" },
-            { label: "Audio bitrate", value: d.audioBitrate > 0 ? root.formatMediaBitrate(d.audioBitrate) : "Not reported separately" },
+            { label: "Audio bitrate", value: (d.audioEstimated ? "≈ " : "") + root.formatMediaBitrate(d.audioBitrate) },
             { label: "Audio format", value: d.audioSampleRate > 0 ? d.audioSampleRate + " Hz · " + (d.audioChannels || "?") + " channels" : "Unavailable" },
             { label: "Audio tracks", value: d.audioTrackCount !== undefined ? String(d.audioTrackCount) : "Unavailable" },
             { label: "Subtitle tracks", value: d.subtitleCount !== undefined ? String(d.subtitleCount) : "Unavailable" }
@@ -676,6 +676,7 @@ Rectangle {
 
     Popup {
         id: mediaDetailsPopup
+        onOpened: if (root.player) root.player.probeTrackRates()
         x: Math.max(12, root.width - width - 24)
         y: 82
         width: 420

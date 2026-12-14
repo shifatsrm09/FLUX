@@ -554,6 +554,7 @@ void VLCPlayer::setupVlcEvents() {
         libvlc_MediaPlayerPositionChanged,
         libvlc_MediaPlayerLengthChanged,
         libvlc_MediaPlayerVout,
+        libvlc_MediaPlayerESSelected,
     };
 
     for (auto ev : events) {
@@ -579,6 +580,7 @@ void VLCPlayer::detachVlcEvents() {
         libvlc_MediaPlayerPositionChanged,
         libvlc_MediaPlayerLengthChanged,
         libvlc_MediaPlayerVout,
+        libvlc_MediaPlayerESSelected,
     };
 
     for (auto ev : events) {
@@ -690,6 +692,7 @@ void VLCPlayer::handleVlcEvent(const libvlc_event_t *event, void *opaque) {
         break;
     }
 
+    case libvlc_MediaPlayerESSelected:
     case libvlc_MediaPlayerVout:
         QMetaObject::invokeMethod(player, [player]() {
             player->updateTracks();
@@ -706,6 +709,7 @@ void VLCPlayer::setUrl(const QString &url) {
     m_url = url;
     m_sizeProbe.cancel();
     m_streamBytes = 0;
+    m_rates = {};
     m_vlsubTrackIds.clear();
     m_lastStatsBytes = -1;
     m_lastStatsSampleMs = 0;
@@ -791,11 +795,11 @@ void VLCPlayer::play(const QString &mediaUrl) {
         return;
     }
 
+    m_playLocation = playLocation;
     if (!m_streamBytes) {
         m_sizeProbe.lookup(QUrl(playLocation), [this](qint64 bytes) {
             m_streamBytes = bytes;
-            m_mediaDetails.insert(QStringLiteral("fileSizeBytes"), bytes);
-            emit mediaDetailsChanged();
+            updateTracks();
         });
     }
 
@@ -951,6 +955,12 @@ void VLCPlayer::togglePlay() {
 }
 
 void VLCPlayer::stop() {
+    m_playLocation.clear();
+    if (m_rateProbe) {
+        auto *probe = m_rateProbe;
+        m_rateProbe = nullptr;
+        probe->kill();
+    }
     m_sizeProbe.cancel();
     emit aboutToStop();
     m_resumePositionPending = false;
@@ -1183,6 +1193,41 @@ void VLCPlayer::notifyVideoSize(int w, int h) {
     }
 }
 
+void VLCPlayer::probeTrackRates() {
+    if (m_rateProbe || m_playLocation.isEmpty() || !m_rates.video.isEmpty() ||
+        (m_mediaDetails.value("audioBitrate").toLongLong() > 0 &&
+         !m_mediaDetails.value("videoEstimated").toBool() &&
+         m_mediaDetails.value("videoBitrate").toLongLong() > 0)) return;
+    const QUrl url(m_playLocation);
+    const bool local = url.isLocalFile() || QFileInfo(m_playLocation).isAbsolute();
+    if (!local && url.scheme() != "http" && url.scheme() != "https") return;
+    const auto executable = QStandardPaths::findExecutable("ffprobe");
+    if (executable.isEmpty()) return;
+    auto *probe = new QProcess(this);
+    m_rateProbe = probe;
+    const auto source = m_url;
+    connect(probe, &QProcess::errorOccurred, this, [this, probe](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart) {
+            if (m_rateProbe == probe) m_rateProbe = nullptr;
+            probe->deleteLater();
+        }
+    });
+    connect(probe, &QProcess::finished, this, [this, probe, source](int code, QProcess::ExitStatus status) {
+        probe->deleteLater();
+        if (m_rateProbe != probe) return;
+        m_rateProbe = nullptr;
+        if (source != m_url || code || status != QProcess::NormalExit) return;
+        const auto data = QJsonDocument::fromJson(probe->readAllStandardOutput());
+        m_rates = TrackRates::parse(data.object());
+        updateTracks();
+    });
+    QTimer::singleShot(15000, probe, [probe] { if (probe->state() != QProcess::NotRunning) probe->kill(); });
+    probe->start(executable, {"-v", "error", "-protocol_whitelist",
+        local ? "file" : "http,https,tcp,tls", "-read_intervals", TrackRates::intervals(m_durationMs),
+        "-show_entries", "stream=index,codec_type,bit_rate:stream_tags=BPS:packet=stream_index,pts_time,duration_time,size",
+        "-of", "json", "-i", url.isLocalFile() ? url.toLocalFile() : m_playLocation});
+}
+
 void VLCPlayer::updateTracks() {
     if (!m_mediaPlayer) return;
     if (m_currentMedia && m_subtitleDelayMs != 0) {
@@ -1210,6 +1255,11 @@ void VLCPlayer::updateTracks() {
     details.insert(QStringLiteral("videoHeight"), m_videoHeight);
     details.insert(QStringLiteral("inputBitrate"), m_liveInputBitrate);
     unsigned long long totalTrackBitrate = 0;
+    const int selectedAudio = selectedAudioTrack();
+    const int selectedVideo = libvlc_video_get_track(m_mediaPlayer);
+    bool completeRates = true;
+    QList<TrackRate> audioRates;
+    qint64 subtitleBps = 0;
     int subtitleCount = 0;
     int videoTrackCount = 0;
     int audioTrackCount = 0;
@@ -1237,12 +1287,22 @@ void VLCPlayer::updateTracks() {
         unsigned count = libvlc_media_tracks_get(m_currentMedia, &tracks);
         for (unsigned i = 0; i < count; ++i) {
             libvlc_media_track_t *track = tracks[i];
-            totalTrackBitrate += track->i_bitrate;
+            const bool video = track->i_type == libvlc_track_video;
+            const bool audio = track->i_type == libvlc_track_audio;
+            TrackRate rate{track->i_bitrate};
+            if (!rate.bps && (video || audio))
+                rate = video ? m_rates.video.value(videoTrackCount) : m_rates.audio.value(audioTrackCount);
+            if ((video || audio) && (!rate.bps || rate.estimated)) completeRates = false;
+            totalTrackBitrate += rate.bps;
+            if (audio) audioRates.append(rate);
+            if (track->i_type == libvlc_track_text) subtitleBps += rate.bps;
             if (track->i_type == libvlc_track_video && track->video) {
                 ++videoTrackCount;
+                if (videoTrackCount > 1 && track->i_id != selectedVideo) continue;
                 const char *codec = libvlc_media_get_codec_description(track->i_type, track->i_codec);
                 details.insert(QStringLiteral("videoCodec"), codec ? QString::fromUtf8(codec) : QStringLiteral("Unknown"));
-                details.insert(QStringLiteral("videoBitrate"), track->i_bitrate);
+                details.insert(QStringLiteral("videoBitrate"), rate.bps);
+                details["videoEstimated"] = rate.estimated;
                 if (track->video->i_width > 0 && track->video->i_height > 0) {
                     details.insert(QStringLiteral("videoWidth"), track->video->i_width);
                     details.insert(QStringLiteral("videoHeight"), track->video->i_height);
@@ -1254,10 +1314,11 @@ void VLCPlayer::updateTracks() {
                 }
             } else if (track->i_type == libvlc_track_audio && track->audio) {
                 ++audioTrackCount;
-                if (!details.contains(QStringLiteral("audioCodec"))) {
+                if (audioTrackCount == 1 || track->i_id == selectedAudio) {
                     const char *codec = libvlc_media_get_codec_description(track->i_type, track->i_codec);
                     details.insert(QStringLiteral("audioCodec"), codec ? QString::fromUtf8(codec) : QStringLiteral("Unknown"));
-                    details.insert(QStringLiteral("audioBitrate"), track->i_bitrate);
+                    details.insert(QStringLiteral("audioBitrate"), rate.bps);
+                    details["audioEstimated"] = rate.estimated;
                     details.insert(QStringLiteral("audioChannels"), track->audio->i_channels);
                     details.insert(QStringLiteral("audioSampleRate"), track->audio->i_rate);
                 }
@@ -1284,10 +1345,17 @@ void VLCPlayer::updateTracks() {
     details.insert(QStringLiteral("subtitleCount"), subtitleCount);
     details.insert(QStringLiteral("videoTrackCount"), videoTrackCount);
     details.insert(QStringLiteral("audioTrackCount"), audioTrackCount);
-    if (m_durationMs > 0 && mediaFile.exists() && mediaFile.isFile()) {
-        details.insert(QStringLiteral("averageBitrate"),
-                       static_cast<qulonglong>((mediaFile.size() * 8.0 * 1000.0) / m_durationMs));
-    } else {
+    const auto bytes = details.value("fileSizeBytes").toLongLong();
+    if (m_durationMs > 0 && bytes > 0) {
+        details["averageBitrate"] = qRound64(bytes * 8000.0 / m_durationMs);
+        if (m_rates.audio.size() <= audioRates.size() && m_rates.video.size() <= 1) {
+            const auto rate = TrackRates::videoRate(
+                {details.value("videoBitrate").toLongLong(), details.value("videoEstimated").toBool()},
+                details.value("averageBitrate").toLongLong(), videoTrackCount, audioRates, subtitleBps);
+            details["videoBitrate"] = rate.bps;
+            details["videoEstimated"] = rate.estimated;
+        }
+    } else if (completeRates) {
         details.insert(QStringLiteral("averageBitrate"), QVariant::fromValue(totalTrackBitrate));
     }
     m_mediaDetails = details;
