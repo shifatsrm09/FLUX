@@ -61,6 +61,7 @@ const networkCheckResult = document.querySelector("#network-check-result");
 const networkCheckIndicator = document.querySelector("#network-check-indicator");
 const networkSources = [
   { name: "DHAKA FLIX", url: "http://172.16.50.4/", resultId: "#source-result-gateway" },
+  { name: "ICC FTP", url: "http://10.16.100.244/login.php", resultId: "#source-result-dashboard" },
   { name: "Circle FTP", url: "http://new.circleftp.net:5000/api/categories", resultId: "#source-result-circle" },
 ];
 let activeNetworkChecks = [];
@@ -144,7 +145,7 @@ async function runNetworkCheck() {
 
   const run = ++networkCheckRun;
 
-  networkCheckResult.textContent = "Checking DHAKA FLIX and Circle FTP…";
+  networkCheckResult.textContent = "Checking DHAKA FLIX, ICC FTP, and Circle FTP…";
   networkCheckIndicator.dataset.state = "checking";
   networkSources.forEach((source) => setNetworkSourceResult(source, "checking", "Checking"));
 
@@ -161,7 +162,7 @@ async function runNetworkCheck() {
 
     const reachable = networkSources.filter((_, index) => results[index].reachable);
     if (reachable.length) {
-      const names = reachable.map(source => source.name).join(" and ");
+      const names = new Intl.ListFormat("en").format(reachable.map(source => source.name));
       networkCheckResult.textContent = names + (reachable.length === 1 ? " is" : " are") + " reachable. FLUX should work on this network.";
       networkCheckIndicator.dataset.state = "success";
       return;
@@ -176,7 +177,7 @@ async function runNetworkCheck() {
     } else if (permission === "prompt") {
       networkCheckResult.textContent = "Allow local network access for this site in your browser’s site settings, then reload and try again.";
     } else {
-      networkCheckResult.textContent = "Neither automatic check confirmed access. Try the manual links under Guaranteed Check.";
+      networkCheckResult.textContent = "No automatic check confirmed access. Try the manual links under Guaranteed Check.";
     }
     networkCheckIndicator.dataset.state = "failure";
   } catch (error) {
@@ -191,7 +192,7 @@ async function runNetworkCheck() {
       } else if (permission === "prompt") {
         networkCheckResult.textContent = "Allow local network access for this site in your browser’s site settings, then reload and try again.";
       } else if (activeNetworkChecks.length === 0 || permission === "granted") {
-        networkCheckResult.textContent = "Neither automatic check confirmed access. Try the manual links under Guaranteed Check.";
+        networkCheckResult.textContent = "No automatic check confirmed access. Try the manual links under Guaranteed Check.";
       } else {
         networkCheckResult.textContent = "The browser blocked this local network check. Try the latest Chrome or Edge and allow access for this site.";
       }
