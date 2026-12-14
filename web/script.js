@@ -60,9 +60,9 @@ const networkCheckResults = document.querySelector("#network-check-results");
 const networkCheckResult = document.querySelector("#network-check-result");
 const networkCheckIndicator = document.querySelector("#network-check-indicator");
 const networkSources = [
-  { url: "http://172.16.50.4/", resultId: "#source-result-gateway" },
+  { name: "DHAKA FLIX", url: "http://172.16.50.4/", resultId: "#source-result-gateway" },
+  { name: "Circle FTP", url: "http://new.circleftp.net:5000/api/categories", resultId: "#source-result-circle" },
 ];
-const pendingNetworkSource = { resultId: "#source-result-dashboard" };
 let activeNetworkChecks = [];
 let networkCheckRun = 0;
 let localNetworkPermission = "unknown";
@@ -144,10 +144,9 @@ async function runNetworkCheck() {
 
   const run = ++networkCheckRun;
 
-  networkCheckResult.textContent = "Checking the DHAKA FLIX gateway…";
+  networkCheckResult.textContent = "Checking DHAKA FLIX and Circle FTP…";
   networkCheckIndicator.dataset.state = "checking";
   networkSources.forEach((source) => setNetworkSourceResult(source, "checking", "Checking"));
-  setNetworkSourceResult(pendingNetworkSource, "checking", "In progress");
 
   try {
     if (localNetworkPermission === "denied") {
@@ -160,9 +159,10 @@ async function runNetworkCheck() {
     const results = await Promise.all(networkSources.map((source) => checkNetworkSource(source, run)));
     if (run !== networkCheckRun) return;
 
-    const reachableCount = results.filter((result) => result.reachable).length;
-    if (reachableCount > 0) {
-      networkCheckResult.textContent = "The DHAKA FLIX gateway is reachable. FLUX should work on this network; the ICC check is still in progress.";
+    const reachable = networkSources.filter((_, index) => results[index].reachable);
+    if (reachable.length) {
+      const names = reachable.map(source => source.name).join(" and ");
+      networkCheckResult.textContent = names + (reachable.length === 1 ? " is" : " are") + " reachable. FLUX should work on this network.";
       networkCheckIndicator.dataset.state = "success";
       return;
     }
@@ -175,15 +175,14 @@ async function runNetworkCheck() {
       networkCheckResult.textContent = "This browser can’t confirm local network access. Try the latest Chrome or Edge, then allow access if prompted.";
     } else if (permission === "prompt") {
       networkCheckResult.textContent = "Allow local network access for this site in your browser’s site settings, then reload and try again.";
-    } else if (results.every((result) => result.timedOut)) {
-      networkCheckResult.textContent = "The gateway didn’t respond. FLUX may still work; the ICC checker isn’t ready yet.";
     } else {
-      networkCheckResult.textContent = "Your browser allows local network access, but the gateway didn’t respond. FLUX may still work; the ICC checker isn’t ready yet.";
+      networkCheckResult.textContent = "Neither automatic check confirmed access. Try the manual links under Guaranteed Check.";
     }
     networkCheckIndicator.dataset.state = "failure";
   } catch (error) {
     if (run === networkCheckRun) {
       const permission = await getLocalNetworkPermission();
+      if (run !== networkCheckRun) return;
       localNetworkPermission = permission;
       if (permission === "denied") {
         networkCheckResult.textContent = "Local network access is blocked for this site. Allow it in your browser’s site settings, then try again.";
@@ -191,10 +190,8 @@ async function runNetworkCheck() {
         networkCheckResult.textContent = "This browser can’t confirm local network access. Try the latest Chrome or Edge, then allow access if prompted.";
       } else if (permission === "prompt") {
         networkCheckResult.textContent = "Allow local network access for this site in your browser’s site settings, then reload and try again.";
-      } else if (activeNetworkChecks.length === 0) {
-        networkCheckResult.textContent = "The gateway didn’t respond. FLUX may still work; the ICC checker isn’t ready yet.";
-      } else if (permission === "granted") {
-        networkCheckResult.textContent = "Your browser allows local network access, but the gateway didn’t respond. FLUX may still work; the ICC checker isn’t ready yet.";
+      } else if (activeNetworkChecks.length === 0 || permission === "granted") {
+        networkCheckResult.textContent = "Neither automatic check confirmed access. Try the manual links under Guaranteed Check.";
       } else {
         networkCheckResult.textContent = "The browser blocked this local network check. Try the latest Chrome or Edge and allow access for this site.";
       }

@@ -95,14 +95,15 @@
       </section>
       <section class="network-check-panel" id="network-check-panel" hidden>
         <div class="network-check-results" id="network-check-results">
-        <p class="network-dialog-copy">If either source is reachable, FLUX should work on your network.</p>
+        <p class="network-dialog-copy">If any source is reachable, FLUX should work on your network.</p>
         <div class="network-check-state" aria-live="polite">
           <span class="network-check-indicator" id="network-check-indicator" data-state="checking" aria-hidden="true"></span>
-          <p id="network-check-result" role="status">Checking the DHAKA FLIX gateway…</p>
+          <p id="network-check-result" role="status">Checking DHAKA FLIX and Circle FTP…</p>
         </div>
         <ul class="network-check-sources" aria-label="Network source results">
           <li><span><strong>DHAKA FLIX</strong><small>172.16.50.4</small></span><span class="source-result" id="source-result-gateway" data-state="checking">Checking</span></li>
-          <li><span><strong>ICC FTP</strong><small>10.16.100.244</small><small class="network-source-note">Most likely, it works on your Wi-Fi. The checker isn’t ready yet; I’m working on it.</small></span><span class="source-result" id="source-result-dashboard" data-state="checking">In progress</span></li>
+          <li><span><strong>ICC FTP</strong><small>10.16.100.244</small><small class="network-source-note">Use Guaranteed Check to test ICC FTP manually.</small></span><span class="source-result" id="source-result-dashboard">Manual</span></li>
+          <li><span><strong>Circle FTP</strong><small>new.circleftp.net:5000</small></span><span class="source-result" id="source-result-circle" data-state="checking">Checking</span></li>
         </ul>
         <div class="network-dialog-foot">
           <p>Allow local network access if your browser prompts you.</p>
@@ -121,6 +122,10 @@
           <div class="manual-check-link">
             <span><strong>ICC FTP</strong><a href="http://10.16.100.244/dashboard.php?session=dfdba61c89248f58f669948cf0aee3824f76e768d4380343d80f2a0ef739bc1b" target="_blank" rel="noreferrer">http://10.16.100.244/dashboard.php?session=dfdba61c89248f58f669948cf0aee3824f76e768d4380343d80f2a0ef739bc1b</a><small>May require your private ICC session link.</small></span>
             <button class="network-result-button copy-network-link" type="button" data-copy-url="http://10.16.100.244/dashboard.php?session=dfdba61c89248f58f669948cf0aee3824f76e768d4380343d80f2a0ef739bc1b">Copy</button>
+          </div>
+          <div class="manual-check-link">
+            <span><strong>Circle FTP</strong><a href="http://new.circleftp.net:5000/api/categories" target="_blank" rel="noreferrer">http://new.circleftp.net:5000/api/categories</a><small>A list of categories confirms access.</small></span>
+            <button class="network-result-button copy-network-link" type="button" data-copy-url="http://new.circleftp.net:5000/api/categories">Copy</button>
           </div>
           <p class="manual-check-copy-status" id="manual-check-copy-status" aria-live="polite"></p>
           <button id="network-check-back" class="network-result-button" type="button">Back to checker</button>
