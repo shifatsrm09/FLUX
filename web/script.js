@@ -270,3 +270,10 @@ async function getLocalNetworkPermission() {
     return "unsupported";
   }
 }
+
+// Local preview servers may list directories instead of serving index.html.
+const privacyLink = document.querySelector(".privacy-link");
+const previewHost = /^(?:localhost|.*\.localhost|.*\.local|\[::1\]|[\d.]+)$/i.test(location.hostname);
+if (privacyLink && location.protocol === "https:" && !previewHost && !location.port) {
+  privacyLink.href = "./privacy_policy";
+}
