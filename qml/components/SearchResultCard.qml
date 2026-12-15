@@ -13,6 +13,8 @@ Item {
     property string title: ""
     property string parentPath: ""
     property bool isFolder: false
+    property bool virtualFolder: false
+    signal virtualFolderRequested()
     property string formattedSize: ""
     property string extension: ""
     property string playUrl: ""
@@ -530,6 +532,10 @@ Item {
     }
 
     function activate() {
+        if (virtualFolder) {
+            virtualFolderRequested()
+            return
+        }
         rememberPoster()
         if (root.isFolder) {
             if (root.playUrl.length > 0) root.folderRequested(root.playUrl, root.libraryName)

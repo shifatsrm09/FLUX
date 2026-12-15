@@ -109,6 +109,16 @@ target_compile_definitions(FLUX PRIVATE
 )
 
 
+qt_add_resources(FLUX package_catalogs
+    PREFIX "/packages" BASE resources/packages
+    FILES
+        resources/packages/mcu.json
+        resources/packages/dcu.json
+        resources/packages/dcu-live.json
+        resources/packages/marvel_vertical.jpg
+        resources/packages/DCEU_vertical.jpg
+)
+
 # Qt Quick / QML Module
 qt_add_qml_module(FLUX
     URI FLUX
@@ -130,6 +140,8 @@ qt_add_qml_module(FLUX
         qml/components/MediaFormatter.js
         qml/components/Theme.js
         qml/components/TopPicksData.js
+        qml/components/PackageSection.qml
+        qml/components/MediaSources.js
         qml/components/FluxIcon.qml
         qml/components/FluxButton.qml
         qml/components/IconButton.qml

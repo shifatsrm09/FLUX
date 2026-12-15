@@ -908,6 +908,27 @@ void FolderBrowser::clearNext() {
     }
 }
 
+void FolderBrowser::setPackageEpisodes(const QVariantList &rows, const QString &url, const QString &season) {
+    clearNext(); // Invalidate pending server directory requests.
+    m_currentSeasonName = season;
+    for (int i = 0; i < rows.size(); ++i) {
+        auto row = rows.at(i).toMap();
+        const bool current = row.value("url").toString() == url;
+        if (current) m_currentEpisodeIndex = i;
+        row["isCurrent"] = current;
+        row["index"] = i;
+        row["size"] = QString();
+        m_currentEpisodes.append(row);
+    }
+    emit currentEpisodesChanged();
+    if (m_currentEpisodeIndex >= 0 && m_currentEpisodeIndex + 1 < rows.size()) {
+        const auto next = rows.at(m_currentEpisodeIndex + 1).toMap();
+        m_nextUrl = next.value("url").toString();
+        m_nextName = next.value("name").toString();
+        emit nextChanged();
+    }
+}
+
 void FolderBrowser::findNext(const QString &currentFileUrl) {
     clearNext();
     const quint64 token = m_nextToken;

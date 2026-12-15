@@ -128,6 +128,7 @@ public:
     bool hasFolders() const;
     bool hasMedia() const;
     Q_INVOKABLE QVariantList getSectionedGridRows(int columns) const;
+    Q_INVOKABLE QVariantMap packageCatalog(const QString &name) const;
 
     // Server properties & methods
     int activeServer() const { return m_activeServer; }

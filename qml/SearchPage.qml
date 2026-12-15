@@ -4,12 +4,14 @@ import QtQuick.Layouts
 import "components"
 import "components/Theme.js" as Theme
 import "components/TopPicksData.js" as TopPicksData
+import "components/MediaSources.js" as Sources
 
 Item {
     id: root
 
     // Space reserved at the top for the overlaid nav bar
     property real topInset: 0
+    property alias packages: packageContents
 
     signal playMediaRequested(var url, var title, var altUrl)
 
@@ -54,11 +56,12 @@ Item {
     // Exactly one of the four views is shown at a time
     readonly property bool showBookmarks: root.bookmarksOpen && !root.browsing
     readonly property bool showSearch: (root.searchOpen || root.hasSearched) && !root.browsing && !root.bookmarksOpen
-    readonly property bool showHome: !root.showSearch && !root.browsing && !root.bookmarksOpen
+    readonly property bool showPackages: packageContents.stack.length > 0 && !showSearch && !browsing && !bookmarksOpen
+    readonly property bool showHome: !showPackages && !root.showSearch && !root.browsing && !root.bookmarksOpen
     readonly property bool showResults: root.showSearch
     readonly property bool showBrowser: root.browsing
 
-    readonly property bool navSolid: root.showSearch || root.browsing || root.bookmarksOpen || homeFlick.contentY > 24
+    readonly property bool navSolid: showPackages || root.showSearch || root.browsing || root.bookmarksOpen || homeFlick.contentY > 24
     readonly property real pageMargin: Math.max(32, Math.round((root.width - 1240) / 2))
 
     onShowSearchChanged: {
@@ -128,6 +131,7 @@ Item {
             implicitHeight: (continueSection.visible ? continueSection.height : 0)
                             + (trendingSection.visible ? trendingSection.height : 0)
                             + topPicksSection.height
+                            + packageSection.height + 32
                             + 48
 
             readonly property real availableWidth: Math.max(300, width - root.pageMargin * 2)
@@ -256,6 +260,37 @@ Item {
                 }
             }
 
+            Column {
+                id: packageSection
+                x: root.pageMargin
+                y: topPicksSection.y + topPicksSection.height + 12
+                width: homeColumn.availableWidth
+                spacing: 14
+                Text {
+                    text: "Package"
+                    color: Theme.text
+                    font.pixelSize: 22
+                    font.bold: true
+                }
+                Row {
+                    spacing: 14
+                    Repeater {
+                        model: packageContents.covers
+                        delegate: SearchResultCard {
+                            required property var modelData
+                            width: homeColumn.cardW
+                            height: homeColumn.cardH
+                            title: modelData.title
+                            posterUrl: modelData.poster
+                            isFolder: true
+                            virtualFolder: true
+                            formattedSize: "Collection"
+                            onVirtualFolderRequested: packageContents.browse(modelData, [])
+                        }
+                    }
+                }
+            }
+
             // ---- Trending Right Now ----------------------------------------------------
             Item {
                 id: trendingSection
@@ -267,7 +302,7 @@ Item {
 
                 y: {
                     if (fluxUser && fluxUser.topPicksFirst) {
-                        return homeColumn.continueOffset + topPicksSection.height
+                        return homeColumn.continueOffset + topPicksSection.height + packageSection.height + 32
                     } else {
                         return homeColumn.continueOffset
                     }
@@ -666,48 +701,10 @@ Item {
                                 required property var modelData
                                 required property int index
 
-                                readonly property int chosenServer: {
-                                    if (fluxUser) {
-                                        var s1On = fluxUser.server1Enabled && fluxUser.server1Available
-                                        var s2On = fluxUser.server2Enabled && fluxUser.server2Available
-                                        var s3On = fluxUser.server3Enabled && fluxUser.server3Available
-                                        var cur = fluxUser.activeServer
-
-                                        if (cur === 1 && s1On && modelData.url && modelData.url.length > 0) return 1
-                                        if (cur === 2 && s2On && modelData.altUrl && modelData.altUrl.length > 0) return 2
-                                        if (cur === 3 && s3On && modelData.circleUrl && modelData.circleUrl.length > 0) return 3
-
-                                        if (s1On && modelData.url && modelData.url.length > 0) return 1
-                                        if (s2On && modelData.altUrl && modelData.altUrl.length > 0) return 2
-                                        if (s3On && modelData.circleUrl && modelData.circleUrl.length > 0) return 3
-                                    }
-                                    return 0
-                                }
-                                readonly property string effectiveUrl: {
-                                    if (chosenServer === 1) return modelData.url || ""
-                                    if (chosenServer === 2) return modelData.altUrl || ""
-                                    if (chosenServer === 3) return modelData.circleUrl || ""
-                                    return ""
-                                }
-                                readonly property string fallbackUrl: {
-                                    if (fluxUser) {
-                                        var s1On = fluxUser.server1Enabled && fluxUser.server1Available
-                                        var s2On = fluxUser.server2Enabled && fluxUser.server2Available
-                                        var s3On = fluxUser.server3Enabled && fluxUser.server3Available
-
-                                        if (chosenServer === 1) {
-                                            if (s2On && modelData.altUrl) return modelData.altUrl
-                                            if (s3On && modelData.circleUrl) return modelData.circleUrl
-                                        } else if (chosenServer === 2) {
-                                            if (s1On && modelData.url) return modelData.url
-                                            if (s3On && modelData.circleUrl) return modelData.circleUrl
-                                        } else if (chosenServer === 3) {
-                                            if (s1On && modelData.url) return modelData.url
-                                            if (s2On && modelData.altUrl) return modelData.altUrl
-                                        }
-                                    }
-                                    return ""
-                                }
+                                readonly property var choice: Sources.choose(modelData, fluxUser)
+                                readonly property int chosenServer: choice.id
+                                readonly property string effectiveUrl: choice.url
+                                readonly property string fallbackUrl: choice.backup
 
                                 width: topPicksSection.picksCardW
                                 height: topPicksSection.picksCardH
@@ -802,6 +799,65 @@ Item {
     }
 
     // =========================================================================
+    // Package contents scroll independently of Home and the fixed Back button.
+    Item {
+        id: packagePage
+        anchors.fill: parent
+        anchors.topMargin: root.topInset + 12
+        anchors.leftMargin: root.pageMargin
+        anchors.rightMargin: root.pageMargin
+        visible: root.showPackages
+
+        RowLayout {
+            id: packageHeader
+            width: parent.width
+            spacing: 16
+            IconButton {
+                iconName: "back"
+                iconSize: 22
+                tip: "Back"
+                Accessible.name: tip
+                focusPolicy: Qt.StrongFocus
+                iconColor: activeFocus ? Theme.accent : Theme.text
+                onClicked: packageContents.back()
+            }
+            Text {
+                Layout.fillWidth: true
+                text: packageContents.stack.map(function(group) { return group.title }).join("  /  ")
+                color: Theme.text
+                font.pixelSize: 22
+                font.bold: true
+                elide: Text.ElideMiddle
+            }
+        }
+        Flickable {
+            id: packageFlick
+            anchors.top: packageHeader.bottom
+            anchors.topMargin: 16
+            anchors.bottom: parent.bottom
+            width: parent.width
+            clip: true
+            contentWidth: width
+            contentHeight: packageContents.implicitHeight + 32
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: FluxScrollBar {}
+            PackageSection {
+                id: packageContents
+                width: packageFlick.width
+                columns: homeColumn.cols
+                cardWidth: homeColumn.cardW
+                cardHeight: homeColumn.cardH
+                scrollPosition: packageFlick.contentY
+                onNavigated: function(position) {
+                    packageFlick.cancelFlick()
+                    Qt.callLater(function() { packageFlick.contentY = position })
+                }
+                onPlay: function(url, title, backup) { root.playMediaRequested(url, title, backup) }
+                onDownload: function(url, title) { root.startDownload(url, title, false) }
+            }
+        }
+    }
+
     // VIEW B: Search results
     // =========================================================================
     ColumnLayout {

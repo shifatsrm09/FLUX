@@ -219,7 +219,7 @@ ApplicationWindow {
     function playMedia(url, title, altUrl, targetStartTimeMs, targetStartFraction) {
         currentAltUrl = (altUrl && altUrl.length > 0) ? altUrl : ""
 
-        var topPick = TopPicksData.findTopPick(url, title)
+        var topPick = searchPage.packages.sourceFor(url) || TopPicksData.findTopPick(url, title)
         if (topPick) {
             currentIsTopPick = true
             currentTopPickItem = topPick
@@ -352,7 +352,7 @@ ApplicationWindow {
         if (fluxUser) fluxUser.noteStart(sourceUrl, title, playbackUrl)
 
         // Look up the next episode in the background (for the "Up next" card)
-        if (fluxBrowser) fluxBrowser.findNext(sourceUrl)
+        if (fluxBrowser && !searchPage.packages.setEpisodes(sourceUrl)) fluxBrowser.findNext(sourceUrl)
 
         if (!isSwitching) {
             playerView.offerResume(resumeMs)
@@ -580,6 +580,7 @@ ApplicationWindow {
     }
 
     function returnToHome() {
+        searchPage.packages.stack = []
         window.partyServerMismatch = false
         if (fluxPlayer && !window.inTeleparty) {
             fluxPlayer.pause()
@@ -690,6 +691,8 @@ ApplicationWindow {
             } else if (currentPage === "search" && fluxBrowser && fluxBrowser.active) {
                 // Inside a folder: step out one level (closes the browser at the top)
                 fluxBrowser.goUp()
+            } else if (currentPage === "search" && searchPage.showPackages) {
+                searchPage.packages.back()
             } else if (currentPage === "search" && searchPage.bookmarksOpen) {
                 // On the Bookmarks page: back to where we were
                 searchPage.bookmarksOpen = false

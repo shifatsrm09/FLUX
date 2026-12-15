@@ -84,6 +84,7 @@ public:
     Q_INVOKABLE void goTo(int crumbIndex);
     Q_INVOKABLE void reload();
     Q_INVOKABLE void findNext(const QString &currentFileUrl);
+    Q_INVOKABLE void setPackageEpisodes(const QVariantList &rows, const QString &url, const QString &season);
     Q_INVOKABLE void clearNext();
 
     // One-shot listing of any server directory (folders + video files, naturally sorted).

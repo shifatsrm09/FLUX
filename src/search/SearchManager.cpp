@@ -1,4 +1,5 @@
 #include "SearchManager.h"
+#include <QFile>
 #include "../core/Logger.h"
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -11,6 +12,13 @@
 #include <algorithm>
 
 namespace Flux {
+
+QVariantMap SearchManager::packageCatalog(const QString &name) const {
+    if (name != "mcu" && name != "dcu" && name != "dcu-live") return {};
+    QFile file(QStringLiteral(":/packages/%1.json").arg(name));
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    return QJsonDocument::fromJson(file.readAll()).object().toVariantMap();
+}
 
 namespace {
 
