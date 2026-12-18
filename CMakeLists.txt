@@ -104,7 +104,9 @@ endif()
 
 # The app version lives in project(FLUX VERSION ...) above. The updater compares
 # it against the latest GitHub release tag (see src/core/Version.h).
+option(FLUX_STORE_BUILD "Use Microsoft Store updates instead of the standalone updater" OFF)
 target_compile_definitions(FLUX PRIVATE
+    $<$<BOOL:${FLUX_STORE_BUILD}>:FLUX_STORE_BUILD>
     FLUX_VERSION="${PROJECT_VERSION}"
 )
 

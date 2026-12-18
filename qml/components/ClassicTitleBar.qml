@@ -295,6 +295,7 @@ Item {
 
                     // Option 1: Check for Client Updates...
                     Rectangle {
+                        visible: !!fluxUpdater
                         Layout.fillWidth: true
                         implicitHeight: 31
                         color: optUpdateMouse.containsMouse ? "#212B3B" : "transparent"
