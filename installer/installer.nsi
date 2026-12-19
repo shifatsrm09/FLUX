@@ -2,12 +2,16 @@
 !include "x64.nsh"
 !include "FileFunc.nsh"
 
-; Version: pass it on the command line so it matches CMakeLists.txt, e.g.
-;   makensis /DVERSION=1.5.1 installer\installer.nsi
-; The self-updater downloads the release asset named  FLUX-<version>-Setup.exe
-; and runs it silently:  FLUX-<version>-Setup.exe /S /NOGUI /D=<install dir>
-!ifndef VERSION
-  !define VERSION "2.3.0"
+!define /file VERSION "..\VERSION.txt"
+
+!ifndef APPDIR
+  !define APPDIR "..\dist\FLUX-${VERSION}"
+!endif
+!ifndef OUTDIR
+  !define OUTDIR "..\dist\Release-v${VERSION}"
+!endif
+!ifndef BINDIR
+  !define BINDIR "..\build\Release"
 !endif
 
 ; General — Discord-style per-user zero-click setup:
@@ -16,7 +20,7 @@
 ; - FluxSetupSplash.exe renders the exact 300x350 rounded dark Discord-style card at 60 FPS
 Name "FLUX"
 Caption "FLUX Setup"
-OutFile "..\dist\Release-v${VERSION}\FLUX-${VERSION}-Setup.exe"
+OutFile "${OUTDIR}\FLUX-${VERSION}-Setup.exe"
 Unicode True
 CRCCheck off
 SilentInstall silent
@@ -96,7 +100,7 @@ Function .onInit
     !insertmacro WriteProgress "12|INSTALLING UPDATE 1 OF 1"
 
     SetOutPath "$PLUGINSDIR"
-    File "..\build\Release\FluxSetupSplash.exe"
+    File "${BINDIR}\FluxSetupSplash.exe"
     Exec '"$PLUGINSDIR\FluxSetupSplash.exe" "$ProgressFile" "${VERSION}"'
 
     skip_splash:
@@ -112,7 +116,7 @@ Section "FLUX" SecMain
 
     !insertmacro WriteProgress "35|INSTALLING UPDATE 1 OF 1"
     SetOutPath "$INSTDIR"
-    File /r /x "flux_test_*.exe" /x "FLUX.exe.639286171945295406" /x "FLUX.exe.running" /x "*.lib" /x "*.exp" "..\dist\FLUX-${VERSION}\*.*"
+    File /r /x "flux_test_*.exe" /x "FLUX.exe.639286171945295406" /x "FLUX.exe.running" /x "*.lib" /x "*.exp" "${APPDIR}\*.*"
 
     ; Write uninstaller
     !insertmacro WriteProgress "88|INSTALLING UPDATE 1 OF 1"

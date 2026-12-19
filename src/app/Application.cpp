@@ -57,10 +57,12 @@ bool Application::initialize(QQmlApplicationEngine &engine, bool startedFromBoot
     m_mediaCache = std::make_unique<MediaCache>(this);
     m_userStore = std::make_unique<UserStore>(this);
     m_bookmarks = std::make_unique<BookmarkManager>(this);
-    m_updater = std::make_unique<Updater>(this);
     m_system = std::make_unique<SystemManager>(m_userStore.get(), startedFromBoot, isMultiInstance, this);
+#ifndef FLUX_STORE_BUILD
+    m_updater = std::make_unique<Updater>(this);
     // Pre-warm update check immediately so the splash popup has data without waiting
     m_updater->checkForUpdates(true);
+#endif
 
     // Teleparty: watch together through a public MQTT broker (no server of ours)
     m_teleparty = std::make_unique<TelepartySession>(this);

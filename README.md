@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="FLUX version 2.3.0" src="https://img.shields.io/badge/version-2.3.0-e50914">
+  <img alt="FLUX version 2.3.1" src="https://img.shields.io/badge/version-2.3.1-e50914">
   <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white">
   <img alt="Qt 6" src="https://img.shields.io/badge/UI-Qt%206-41CD52?logo=qt&logoColor=white">
   <img alt="Windows desktop app" src="https://img.shields.io/badge/platform-Windows-0078D4?logo=windows&logoColor=white">
@@ -116,6 +116,18 @@ Release packages include the FLUX executable and its runtime dependencies. Extra
 launch `FLUX.exe`.
 
 ## Build from source
+
+Run `run.bat` to build and launch FLUX locally.
+
+### Package a Windows release
+
+From the repository root, run `build 2.3.1` in Command Prompt or `.\build.bat 2.3.1` in PowerShell. Replace the example with your release version.
+
+If `dist/Release-v2.3.1` already exists, the command stops before changing any files. Otherwise it updates [VERSION.txt](VERSION.txt), refreshes the README badge and desktop download links during configuration, and builds the app and setup splash. Commit the version, README and web changes together.
+
+The release folder contains the versioned installer, an identical `FLUX-Setup.exe`, a portable ZIP and `FLUX-<version>.msix`. The unsigned Microsoft Store package uses a separate build with the GitHub updater disabled. Packaging requires FFmpeg on PATH and the Windows SDK with MakeAppx. If packaging fails, the version remains set and you can retry the same command.
+
+The script uses Qt at `C:\Qt\6.8.0\msvc2022_64`, VLC at `C:\Program Files\VideoLAN\VLC` and NSIS at `tools\nsis\nsis-3.10\Bin\makensis.exe` or on PATH.
 
 ### Requirements
 

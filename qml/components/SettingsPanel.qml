@@ -606,7 +606,7 @@ Popup {
                         anchors.left: parent.left
                         anchors.leftMargin: 20
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "FLUX v2.3.0"
+                        text: "FLUX v" + Qt.application.version
                         color: "#545d6b"
                         font.pixelSize: 11
                         font.weight: Font.Medium
@@ -2120,7 +2120,7 @@ Popup {
                                         }
 
                                         Text {
-                                            text: "Version 2.3.0 (Windows x64)"
+                                            text: "Version " + Qt.application.version + " (Windows x64)"
                                             color: panel.cSteamBlue
                                             font.pixelSize: 12
                                             font.weight: Font.DemiBold

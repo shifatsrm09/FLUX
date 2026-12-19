@@ -1,4 +1,5 @@
 #include "UserStore.h"
+#include "Version.h"
 #include "Logger.h"
 #include "../media/VLCPlayer.h"
 
@@ -1372,7 +1373,7 @@ void UserStore::executePosterFetch(const PosterFetchTask &task) {
 
         QNetworkRequest req(url);
         req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("FLUX/2.0 (Windows)"));
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("FLUX/" FLUX_VERSION " (Windows)"));
 
         QNetworkReply *reply = m_posterNam->get(req);
         connect(reply, &QNetworkReply::finished, this, [this, reply, task, qualifiedTKey]() {
@@ -1399,7 +1400,7 @@ void UserStore::executePosterFetch(const PosterFetchTask &task) {
         const QUrl targetUrl(endpoint);
         QNetworkRequest req(targetUrl);
         req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FLUX/2.0"));
+        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FLUX/" FLUX_VERSION));
 
         QNetworkReply *reply = m_posterNam->get(req);
         connect(reply, &QNetworkReply::finished, this, [this, reply, task, qualifiedTKey]() {
