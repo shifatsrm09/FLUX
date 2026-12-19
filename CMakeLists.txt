@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(FLUX VERSION 2.3.0 LANGUAGES CXX)
+include(cmake/Version.cmake)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION.txt")
+project(FLUX VERSION ${FLUX_RELEASE} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -96,14 +98,14 @@ qt_add_executable(FLUX WIN32
 )
 
 if(WIN32)
+    set_source_files_properties(resources/flux.rc PROPERTIES
+        COMPILE_DEFINITIONS "FLUX_MAJOR=${PROJECT_VERSION_MAJOR};FLUX_MINOR=${PROJECT_VERSION_MINOR};FLUX_PATCH=${PROJECT_VERSION_PATCH}")
     target_sources(FLUX PRIVATE resources/flux.rc)
     set_target_properties(FLUX PROPERTIES
         WIN32_EXECUTABLE TRUE
     )
 endif()
 
-# The app version lives in project(FLUX VERSION ...) above. The updater compares
-# it against the latest GitHub release tag (see src/core/Version.h).
 option(FLUX_STORE_BUILD "Use Microsoft Store updates instead of the standalone updater" OFF)
 target_compile_definitions(FLUX PRIVATE
     $<$<BOOL:${FLUX_STORE_BUILD}>:FLUX_STORE_BUILD>
@@ -383,6 +385,7 @@ if(WIN32)
         src/installer/SetupSplash.cpp
         resources/flux.rc
     )
+    target_compile_definitions(FluxSetupSplash PRIVATE FLUX_VERSION="${PROJECT_VERSION}")
     set_target_properties(FluxSetupSplash PROPERTIES
         AUTOMOC OFF
         AUTOUIC OFF
