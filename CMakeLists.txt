@@ -95,6 +95,7 @@ qt_add_executable(FLUX WIN32
     src/core/Updater.h
     src/core/Updater.cpp
     src/core/Version.h
+    src/core/MediaTitle.h
 )
 
 if(WIN32)
@@ -232,6 +233,9 @@ else()
         COMMENT "Copying runtime assets to build output directory"
     )
 endif()
+
+add_executable(flux_test_media_title tests/test_media_title.cpp)
+target_link_libraries(flux_test_media_title PRIVATE Qt6::Core)
 
 # Standalone CLI test for SearchManager
 add_executable(flux_test_search

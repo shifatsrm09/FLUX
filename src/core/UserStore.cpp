@@ -1,4 +1,5 @@
 #include "UserStore.h"
+#include "MediaTitle.h"
 #include "Version.h"
 #include "Logger.h"
 #include "../media/VLCPlayer.h"
@@ -679,6 +680,21 @@ void UserStore::setAutoplayNext(bool enabled) {
     if (autoplayNext() == enabled) return;
     setValue(QStringLiteral("player/autoplayNext"), enabled);
     emit autoplayNextChanged();
+}
+
+bool UserStore::mediaTitleNormalization() const {
+    return m_settings.value(QStringLiteral("ui/mediaTitleNormalization"), true).toBool();
+}
+
+void UserStore::setMediaTitleNormalization(bool enabled) {
+    if (mediaTitleNormalization() == enabled) return;
+    setValue(QStringLiteral("ui/mediaTitleNormalization"), enabled);
+    emit mediaTitleNormalizationChanged();
+}
+
+QString UserStore::displayMediaTitle(const QString &title, const QString &url, bool folder,
+                                     bool enabled, const QString &detail) const {
+    return MediaTitle::display(title, url, folder, enabled, detail);
 }
 
 bool UserStore::topPicksFirst() const {

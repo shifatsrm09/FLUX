@@ -1027,7 +1027,8 @@ ApplicationWindow {
             opacity: currentPage === "player" ? 1.0 : 0.0
             visible: opacity > 0.0
             player: fluxPlayer
-            mediaTitle: window.currentPlayingTitle
+            mediaTitle: Formatter.display(fluxUser, window.currentPlayingTitle, window.currentSourceUrl,
+                                          false, fluxBrowser ? fluxBrowser.currentSeasonName : "")
             isFullscreen: window.isFullscreen
             nextUrl: fluxBrowser ? fluxBrowser.nextUrl : ""
             nextName: fluxBrowser ? fluxBrowser.nextName : ""
@@ -1043,7 +1044,7 @@ ApplicationWindow {
                     fluxSync.broadcastLocalOpen(url, name)
                     return
                 }
-                window.playMedia(url, Formatter.formatMedia(name, false, "").title)
+                window.playMedia(url, name)
             }
         }
 

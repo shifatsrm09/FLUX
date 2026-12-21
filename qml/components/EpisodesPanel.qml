@@ -86,7 +86,7 @@ Item {
 
                     Text {
                         Layout.fillWidth: true
-                        text: root.seasonName.length > 0 ? root.seasonName : "Episodes"
+                        text: root.seasonName.length > 0 ? Formatter.display(fluxUser, root.seasonName, "", true) : "Episodes"
                         color: "#FFFFFF"
                         font.pixelSize: 17
                         font.weight: Font.Bold
@@ -149,6 +149,7 @@ Item {
 
                     readonly property bool isCurrent: modelData.isCurrent === true
                     readonly property bool isUpNext: !isCurrent && (index === root.currentIndex + 1)
+                    readonly property string displayTitle: Formatter.display(fluxUser, modelData.name, modelData.url, false, root.seasonName)
                     readonly property var desc: Formatter.describe(modelData.name, false, modelData.size || "")
                     readonly property var prog: (fluxUser && modelData.url) ? fluxUser.progressFor(modelData.url) : ({})
                     readonly property bool isWatched: prog.watched === true
@@ -202,11 +203,11 @@ Item {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: epItem.desc.title.length > 0 ? epItem.desc.title : epItem.modelData.name
+                                text: epItem.displayTitle
                                 color: epItem.isCurrent ? Theme.accentHover : "#FFFFFF"
                                 font.pixelSize: 13
                                 font.weight: epItem.isCurrent ? Font.Bold : Font.DemiBold
-                                elide: Text.ElideRight
+                                elide: Formatter.isEpisodeTitle(epItem.displayTitle) ? Text.ElideMiddle : Text.ElideRight
                             }
 
                             RowLayout {
@@ -249,7 +250,7 @@ Item {
                                 }
 
                                 Text {
-                                    visible: !epItem.isCurrent && epItem.desc.episode.length > 0
+                                    visible: !epItem.isCurrent && !Formatter.isEpisodeTitle(epItem.displayTitle) && epItem.desc.episode.length > 0
                                     text: epItem.desc.episode
                                     color: Theme.textDim
                                     font.pixelSize: 11

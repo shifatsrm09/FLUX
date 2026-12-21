@@ -28,6 +28,7 @@ class UserStore : public QObject {
     Q_PROPERTY(int revision READ revision NOTIFY historyChanged)
     Q_PROPERTY(QVariantList continueWatching READ continueWatching NOTIFY historyChanged)
     Q_PROPERTY(bool autoplayNext READ autoplayNext WRITE setAutoplayNext NOTIFY autoplayNextChanged)
+    Q_PROPERTY(bool mediaTitleNormalization READ mediaTitleNormalization WRITE setMediaTitleNormalization NOTIFY mediaTitleNormalizationChanged)
     Q_PROPERTY(bool topPicksFirst READ topPicksFirst WRITE setTopPicksFirst NOTIFY topPicksFirstChanged)
     Q_PROPERTY(int activeServer READ activeServer WRITE setActiveServer NOTIFY serverChanged)
     Q_PROPERTY(bool server1Available READ isServer1Available NOTIFY serverAvailabilityChanged)
@@ -63,6 +64,10 @@ public:
     QVariantList continueWatching() const;
     bool autoplayNext() const;
     void setAutoplayNext(bool enabled);
+    bool mediaTitleNormalization() const;
+    void setMediaTitleNormalization(bool enabled);
+    Q_INVOKABLE QString displayMediaTitle(const QString &title, const QString &url, bool folder,
+                                          bool enabled, const QString &detail) const;
     bool topPicksFirst() const;
     Q_INVOKABLE void setTopPicksFirst(bool first);
 
@@ -153,6 +158,7 @@ signals:
     void historyChanged();
     void serverEnabledChanged();
     void autoplayNextChanged();
+    void mediaTitleNormalizationChanged();
     void topPicksFirstChanged();
     void serverChanged();
     void serverAvailabilityChanged();

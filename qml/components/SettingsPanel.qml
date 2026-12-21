@@ -1442,6 +1442,35 @@ Popup {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Text {
+                                            text: "Media Title Normalization"
+                                            color: panel.cTextWhite
+                                            font.pixelSize: 13
+                                            font.weight: Font.DemiBold
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
+                                            text: "Hide release tags and show episode numbers as S01E02. File names stay unchanged."
+                                            color: panel.cTextMute
+                                            font.pixelSize: 12
+                                        }
+                                    }
+                                    SteamToggle {
+                                        checked: fluxUser ? fluxUser.mediaTitleNormalization : true
+                                        onToggled: function(val) {
+                                            if (fluxUser) fluxUser.mediaTitleNormalization = val
+                                        }
+                                    }
+                                }
+                            }
+
+                            SteamCard {
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 16
 
                                     ColumnLayout {
                                         Layout.fillWidth: true

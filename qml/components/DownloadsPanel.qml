@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "Theme.js" as Theme
+import "MediaFormatter.js" as Formatter
 
 // Downloads popup (opened from the download button in the title bar).
 // Shows active downloads and history with 1-click play, resume, and remove actions.
@@ -366,7 +367,7 @@ Popup {
                                         spacing: 8
 
                                         Text {
-                                            text: row.jobTitle
+                                            text: Formatter.display(fluxUser, row.jobTitle, "", false)
                                             color: panel.cTextWhite
                                             font.family: "Segoe UI"
                                             font.pixelSize: 13
@@ -563,7 +564,7 @@ Popup {
                                     spacing: 3
 
                                     Text {
-                                        text: modelData.title || "Download"
+                                        text: Formatter.display(fluxUser, modelData.title, modelData.fileUrl || modelData.filePath, false) || "Download"
                                         color: panel.cTextWhite
                                         font.family: "Segoe UI"
                                         font.pixelSize: 13

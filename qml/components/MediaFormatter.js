@@ -1,5 +1,15 @@
 .pragma library
 
+// Reading the preference here keeps every label bound to changes in Settings.
+function display(user, title, url, folder, detail) {
+    return user ? user.displayMediaTitle(title || "", url || "", !!folder,
+                                         user.mediaTitleNormalization, detail || "") : title
+}
+
+function isEpisodeTitle(title) {
+    return / · S[0-9]{2}E[0-9]{2,3}$/.test(title)
+}
+
 function formatMedia(rawTitle, isFolder, formattedSize) {
     if (!rawTitle || rawTitle.length === 0) {
         return { title: "", subtitle: "" };

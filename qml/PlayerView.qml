@@ -603,7 +603,7 @@ Rectangle {
                         color: "#FFFFFF"
                         font.pixelSize: 24
                         font.weight: Font.Bold
-                        elide: Text.ElideRight
+                        elide: Formatter.isEpisodeTitle(root.mediaTitle) ? Text.ElideMiddle : Text.ElideRight
                     }
 
                     // Stream quality chip (optically aligned with title glyphs, stuck to right wall)
@@ -1089,8 +1089,9 @@ Rectangle {
         anchors.rightMargin: 32
         anchors.bottom: parent.bottom
         anchors.bottomMargin: root.showControls ? 150 : 40
-        title: root.nextInfo.title
-        subtitle: root.nextInfo.episode.length > 0 ? root.nextInfo.episode : root.nextInfo.year
+        title: Formatter.display(fluxUser, root.nextName, root.nextUrl, false,
+                                 fluxBrowser ? fluxBrowser.currentSeasonName : "")
+        subtitle: Formatter.isEpisodeTitle(title) ? "" : root.nextInfo.episode.length > 0 ? root.nextInfo.episode : root.nextInfo.year
         countdownSeconds: root.countdown
         countdownFraction: root.countdown >= 0 ? (root.countdown / root.countdownTotal) : 0
         opacity: root.showNextCard ? 1.0 : 0.0

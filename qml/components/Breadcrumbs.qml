@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "Theme.js" as Theme
+import "MediaFormatter.js" as Formatter
 
 // Folder navigation bar:  [<]  Results  >  Share  >  Folder  >  Subfolder
 // The last crumb is the current location; earlier crumbs are clickable.
@@ -105,7 +106,7 @@ Rectangle {
                     anchors.left: sep.right
                     anchors.leftMargin: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    text: crumb.modelData.name
+                    text: Formatter.display(fluxUser, crumb.modelData.name, "", true)
                     color: (crumb.isLast || crumbMouse.containsMouse) ? Theme.text : Theme.textDim
                     font.pixelSize: 13
                     font.weight: crumb.isLast ? Font.Bold : Font.Medium

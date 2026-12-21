@@ -78,7 +78,8 @@ Item {
     }
 
     // Parsed presentation values
-    readonly property var parsed: Formatter.formatMedia(root.title, root.isFolder, root.formattedSize)
+    readonly property string displayTitle: Formatter.display(fluxUser, root.title, root.playUrl || root.localPath,
+                                                            root.isFolder, root.parentPath.split(/[\\/]/).pop())
     readonly property var meta: Formatter.describe(root.title, root.isFolder, root.formattedSize)
     readonly property bool hovered: rowMouse.containsMouse || removeMouse.containsMouse || dlMouse.containsMouse
     readonly property string posterTop: Theme.posterTop(root.title)
@@ -111,15 +112,17 @@ Item {
             return m ? ("E" + m[1]) : root.meta.episode
         }
         if (root.meta.year.length > 0) return root.meta.year
-        return root.parsed.title.length > 0 ? root.parsed.title.charAt(0).toUpperCase() : ""
+        return root.displayTitle.length > 0 ? root.displayTitle.charAt(0).toUpperCase() : ""
     }
 
     readonly property string infoLine: {
         if (root.isFolder) return (root.formattedSize.length > 0 && root.formattedSize !== "Folder") ? root.formattedSize : "Folder"
         var parts = []
         if (root.extraInfo.length > 0) parts.push(root.extraInfo)
-        if (root.meta.episode.length > 0) parts.push(root.meta.episode)
-        else if (root.meta.year.length > 0) parts.push(root.meta.year)
+        if (!Formatter.isEpisodeTitle(root.displayTitle)) {
+            if (root.meta.episode.length > 0) parts.push(root.meta.episode)
+            else if (root.meta.year.length > 0 && !root.displayTitle.includes(root.meta.year)) parts.push(root.meta.year)
+        }
         if (root.meta.source.length > 0) parts.push(root.meta.source)
         if (root.meta.codec.length > 0) parts.push(root.meta.codec)
         if (root.formattedSize.length > 0 && root.formattedSize !== "Folder") parts.push(root.formattedSize)
@@ -203,7 +206,7 @@ Item {
             isEpisode: root.meta.episode.length > 0
             episodeText: root.meta.episode
             yearText: root.meta.year
-            mediaTitle: root.parsed.title
+            mediaTitle: root.displayTitle
             hovered: root.hovered
             visible: posterImage.opacity < 1.0
         }
@@ -269,7 +272,7 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                text: root.parsed.title
+                text: root.displayTitle
                 color: "#FFFFFF"
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
@@ -540,7 +543,7 @@ Item {
         if (root.isFolder) {
             if (root.playUrl.length > 0) root.folderRequested(root.playUrl, root.libraryName)
         } else if (root.playUrl.length > 0) {
-            root.playRequested(root.playUrl, root.parsed.title)
+            root.playRequested(root.playUrl, root.title)
         }
     }
 

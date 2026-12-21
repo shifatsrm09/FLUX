@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "Theme.js" as Theme
+import "MediaFormatter.js" as Formatter
 
 Rectangle {
     id: root
@@ -57,7 +58,7 @@ Rectangle {
 
                 Text {
                     Layout.fillWidth: true
-                    text: root.title
+                    text: Formatter.display(fluxUser, root.title, root.playUrl || root.parentPath, root.isFolder)
                     color: root.isPlaying ? Theme.accentHover : (root.isFolder ? Theme.textDim : Theme.text)
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
