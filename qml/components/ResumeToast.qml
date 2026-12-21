@@ -10,7 +10,6 @@ Rectangle {
 
     implicitHeight: 46
     implicitWidth: toastRow.implicitWidth + 36
-    radius: 23
     color: "#F2101015"
     border.width: 1
     border.color: "#2EFFFFFF"
@@ -23,7 +22,6 @@ Rectangle {
         Rectangle {
             implicitWidth: 8
             implicitHeight: 8
-            radius: 4
             color: Theme.accent
             Layout.alignment: Qt.AlignVCenter
         }

@@ -19,7 +19,6 @@ Item {
     Rectangle {
         id: selectorBtn
         anchors.fill: parent
-        radius: height / 2
         color: dropdownPopup.visible ? Theme.surfaceTop : (mouseArea.containsMouse ? Theme.surfaceHi : Theme.surface)
         border.width: 1
         border.color: dropdownPopup.visible ? Theme.accent : (mouseArea.containsMouse ? Theme.borderHi : Theme.border)
@@ -78,7 +77,6 @@ Item {
             color: "#F2101015"
             border.width: 1
             border.color: Theme.borderHi
-            radius: 14
         }
 
         contentItem: ScrollView {
@@ -121,7 +119,6 @@ Item {
                         Rectangle {
                             width: parent.width
                             height: 34
-                            radius: 8
                             color: {
                                 if (index === root.selectedIndex) return Theme.accentSoft
                                 if (itemMouse.containsMouse) return "#1FFFFFFF"

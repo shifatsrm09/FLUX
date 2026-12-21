@@ -126,7 +126,6 @@ Window {
     Rectangle {
         id: card
         anchors.fill: parent
-        radius: 8
         color: "#282B30"
         border.width: 1
         border.color: "#383C42"
@@ -226,7 +225,6 @@ Window {
             id: progressTrack
             width: 180
             height: 8
-            radius: 4
             color: "#34383E"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: textArea.bottom
@@ -237,7 +235,6 @@ Window {
             Rectangle {
                 id: progressFill
                 height: parent.height
-                radius: parent.radius
                 color: "#4E545E"
                 width: {
                     if (popup.phase === "downloading") {
@@ -262,7 +259,6 @@ Window {
             Rectangle {
                 width: 76
                 height: 28
-                radius: 4
                 color: retryMouse.containsMouse ? "#4752C4" : "#5865F2"
                 Text {
                     anchors.centerIn: parent
@@ -284,7 +280,6 @@ Window {
             Rectangle {
                 width: 86
                 height: 28
-                radius: 4
                 color: skipMouse.containsMouse ? "#40444B" : "#36393F"
                 Text {
                     anchors.centerIn: parent

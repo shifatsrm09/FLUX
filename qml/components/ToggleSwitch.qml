@@ -14,7 +14,6 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
         color: root.checked ? Theme.accent : "#4E5058"
 
         Behavior on color { ColorAnimation { duration: 180 } }
@@ -22,7 +21,6 @@ Item {
         Rectangle {
             width: 18
             height: 18
-            radius: 9
             y: 3
             x: root.checked ? parent.width - width - 3 : 3
             color: "#FFFFFF"

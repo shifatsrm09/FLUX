@@ -229,7 +229,6 @@ Item {
                 Layout.preferredWidth: 340
                 Layout.alignment: Qt.AlignVCenter
                 implicitHeight: 42
-                radius: 21
                 color: searchField.activeFocus ? "#26FFFFFF" : "#1AFFFFFF"
                 border.width: 1
                 border.color: searchField.activeFocus ? Theme.accentRing : Theme.border
@@ -361,7 +360,6 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 72
                 implicitHeight: 72
-                radius: 36
                 color: Theme.surface
                 border.width: 1
                 border.color: Theme.border
@@ -458,7 +456,6 @@ Item {
                     Rectangle {
                         height: 22
                         implicitWidth: countBadgeText.implicitWidth + 16
-                        radius: 11
                         color: Theme.surfaceHi
                         border.width: 1
                         border.color: Theme.border
@@ -498,7 +495,6 @@ Item {
 
                             width: libraryListView.cardW
                             height: libraryListView.cardH
-                            showDownload: false
                             title: modelData.name || ""
                             parentPath: modelData.path || ""
                             isFolder: !isVideo
@@ -572,7 +568,6 @@ Item {
 
         background: Rectangle {
             implicitWidth: 238
-            radius: 2
             color: "#3D4450"
             border.width: 1
             border.color: "#171D25"
@@ -674,7 +669,6 @@ Item {
         Overlay.modal: Rectangle { color: "#CC000000" }
 
         background: Rectangle {
-            radius: 18
             color: Theme.bgRaised
             border.width: 1
             border.color: Theme.borderHi
@@ -706,7 +700,6 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 42
-                    radius: 10
                     color: folderInput.activeFocus ? "#26FFFFFF" : "#1AFFFFFF"
                     border.width: 1
                     border.color: folderInput.activeFocus ? Theme.accentRing : Theme.border
@@ -797,7 +790,6 @@ Item {
         Overlay.modal: Rectangle { color: "#CC000000" }
 
         background: Rectangle {
-            radius: 18
             color: Theme.bgRaised
             border.width: 1
             border.color: Theme.borderHi
@@ -821,7 +813,6 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 42
-                    radius: 10
                     color: renameInput.activeFocus ? "#26FFFFFF" : "#1AFFFFFF"
                     border.width: 1
                     border.color: renameInput.activeFocus ? Theme.accentRing : Theme.border
@@ -905,7 +896,6 @@ Item {
         Overlay.modal: Rectangle { color: "#CC000000" }
 
         background: Rectangle {
-            radius: 18
             color: Theme.bgRaised
             border.width: 1
             border.color: Theme.borderHi
@@ -922,7 +912,6 @@ Item {
                 Rectangle {
                     implicitWidth: 52
                     implicitHeight: 52
-                    radius: 26
                     color: "#26F23F43"
                     border.width: 1
                     border.color: "#66F23F43"
@@ -995,7 +984,6 @@ Item {
         anchors.bottomMargin: 32
         implicitHeight: 38
         implicitWidth: toastText.implicitWidth + 32
-        radius: 19
         color: "#F01E1F22"
         border.width: 1
         border.color: Theme.borderHi

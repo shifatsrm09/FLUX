@@ -329,7 +329,6 @@ Popup {
     }
 
     background: Rectangle {
-        radius: 8
         color: panel.cContentBg
         border.width: 1
         border.color: panel.cBorder
@@ -376,7 +375,6 @@ Popup {
 
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
             color: stRoot.checked ? panel.cSteamBlue : "#3e4450"
 
             Behavior on color { ColorAnimation { duration: 160 } }
@@ -384,7 +382,6 @@ Popup {
             Rectangle {
                 width: 16
                 height: 16
-                radius: 8
                 y: 3
                 x: stRoot.checked ? parent.width - width - 3 : 3
                 color: "#FFFFFF"
@@ -411,7 +408,6 @@ Popup {
 
         implicitWidth: Math.max(88, btnRow.implicitWidth + 24)
         implicitHeight: 32
-        radius: 4
         color: btnMouse.pressed ? (isAccent ? "#1177cc" : "#1a2029")
              : btnMouse.containsMouse ? (isAccent ? "#29a8ff" : "#2e3542")
              : (isAccent ? panel.cSteamBlue : "#242933")
@@ -456,7 +452,6 @@ Popup {
 
         Layout.fillWidth: true
         implicitHeight: cardLayout.implicitHeight + 24
-        radius: 4
         color: panel.cCardBg
         border.width: 1
         border.color: panel.cCardBorder
@@ -552,7 +547,6 @@ Popup {
                             anchors.fill: parent
                             anchors.leftMargin: 10
                             anchors.rightMargin: 10
-                            radius: 4
                             color: isSelected ? panel.cItemActive
                                  : navMouse.containsMouse ? panel.cItemHover
                                  : "transparent"
@@ -661,7 +655,6 @@ Popup {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 32
                         height: 32
-                        radius: 4
                         color: closeMouse.pressed ? "#171a21"
                              : closeMouse.containsMouse ? "#2c323d"
                              : "transparent"
@@ -754,7 +747,6 @@ Popup {
                                         Rectangle {
                                             id: srvBtn
                                             anchors.fill: parent
-                                            radius: 4
                                             color: srvMouse.containsMouse || srvDropdownPopup.visible ? "#282e3a" : "#171a21"
                                             border.width: 1
                                             border.color: srvDropdownPopup.visible ? panel.cSteamBlue : "#384152"
@@ -824,7 +816,6 @@ Popup {
 
                                             background: Rectangle {
                                                 color: "#171a21"
-                                                radius: 4
                                                 border.width: 1
                                                 border.color: "#384152"
                                             }
@@ -837,7 +828,6 @@ Popup {
                                                     visible: fluxUser ? (fluxUser.server1Enabled && fluxUser.server1Available) : true
                                                     Layout.fillWidth: true
                                                     implicitHeight: 32
-                                                    radius: 3
                                                     color: opt1Mouse.containsMouse ? "#282e3a" : (fluxUser && fluxUser.activeServer === 1 ? "#1f2633" : "transparent")
 
                                                     RowLayout {
@@ -881,7 +871,6 @@ Popup {
                                                     visible: fluxUser ? (fluxUser.server2Enabled && fluxUser.server2Available) : true
                                                     Layout.fillWidth: true
                                                     implicitHeight: 32
-                                                    radius: 3
                                                     color: opt2Mouse.containsMouse ? "#282e3a" : (fluxUser && fluxUser.activeServer === 2 ? "#1f2633" : "transparent")
 
                                                     RowLayout {
@@ -925,7 +914,6 @@ Popup {
                                                     visible: fluxUser ? (fluxUser.server3Enabled && fluxUser.server3Available) : true
                                                     Layout.fillWidth: true
                                                     implicitHeight: 32
-                                                    radius: 3
                                                     color: opt3Mouse.containsMouse ? "#282e3a" : (fluxUser && fluxUser.activeServer === 3 ? "#1f2633" : "transparent")
 
                                                     RowLayout {
@@ -981,21 +969,21 @@ Popup {
 
                                         RowLayout {
                                             spacing: 8
-                                            Rectangle { width: 6; height: 6; radius: 3; color: (fluxUser && fluxUser.activeServer === 1) ? panel.cSteamBlue : panel.cTextMute }
+                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 1) ? panel.cSteamBlue : panel.cTextMute }
                                             Text { text: "Server 1: Dhaka Flix"; color: panel.cTextWhite; font.pixelSize: 12; font.weight: Font.DemiBold }
                                             Text { text: "http://172.16.50.14/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 11 }
                                         }
 
                                         RowLayout {
                                             spacing: 8
-                                            Rectangle { width: 6; height: 6; radius: 3; color: (fluxUser && fluxUser.activeServer === 2) ? panel.cSteamBlue : panel.cTextMute }
+                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 2) ? panel.cSteamBlue : panel.cTextMute }
                                             Text { text: "Server 2: ICC Flix"; color: panel.cTextWhite; font.pixelSize: 12; font.weight: Font.DemiBold }
                                             Text { text: "http://10.16.100.244/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 11 }
                                         }
 
                                         RowLayout {
                                             spacing: 8
-                                            Rectangle { width: 6; height: 6; radius: 3; color: (fluxUser && fluxUser.activeServer === 3) ? panel.cSteamBlue : panel.cTextMute }
+                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 3) ? panel.cSteamBlue : panel.cTextMute }
                                             Text { text: "Server 3: Circle FTP"; color: panel.cTextWhite; font.pixelSize: 12; font.weight: Font.DemiBold }
                                             Text { text: "http://new.circleftp.net/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 11 }
                                         }
@@ -1030,7 +1018,6 @@ Popup {
                                     Rectangle {
                                         width: 8
                                         height: 8
-                                        radius: 4
                                         color: !(fluxUser && fluxUser.server1Enabled) ? panel.cTextMute
                                              : panel.server1Status === "" ? Theme.success
                                              : panel.server1Success ? Theme.success
@@ -1103,7 +1090,6 @@ Popup {
                                     Rectangle {
                                         width: 8
                                         height: 8
-                                        radius: 4
                                         color: !(fluxUser && fluxUser.server2Enabled) ? panel.cTextMute
                                              : panel.server2Status === "" ? Theme.success
                                              : panel.server2Success ? Theme.success
@@ -1176,7 +1162,6 @@ Popup {
                                     Rectangle {
                                         width: 8
                                         height: 8
-                                        radius: 4
                                         color: !(fluxUser && fluxUser.server3Enabled) ? panel.cTextMute
                                              : panel.server3Status === "" ? Theme.success
                                              : panel.server3Success ? Theme.success
@@ -1266,7 +1251,6 @@ Popup {
                                         Rectangle {
                                             Layout.fillWidth: true
                                             implicitHeight: 32
-                                            radius: 4
                                             color: "#171a21"
                                             border.width: 1
                                             border.color: panel.errorText !== "" ? Theme.danger : "#2f3644"
@@ -1597,7 +1581,6 @@ Popup {
                                         delegate: Rectangle {
                                             width: targetList.width
                                             height: 36
-                                            radius: 4
                                             color: "#171a21"
                                             border.width: 1
                                             border.color: "#2a303c"
@@ -1626,7 +1609,6 @@ Popup {
                                                 Rectangle {
                                                     width: 26
                                                     height: 26
-                                                    radius: 3
                                                     color: delMouse.containsMouse ? "#3b2025" : "transparent"
 
                                                     FluxIcon {
@@ -1857,7 +1839,6 @@ Popup {
                                             Rectangle {
                                                 width: 130
                                                 height: 32
-                                                radius: 4
                                                 color: "#171a21"
                                                 border.width: 1
                                                 border.color: panel.devPinErrorText !== "" ? Theme.danger : "#384152"
@@ -1964,7 +1945,6 @@ Popup {
                                                 Rectangle {
                                                     width: 180
                                                     height: 32
-                                                    radius: 4
                                                     color: "#171a21"
                                                     border.width: 1
                                                     border.color: "#384152"
@@ -2059,7 +2039,6 @@ Popup {
                                         selectedTextColor: "#FFFFFF"
                                         font.pixelSize: 13
                                         background: Rectangle {
-                                            radius: 4
                                             color: "#171a21"
                                             border.width: 1
                                             border.color: vlsubApiKeyInput.activeFocus ? panel.cSteamBlue : "#384152"

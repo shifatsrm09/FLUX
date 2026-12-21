@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "Theme.js" as Theme
 
-// Dark, rounded tooltip. Declare it as a child of the item it describes:
+// Dark tooltip. Declare it as a child of the item it describes:
 //   FluxToolTip { visible: mouse.containsMouse; text: "Hello"; above: true }
 ToolTip {
     id: tip
@@ -25,7 +25,6 @@ ToolTip {
     }
 
     background: Rectangle {
-        radius: 8
         color: Theme.surfaceTop
         border.width: 1
         border.color: Theme.borderHi

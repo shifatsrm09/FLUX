@@ -156,7 +156,6 @@ Item {
 
                     width: epList.width
                     height: 64
-                    radius: 10
                     color: epMouse.containsMouse
                            ? (isCurrent ? "#335865F2" : "#1FFFFFFF")
                            : (isCurrent ? "#265865F2" : "#10FFFFFF")
@@ -176,7 +175,6 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 38
                             Layout.preferredHeight: 38
-                            radius: 8
                             color: epItem.isCurrent ? Theme.accent : (epItem.isUpNext ? "#265865F2" : "#14FFFFFF")
 
                             Equalizer {
@@ -218,7 +216,6 @@ Item {
                                     visible: epItem.isCurrent
                                     implicitHeight: 18
                                     implicitWidth: nowPlayingText.implicitWidth + 10
-                                    radius: 4
                                     color: Theme.accent
 
                                     Text {
@@ -236,7 +233,6 @@ Item {
                                     visible: epItem.isUpNext
                                     implicitHeight: 18
                                     implicitWidth: upNextText.implicitWidth + 10
-                                    radius: 4
                                     color: "#335865F2"
 
                                     Text {
@@ -278,7 +274,6 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 28
-                            radius: 14
                             color: "#FFFFFF"
                             visible: epMouse.containsMouse && !epItem.isCurrent
                             scale: epMouse.containsMouse ? 1.0 : 0.8

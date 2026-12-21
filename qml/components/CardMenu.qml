@@ -10,6 +10,7 @@ Menu {
 
     property bool isFolder: false
     property bool bookmarked: false
+    property bool canRemoveFromHistory: false
     property bool canBookmark: true
     property bool canDownload: true
     property bool canShowInFolder: false
@@ -18,6 +19,7 @@ Menu {
     property string sizeText: ""
 
     signal openRequested()
+    signal removeFromHistoryRequested()
     signal bookmarkToggled()
     signal downloadRequested()
     signal showInFolderRequested()
@@ -83,7 +85,6 @@ Menu {
 
     background: Rectangle {
         implicitWidth: 238
-        radius: 2
         color: "#3D4450"
         border.width: 1
         border.color: "#171D25"
@@ -99,6 +100,13 @@ Menu {
         text: menu.bookmarked ? "Remove bookmark" : "Bookmark"
         tint: menu.bookmarked ? Theme.danger : Theme.text
         onTriggered: menu.bookmarkToggled()
+    }
+
+    Entry {
+        visible: menu.canRemoveFromHistory
+        text: "Remove from Continue Watching"
+        tint: Theme.danger
+        onTriggered: menu.removeFromHistoryRequested()
     }
 
     Sep {

@@ -24,7 +24,6 @@ Button {
     Behavior on scale { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
 
     background: Rectangle {
-        radius: height / 2
         color: {
             if (control.variant === "primary") {
                 return control.down ? Theme.accentPressed

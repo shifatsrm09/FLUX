@@ -87,7 +87,6 @@ Item {
             delegate: Rectangle {
                 width: skel.cellW
                 height: Math.round(skel.cellW * 1.5)
-                radius: 12
                 color: Theme.surface
 
                 SequentialAnimation on opacity {
@@ -342,7 +341,6 @@ Item {
 
                         Rectangle {
                             height: 20
-                            radius: 10
                             color: Theme.accentSoft
                             border.width: 1
                             border.color: Theme.accentRing
@@ -374,7 +372,6 @@ Item {
                             id: trendingSwapBtn
                             width: 30
                             height: 30
-                            radius: 8
                             color: trendingSwapMouse.containsMouse ? Theme.surfaceHover : "transparent"
                             border.width: 1
                             border.color: trendingSwapMouse.containsMouse ? Theme.border : "transparent"
@@ -413,7 +410,6 @@ Item {
                             delegate: Rectangle {
                                 width: trendingSection.trendingCardW
                                 height: trendingSection.trendingCardH
-                                radius: 12
                                 color: Theme.surface
 
                                 SequentialAnimation on opacity {
@@ -486,7 +482,6 @@ Item {
                             id: showMoreBtn
                             implicitHeight: 40
                             implicitWidth: showMoreRow.implicitWidth + 36
-                            radius: 20
                             color: showMoreMouse.containsMouse ? Theme.surfaceHi : Theme.surface
                             border.width: 1
                             border.color: showMoreMouse.containsMouse ? Theme.accent : Theme.border
@@ -607,7 +602,6 @@ Item {
 
                         Rectangle {
                             height: 20
-                            radius: 10
                             color: Theme.accentSoft
                             border.width: 1
                             border.color: Theme.accentRing
@@ -654,7 +648,6 @@ Item {
                             id: topPicksSwapBtn
                             width: 30
                             height: 30
-                            radius: 8
                             visible: trendingSection.visible
                             color: topPicksSwapMouse.containsMouse ? Theme.surfaceHover : "transparent"
                             border.width: 1
@@ -752,7 +745,6 @@ Item {
                             id: showMoreTopPicksBtn
                             implicitHeight: 40
                             implicitWidth: showMoreTopPicksRow.implicitWidth + 36
-                            radius: 20
                             color: showMoreTopPicksMouse.containsMouse ? Theme.surfaceHi : Theme.surface
                             border.width: 1
                             border.color: showMoreTopPicksMouse.containsMouse ? Theme.accent : Theme.border
@@ -897,7 +889,6 @@ Item {
                 visible: enabledCount > 0
                 implicitHeight: 42
                 implicitWidth: Math.max(80, searchSegmentsRow.width + 8)
-                radius: 21
                 color: Theme.surface
                 border.width: 1
                 border.color: Theme.border
@@ -915,7 +906,6 @@ Item {
                 // Active sliding pill
                 Rectangle {
                     height: 34
-                    radius: 17
                     anchors.verticalCenter: parent.verticalCenter
                     color: Theme.accent
                     visible: searchServerSelector.currentActiveSegment !== null
@@ -941,7 +931,6 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 17
                             color: "#1AFFFFFF"
                             visible: sseg1Mouse.containsMouse && searchServerSelector.activeServerIndex !== 1
                         }
@@ -954,7 +943,6 @@ Item {
                             Rectangle {
                                 width: 6
                                 height: 6
-                                radius: 3
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: "#FFFFFF"
                                 opacity: (searchServerSelector.activeServerIndex === 1) ? 1.0 : 0.0
@@ -1007,7 +995,6 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 17
                             color: "#1AFFFFFF"
                             visible: sseg2Mouse.containsMouse && searchServerSelector.activeServerIndex !== 2
                         }
@@ -1020,7 +1007,6 @@ Item {
                             Rectangle {
                                 width: 6
                                 height: 6
-                                radius: 3
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: "#FFFFFF"
                                 opacity: (searchServerSelector.activeServerIndex === 2) ? 1.0 : 0.0
@@ -1073,7 +1059,6 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: 17
                             color: "#1AFFFFFF"
                             visible: sseg3Mouse.containsMouse && searchServerSelector.activeServerIndex !== 3
                         }
@@ -1086,7 +1071,6 @@ Item {
                             Rectangle {
                                 width: 6
                                 height: 6
-                                radius: 3
                                 anchors.verticalCenter: parent.verticalCenter
                                 color: "#FFFFFF"
                                 opacity: (searchServerSelector.activeServerIndex === 3) ? 1.0 : 0.0
@@ -1137,7 +1121,6 @@ Item {
                 visible: searchServerSelector.enabledCount === 0
                 implicitHeight: 38
                 implicitWidth: noServersRow.implicitWidth + 28
-                radius: 19
                 color: "#2E1A1D"
                 border.width: 1
                 border.color: "#FF4D5E"
@@ -1189,7 +1172,6 @@ Item {
                     Rectangle {
                         id: searchInputBox
                         anchors.fill: parent
-                        radius: 22
                         color: Theme.surface
                         border.width: topSearchInput.activeFocus ? 2 : 1
                         border.color: topSearchInput.activeFocus ? Theme.accent : Theme.border
@@ -1381,7 +1363,6 @@ Item {
 
                         background: Rectangle {
                             color: "#181d26"
-                            radius: 12
                             border.width: 1
                             border.color: "#303947"
                         }
@@ -1405,7 +1386,6 @@ Item {
                                         id: sugDelegate
                                         width: suggestCol.width
                                         height: 34
-                                        radius: 6
                                         color: sugMouse.containsMouse ? "#26FFFFFF" : "transparent"
 
                                         RowLayout {
@@ -1501,7 +1481,6 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 64
                 implicitHeight: 64
-                radius: 32
                 color: Theme.surface
                 border.width: 1
                 border.color: Theme.border
@@ -1607,7 +1586,6 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 72
                 implicitHeight: 72
-                radius: 36
                 color: Theme.surface
                 border.width: 1
                 border.color: Theme.border
@@ -1648,7 +1626,6 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 72
                 implicitHeight: 72
-                radius: 36
                 color: "#26FF5D5D"
                 border.width: 1
                 border.color: "#66FF5D5D"
@@ -1741,7 +1718,6 @@ Item {
                     Rectangle {
                         width: 32
                         height: 32
-                        radius: 8
                         color: Theme.accentMuted
 
                         FluxIcon {
@@ -1763,7 +1739,6 @@ Item {
                     Rectangle {
                         height: 22
                         implicitWidth: countBadgeText.implicitWidth + 16
-                        radius: 11
                         color: Theme.surfaceHi
                         border.width: 1
                         border.color: Theme.border
@@ -1802,7 +1777,6 @@ Item {
 
                             width: resultsListView.cardW
                             height: resultsListView.cardH
-                            showDownload: true
                             onDownloadRequested: function(url, itemTitle, isPack) { root.startDownload(url, itemTitle, isPack) }
                             title: modelData.title || ""
                             parentPath: modelData.parentPath || ""
@@ -1888,7 +1862,6 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 72
                 implicitHeight: 72
-                radius: 36
                 color: Theme.surface
                 border.width: 1
                 border.color: Theme.border
@@ -1950,7 +1923,6 @@ Item {
 
                 width: bookmarksGrid.cellWidth
                 height: bookmarksGrid.cellHeight
-                showDownload: !model.isLocal
                 title: model.title
                 parentPath: model.parentPath
                 isFolder: model.isFolder
@@ -2088,7 +2060,6 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 72
                 implicitHeight: 72
-                radius: 36
                 color: "#26FF5D5D"
                 border.width: 1
                 border.color: "#66FF5D5D"
@@ -2133,7 +2104,6 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 72
                 implicitHeight: 72
-                radius: 36
                 color: Theme.surface
                 border.width: 1
                 border.color: Theme.border
@@ -2195,7 +2165,6 @@ Item {
 
                 width: browserGrid.cellWidth
                 height: browserGrid.cellHeight
-                showDownload: true
                 onDownloadRequested: function(url, itemTitle, isPack) { root.startDownload(url, itemTitle, isPack) }
                 title: model.title
                 parentPath: model.parentPath

@@ -13,7 +13,6 @@ ScrollBar {
     contentItem: Rectangle {
         implicitWidth: 6
         implicitHeight: 6
-        radius: 3
         color: bar.pressed ? "#99FFFFFF" : (bar.hovered ? "#66FFFFFF" : "#40FFFFFF")
         opacity: (bar.policy === ScrollBar.AlwaysOn || bar.active) ? 1.0 : 0.0
 

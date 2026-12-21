@@ -17,7 +17,6 @@ Rectangle {
     signal crumbClicked(int index)
 
     implicitHeight: 50
-    radius: 25
     color: Theme.surface
     border.width: 1
     border.color: Theme.border

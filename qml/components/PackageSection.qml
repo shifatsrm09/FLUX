@@ -119,7 +119,6 @@ Column {
                 formattedSize: virtualFolder ? (detail || "Collection") : ""
                 extraInfo: detail
                 playUrl: choice.url
-                showDownload: !!playUrl
                 libraryName: virtualFolder ? "" : modelData.comingSoon ? "Coming Soon" :
                              ["Unavailable", "Dhaka Flix", "ICC FTP", "Circle FTP"][choice.id]
                 introDelay: Math.min(index, 12) * 30

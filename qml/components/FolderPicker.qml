@@ -59,7 +59,6 @@ Popup {
     }
 
     background: Rectangle {
-        radius: 16
         color: Theme.bgRaised
         border.width: 1
         border.color: Theme.borderHi
@@ -116,7 +115,6 @@ Popup {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 38
-                radius: 19
                 color: Theme.surface
                 border.width: pathInput.activeFocus ? 2 : 1
                 border.color: pathInput.activeFocus ? Theme.accent : Theme.border
@@ -149,7 +147,6 @@ Popup {
             Layout.margins: 20
             Layout.topMargin: 12
             Layout.bottomMargin: 12
-            radius: 12
             color: Theme.surface
             border.width: 1
             border.color: Theme.border
@@ -171,7 +168,6 @@ Popup {
 
                     width: ListView.view.width
                     height: 38
-                    radius: 8
                     color: rowMouse.containsMouse ? "#1FFFFFFF" : "transparent"
 
                     RowLayout {
@@ -235,7 +231,6 @@ Popup {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: 38
-                radius: 19
                 color: Theme.surface
                 border.width: newName.activeFocus ? 2 : 1
                 border.color: newName.activeFocus ? Theme.accent : Theme.border

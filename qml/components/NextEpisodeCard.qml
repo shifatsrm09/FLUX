@@ -18,7 +18,6 @@ Rectangle {
 
     width: 360
     implicitHeight: content.implicitHeight + 36
-    radius: 16
     color: "#F2101015"
     border.width: 1
     border.color: "#2EFFFFFF"
@@ -105,13 +104,11 @@ Rectangle {
             Layout.fillWidth: true
             Layout.topMargin: 4
             implicitHeight: 3
-            radius: 1.5
             color: "#33FFFFFF"
 
             Rectangle {
                 width: parent.width * Math.max(0, Math.min(1, root.countdownFraction))
                 height: parent.height
-                radius: 1.5
                 color: Theme.accent
 
                 Behavior on width { NumberAnimation { duration: 950 } }

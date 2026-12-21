@@ -285,7 +285,6 @@ Item {
 
                 background: Rectangle {
                     color: "#3D4450"
-                    radius: 2
                     border.width: 1
                     border.color: "#171D25"
                 }
@@ -511,7 +510,6 @@ Item {
             Layout.rightMargin: 8
             implicitHeight: 24
             implicitWidth: nowPlayingRow.implicitWidth + 18
-            radius: 12
             color: (window && window.partyServerMismatch)
                    ? (nowPlayingMouse.containsMouse ? "#70D97706" : "#55B45309")
                    : (root.nowPlayingNeedsMedia
@@ -595,7 +593,6 @@ Item {
             Layout.rightMargin: 8
             implicitHeight: 24
             implicitWidth: telepartyRow.implicitWidth + 18
-            radius: 12
             color: {
                 if (telepartyButton.st === "joined") return telepartyMouse.containsMouse ? "#4046D369" : "#2646D369"
                 if (telepartyButton.st !== "idle") return telepartyMouse.containsMouse ? "#40F5B83D" : "#26F5B83D"
@@ -619,7 +616,6 @@ Item {
                     visible: telepartyButton.st !== "idle"
                     implicitWidth: 6
                     implicitHeight: 6
-                    radius: 3
                     color: telepartyButton.st === "joined" ? Theme.success : Theme.warning
                     Layout.alignment: Qt.AlignVCenter
                 }
@@ -675,7 +671,6 @@ Item {
             Layout.rightMargin: 8
             implicitWidth: 28
             implicitHeight: 28
-            radius: 4
             color: (dlMouse.containsPress || root.downloadsOpen) ? "#33FFFFFF"
                    : (dlMouse.containsMouse ? "#1FFFFFFF" : "transparent")
 
@@ -698,7 +693,6 @@ Item {
                 anchors.topMargin: -3
                 implicitWidth: Math.max(14, dlBadgeText.implicitWidth + 6)
                 implicitHeight: 14
-                radius: 7
                 color: Theme.accent
                 border.width: 1
                 border.color: "#171d25"
@@ -721,7 +715,6 @@ Item {
                 anchors.topMargin: 1
                 width: 7
                 height: 7
-                radius: 3.5
                 color: "#FF4D5E"
                 border.width: 1
                 border.color: "#171d25"
@@ -766,7 +759,6 @@ Item {
                     Rectangle {
                         width: 3
                         height: 3
-                        radius: 1.5
                         color: (moreMouse.containsMouse || updateMenu.opened) ? "#FFFFFF" : "#B4B4BF"
                     }
                 }
@@ -781,7 +773,6 @@ Item {
                 anchors.topMargin: 12
                 width: 9
                 height: 9
-                radius: 4.5
                 color: Theme.accent
                 border.width: 1
                 border.color: "#0A0A0D"

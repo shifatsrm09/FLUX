@@ -52,7 +52,6 @@ Item {
         signal activated()
 
         implicitHeight: 38
-        radius: 8
         color: trackMouse.containsMouse ? "#1FFFFFFF" : "transparent"
 
         RowLayout {
@@ -98,7 +97,6 @@ Item {
         property bool primary: false
         implicitHeight: 34
         background: Rectangle {
-            radius: 6
             color: !parent.enabled ? Theme.bgRaised
                  : parent.primary ? (parent.down ? Theme.accentPressed : (parent.hovered ? Theme.accentHover : Theme.accent))
                                   : (parent.down ? Theme.surfaceTop : (parent.hovered ? Theme.surfaceHi : Theme.bgRaised))
@@ -127,7 +125,6 @@ Item {
         font.family: Theme.fontFamily
         font.pixelSize: 12
         background: Rectangle {
-            radius: 6
             color: Theme.bg
             border.width: parent.activeFocus ? 1 : 0
             border.color: Theme.accent
@@ -226,7 +223,6 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         height: seekSlider.engaged ? 7 : 4
-                        radius: height / 2
                         color: "#4DFFFFFF"
 
                         Behavior on height { NumberAnimation { duration: 120 } }
@@ -234,7 +230,6 @@ Item {
                         Rectangle {
                             width: seekSlider.visualPosition * parent.width
                             height: parent.height
-                            radius: parent.radius
                             color: Theme.accent
                         }
                     }
@@ -245,7 +240,6 @@ Item {
                     y: seekSlider.topPadding + seekSlider.availableHeight / 2 - height / 2
                     width: 17
                     height: 17
-                    radius: 8.5
                     color: Theme.accent
                     scale: seekSlider.engaged ? 1.0 : 0.0
 
@@ -259,7 +253,6 @@ Item {
                     y: -height - 8
                     implicitWidth: previewText.implicitWidth + 18
                     implicitHeight: 26
-                    radius: 7
                     color: Theme.surfaceTop
                     border.width: 1
                     border.color: Theme.borderHi
@@ -407,13 +400,11 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width
                                 height: 4
-                                radius: 2
                                 color: "#4DFFFFFF"
 
                                 Rectangle {
                                     width: volumeSlider.visualPosition * parent.width
                                     height: parent.height
-                                    radius: 2
                                     color: volumeSlider.value > 100 ? Theme.warning : "#FFFFFF"
                                 }
 
@@ -433,7 +424,6 @@ Item {
                             y: volumeSlider.topPadding + volumeSlider.availableHeight / 2 - height / 2
                             width: 13
                             height: 13
-                            radius: 6.5
                             color: volumeSlider.value > 100 ? Theme.warning : "#FFFFFF"
                         }
 
@@ -473,7 +463,6 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: width / 2
                     color: serverBtnMouse.pressed ? "#40FFFFFF"
                          : (serverBtnMouse.containsMouse || serverBtn.isOpen ? "#26FFFFFF" : "transparent")
 
@@ -609,7 +598,6 @@ Item {
         }
 
         background: Rectangle {
-            radius: 14
             color: "#F2101015"
             border.width: 1
             border.color: "#33FFFFFF"
@@ -633,7 +621,6 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 height: 36
-                radius: 8
                 visible: !!(serverPopup.topPickItem && serverPopup.topPickItem.url) && (!fluxUser || (fluxUser.server1Enabled && fluxUser.server1Available))
                 color: dhakaOptionMouse.containsMouse ? "#20FFFFFF" : (serverPopup.activeServer === "Dhaka Flix" ? "#18FFFFFF" : "transparent")
 
@@ -683,7 +670,6 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 height: 36
-                radius: 8
                 visible: !!(serverPopup.topPickItem && serverPopup.topPickItem.altUrl) && (!fluxUser || (fluxUser.server2Enabled && fluxUser.server2Available))
                 color: iccOptionMouse.containsMouse ? "#20FFFFFF" : (serverPopup.activeServer === "ICC FTP" ? "#18FFFFFF" : "transparent")
 
@@ -733,7 +719,6 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 height: 36
-                radius: 8
                 visible: !!(serverPopup.topPickItem && serverPopup.topPickItem.circleUrl) && (!fluxUser || (fluxUser.server3Enabled && fluxUser.server3Available))
                 color: circleOptionMouse.containsMouse ? "#20FFFFFF" : (serverPopup.activeServer === "Circle FTP" ? "#18FFFFFF" : "transparent")
 
@@ -795,7 +780,6 @@ Item {
         onClosed: root.popupClosedAt = Date.now()
 
         background: Rectangle {
-            radius: 10
             color: "#F2101015"
             border.width: 1
             border.color: "#33FFFFFF"
@@ -807,7 +791,6 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 height: 40
-                radius: 6
                 color: delayOptionMouse.containsMouse ? "#20FFFFFF" : "transparent"
 
                 RowLayout {
@@ -845,7 +828,6 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 height: 40
-                radius: 6
                 color: vlsubOptionMouse.containsMouse ? "#20FFFFFF" : "transparent"
 
                 RowLayout {
@@ -906,7 +888,6 @@ Item {
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         onClosed: root.popupClosedAt = Date.now()
         background: Rectangle {
-            radius: 10
             color: Theme.bgRaised
             border.width: 1
             border.color: Theme.borderHi
@@ -965,7 +946,6 @@ Item {
                         font.pixelSize: 16
                     }
                     background: Rectangle {
-                        radius: 6
                         color: Theme.bg
                         border.width: vlsubLanguage.activeFocus ? 1 : 0
                         border.color: Theme.accent
@@ -983,7 +963,6 @@ Item {
                         }
                         background: Rectangle {
                             color: parent.highlighted ? Theme.surfaceHi : Theme.surface
-                            radius: 4
                         }
                     }
                     popup: Popup {
@@ -1000,7 +979,6 @@ Item {
                         }
                         background: Rectangle {
                             color: Theme.surface
-                            radius: 6
                             border.width: 1
                             border.color: Theme.borderHi
                         }
@@ -1078,7 +1056,6 @@ Item {
                     required property var modelData
                     width: vlsubResultsList.width
                     height: 36
-                    radius: 4
                     color: vlsubResultsList.currentIndex === index ? Theme.accentSoft : (vlsubResultMouse.containsMouse ? Theme.surfaceHi : "transparent")
                     MouseArea {
                         id: vlsubResultMouse
@@ -1144,7 +1121,6 @@ Item {
         onClosed: root.popupClosedAt = Date.now()
 
         background: Rectangle {
-            radius: 10
             color: "#F2101015"
             border.width: 1
             border.color: "#33FFFFFF"
@@ -1172,7 +1148,6 @@ Item {
                              && root.player.subtitleDelayMs > -10000
                     onClicked: if (root.player) root.player.adjustSubtitleDelayMs(-50)
                     background: Rectangle {
-                        radius: 5
                         color: parent.down ? "#40FFFFFF" : (parent.hovered ? "#26FFFFFF" : "#14000000")
                         border.color: "#2EFFFFFF"
                         border.width: 1
@@ -1208,7 +1183,6 @@ Item {
                              && root.player.subtitleDelayMs < 10000
                     onClicked: if (root.player) root.player.adjustSubtitleDelayMs(50)
                     background: Rectangle {
-                        radius: 5
                         color: parent.down ? "#40FFFFFF" : (parent.hovered ? "#26FFFFFF" : "#14000000")
                         border.color: "#2EFFFFFF"
                         border.width: 1
@@ -1255,7 +1229,6 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         height: 4
-                        radius: 2
                         color: "#4DFFFFFF"
                     }
 
@@ -1264,7 +1237,6 @@ Item {
                         x: Math.min(subtitleDelaySlider.visualPosition, 0.5) * parent.width
                         width: Math.abs(subtitleDelaySlider.visualPosition - 0.5) * parent.width
                         height: 4
-                        radius: 2
                         color: Theme.accentHover
                     }
 
@@ -1273,7 +1245,6 @@ Item {
                         x: parent.width / 2 - 1
                         width: 2
                         height: 12
-                        radius: 1
                         color: "#CCFFFFFF"
                     }
                 }
@@ -1283,7 +1254,6 @@ Item {
                     y: subtitleDelaySlider.topPadding + subtitleDelaySlider.availableHeight / 2 - height / 2
                     width: 14
                     height: 14
-                    radius: 7
                     color: subtitleDelaySlider.pressed ? Theme.accent : "#FFFFFF"
                     border.width: 1
                     border.color: "#80FFFFFF"
@@ -1309,7 +1279,6 @@ Item {
                     implicitWidth: 82
                     implicitHeight: 32
                     background: Rectangle {
-                        radius: 5
                         color: parent.down ? Theme.accentPressed
                                            : (parent.hovered ? Theme.accentHover : Theme.accent)
                         border.color: "#A0FFFFFF"
@@ -1356,7 +1325,6 @@ Item {
         }
 
         background: Rectangle {
-            radius: 16
             color: "#F2101015"
             border.width: 1
             border.color: "#2EFFFFFF"
@@ -1470,7 +1438,6 @@ Item {
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: width / 2
                                 color: downMouse.pressed ? "#40FFFFFF"
                                      : (downMouse.containsMouse ? "#26FFFFFF" : "transparent")
                                 Behavior on color { ColorAnimation { duration: 120 } }
@@ -1521,7 +1488,6 @@ Item {
 
                             Rectangle {
                                 anchors.fill: parent
-                                radius: width / 2
                                 color: upMouse.pressed ? "#40FFFFFF"
                                      : (upMouse.containsMouse ? "#26FFFFFF" : "transparent")
                                 Behavior on color { ColorAnimation { duration: 120 } }

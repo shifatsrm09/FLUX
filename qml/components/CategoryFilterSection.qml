@@ -204,7 +204,6 @@ Item {
 
             width: root.colWidth
             height: root.rowHeight
-            radius: 10
             color: itemMouse.containsMouse ? Theme.surfaceHi : Theme.surface
             border.width: 1
             border.color: itemMouse.containsMouse ? Theme.borderHi : Theme.border
@@ -276,7 +275,6 @@ Item {
                 id: categoriesToggleBtn
                 implicitHeight: 36
                 implicitWidth: catBtnInner.implicitWidth + 32
-                radius: 18
                 color: catBtnMouse.containsMouse ? Theme.surfaceHi : (root.isExpanded ? Theme.surfaceTop : Theme.surface)
                 border.width: 1
                 border.color: catBtnMouse.containsMouse ? Theme.accent : (root.isExpanded ? Theme.accentRing : Theme.border)
@@ -348,7 +346,6 @@ Item {
 
                     width: root.colWidth
                     height: root.rowHeight
-                    radius: 10
                     color: allStandaloneMouse.containsMouse ? Theme.surfaceHi : Theme.surface
                     border.width: 1
                     border.color: allStandaloneMouse.containsMouse
@@ -426,7 +423,6 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 3
                                     height: 14
-                                    radius: 1.5
                                     color: Theme.accent
                                 }
 

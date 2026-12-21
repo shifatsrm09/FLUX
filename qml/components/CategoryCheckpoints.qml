@@ -23,7 +23,6 @@ Item {
             id: allChip
             implicitHeight: 34
             implicitWidth: allRow.implicitWidth + 28
-            radius: 17
 
             readonly property bool isChecked: root.searchManager ? root.searchManager.isAllSelected : true
 
@@ -85,7 +84,6 @@ Item {
                 id: catChip
                 implicitHeight: 34
                 implicitWidth: catRow.implicitWidth + 28
-                radius: 17
 
                 readonly property bool isLocked: root.searchManager ? root.searchManager.isAllSelected : true
                 readonly property bool isChecked: !isLocked && root.searchManager && root.searchManager.isLibrarySelected(index)

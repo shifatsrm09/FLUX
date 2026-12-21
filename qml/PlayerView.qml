@@ -618,7 +618,6 @@ Rectangle {
                         anchors.verticalCenterOffset: 4
                         implicitHeight: 24
                         implicitWidth: qualityText.implicitWidth + 18
-                        radius: 6
                         color: "#33000000"
                         border.width: 1
                         border.color: "#59FFFFFF"
@@ -642,7 +641,6 @@ Rectangle {
                         anchors.verticalCenterOffset: 4
                         width: 25
                         height: 25
-                        radius: 13
                         color: infoMouse.containsMouse ? "#E6FFFFFF" : "#55000000"
                         border.width: 1
                         border.color: "#80FFFFFF"
@@ -799,7 +797,6 @@ Rectangle {
 
         Rectangle {
             anchors.fill: parent
-            radius: width / 2
             color: centerMouse.containsMouse ? "#66FFFFFF" : "#40FFFFFF"
             border.width: 2
             border.color: "#99FFFFFF"
@@ -864,7 +861,6 @@ Rectangle {
         y: 118
         implicitHeight: 44
         width: osdRow.implicitWidth + 40
-        radius: 22
         color: "#E6101015"
         border.width: 1
         border.color: "#26FFFFFF"
@@ -889,14 +885,12 @@ Rectangle {
                 visible: root.osdLevel >= 0
                 implicitWidth: 120
                 implicitHeight: 4
-                radius: 2
                 color: "#40FFFFFF"
                 Layout.alignment: Qt.AlignVCenter
 
                 Rectangle {
                     width: parent.width * Math.min(1.0, Math.max(0.0, root.osdLevel / 200.0))
                     height: parent.height
-                    radius: 2
                     color: (root.osdLevel > 100) ? Theme.warning : "#FFFFFF"
                 }
 
@@ -919,7 +913,6 @@ Rectangle {
         width: Math.min(root.width - 64, 460)
         implicitHeight: errorColumn.implicitHeight + 56
         height: implicitHeight
-        radius: 18
         color: "#F2101015"
         border.width: 1
         border.color: "#33FF5D5D"
@@ -937,7 +930,6 @@ Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 56
                 implicitHeight: 56
-                radius: 28
                 color: "#26FF5D5D"
 
                 FluxIcon {

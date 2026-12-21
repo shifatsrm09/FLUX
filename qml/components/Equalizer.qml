@@ -24,7 +24,6 @@ Item {
             y: root.height - height
             width: 3
             height: 4
-            radius: 1.5
             color: root.color
 
             SequentialAnimation on height {

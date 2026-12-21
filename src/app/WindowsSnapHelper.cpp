@@ -21,6 +21,8 @@ public:
     {
         if (!m_window) return;
         m_hwnd = reinterpret_cast<HWND>(m_window->winId());
+        const DWM_WINDOW_CORNER_PREFERENCE corners = DWMWCP_DONOTROUND;
+        DwmSetWindowAttribute(m_hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &corners, sizeof(corners));
         applyWin32Styles();
 
         // Re-apply styles if visibility changes (e.g. from hidden startup popup to normal window)

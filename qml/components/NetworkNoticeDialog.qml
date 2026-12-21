@@ -27,7 +27,6 @@ Popup {
     }
 
     background: Rectangle {
-        radius: 20
         color: Theme.bgRaised
         border.width: 1
         border.color: Theme.borderHi
@@ -47,7 +46,6 @@ Popup {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 64
                 implicitHeight: 64
-                radius: 32
                 color: "#26FF9D00"
                 border.width: 1
                 border.color: "#66FF9D00"

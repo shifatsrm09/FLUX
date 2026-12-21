@@ -27,7 +27,6 @@ Button {
     implicitHeight: iconSize + 24
 
     background: Rectangle {
-        radius: width / 2
         color: control.isPressedState ? "#40FFFFFF"
                             : (control.isHoveredState ? control.hoverColor
                                                : (control.filled ? "#26FFFFFF" : "transparent"))

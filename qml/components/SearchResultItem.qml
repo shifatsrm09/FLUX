@@ -19,7 +19,6 @@ Rectangle {
 
     implicitWidth: 380
     implicitHeight: 68
-    radius: 12
     color: (mouseArea.containsMouse || root.isPlaying) && !root.isFolder ? Theme.surfaceHi : Theme.surface
     border.width: root.isPlaying ? 2 : 1
     border.color: root.isPlaying ? Theme.accent : (mouseArea.containsMouse && !root.isFolder ? Theme.borderHi : Theme.border)
@@ -36,7 +35,6 @@ Rectangle {
         Rectangle {
             implicitWidth: 40
             implicitHeight: 40
-            radius: 10
             color: root.isFolder ? Theme.surfaceTop : (root.isPlaying ? Theme.accent : Theme.accentSoft)
 
             FluxIcon {
@@ -69,7 +67,6 @@ Rectangle {
                     visible: root.extension.length > 0
                     implicitWidth: extText.implicitWidth + 12
                     implicitHeight: 18
-                    radius: 4
                     color: Theme.surfaceTop
 
                     Text {

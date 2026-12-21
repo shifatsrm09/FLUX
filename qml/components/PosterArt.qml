@@ -14,7 +14,6 @@ Item {
     property string episodeText: ""
     property string yearText: ""
     property string mediaTitle: ""
-    property bool hovered: false
 
     // Auto-detect if this is an episode if not explicitly set
     readonly property bool effectiveIsEpisode: {
@@ -53,14 +52,10 @@ Item {
     // Emblem dimensions for movies & episodes
     readonly property real emblemSize: Math.round(Math.min(64, Math.max(46, root.width * 0.34)))
 
-    // Artwork container with subtle hover lift
+    // Artwork scales with the card
     Item {
         id: art
         anchors.fill: parent
-        transformOrigin: Item.Center
-        scale: root.hovered ? 1.04 : 1.0
-
-        Behavior on scale { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
 
         // ==============================================================================
         // Movie & Episode Fallback Art
@@ -87,17 +82,15 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: root.emblemSize
                     height: width
-                    radius: Math.round(width * 0.32)
-                    color: root.hovered ? "#24FFFFFF" : "#18FFFFFF"
+                    color: "#18FFFFFF"
                     border.width: 1
-                    border.color: root.hovered ? "#3AFFFFFF" : "#28FFFFFF"
+                    border.color: "#28FFFFFF"
 
                     // Subtle atmospheric radial glow
                     Rectangle {
                         anchors.centerIn: parent
                         width: Math.round(parent.width * 2.2)
                         height: width
-                        radius: width / 2
                         color: root.effectiveIsEpisode ? "#105865F2" : "#12FFFFFF"
                         z: -1
                     }
@@ -108,7 +101,7 @@ Item {
                     FluxIcon {
                         name: root.effectiveIsEpisode ? "tv" : "film"
                         size: Math.round(emblemBox.width * 0.52)
-                        color: root.hovered ? "#FFFFFF" : "#E2E8F0"
+                        color: "#E2E8F0"
                         anchors.centerIn: parent
                         Behavior on color { ColorAnimation { duration: 200 } }
                     }
@@ -120,7 +113,6 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.min(parent.width - 24, badgeLabel.implicitWidth + 20)
                     height: 22
-                    radius: 11
                     color: "#1FFFFFFF"
                     border.width: 1
                     border.color: "#2EFFFFFF"
@@ -153,7 +145,6 @@ Item {
             Rectangle {
                 width: Math.round(root.folderW * 0.94)
                 height: root.folderH
-                radius: 8
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.horizontalCenterOffset: 6
                 y: folderBody.y - Math.round(root.folderH * 0.14)
@@ -167,7 +158,6 @@ Item {
             Rectangle {
                 width: Math.round(root.folderW * 0.78)
                 height: Math.round(root.folderH * 0.58)
-                radius: 5
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.horizontalCenterOffset: -2
                 y: folderBody.y - Math.round(root.folderH * 0.20)
@@ -182,7 +172,6 @@ Item {
 
                 width: root.folderW
                 height: root.folderH
-                radius: 8
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: Math.round(root.height * 0.35 - root.folderH / 2)
                 color: "#1CFFFFFF"
@@ -195,7 +184,6 @@ Item {
                     y: -Math.round(root.folderH * 0.16)
                     width: Math.round(root.folderW * 0.36)
                     height: Math.round(root.folderH * 0.22)
-                    radius: 5
                     color: "#1CFFFFFF"
                     border.width: 1
                     border.color: "#30FFFFFF"

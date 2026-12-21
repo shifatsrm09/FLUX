@@ -20,7 +20,6 @@ Item {
     Rectangle {
         id: bg
         anchors.fill: parent
-        radius: 12
         color: root.isSelected ? Theme.surfaceHi : (mouseArea.containsMouse ? Theme.surfaceHi : Theme.surface)
         border.width: root.isSelected ? 2 : 1
         border.color: root.isSelected ? Theme.accent : (mouseArea.containsMouse ? Theme.borderHi : Theme.border)
@@ -51,7 +50,6 @@ Item {
                     id: yearBadge
                     width: yearText.implicitWidth + 12
                     height: 20
-                    radius: 5
                     color: Theme.surfaceTop
                     anchors.verticalCenter: titleText.verticalCenter
 
@@ -69,7 +67,6 @@ Item {
             Rectangle {
                 width: badgeText.implicitWidth + 14
                 height: 22
-                radius: 6
                 color: Theme.accentSoft
                 border.width: 1
                 border.color: Theme.accentRing

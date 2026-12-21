@@ -26,12 +26,8 @@ Item {
     // Watch state
     property real progress: 0          // 0..1, shows a progress bar when > 0
     property bool watched: false
-    property bool showRemove: false    // "x" button on hover (Continue Watching row)
+    property bool showRemove: false    // Continue Watching menu action
     property string extraInfo: ""      // e.g. "23 min left"
-
-    // Hover download button (files: download; folders: download the whole pack)
-    property bool showDownload: false
-    property bool dlFlash: false       // brief "added" confirmation
 
     // Entrance animation stagger (ms)
     property int introDelay: 0
@@ -81,7 +77,7 @@ Item {
     readonly property string displayTitle: Formatter.display(fluxUser, root.title, root.playUrl || root.localPath,
                                                             root.isFolder, root.parentPath.split(/[\\/]/).pop())
     readonly property var meta: Formatter.describe(root.title, root.isFolder, root.formattedSize)
-    readonly property bool hovered: rowMouse.containsMouse || removeMouse.containsMouse || dlMouse.containsMouse
+    readonly property bool hovered: rowMouse.containsMouse
     readonly property string posterTop: Theme.posterTop(root.title)
     readonly property string posterBottom: Theme.posterBottom(root.title)
 
@@ -165,7 +161,6 @@ Item {
 
         implicitHeight: 20
         implicitWidth: badgeText.implicitWidth + 14
-        radius: 5
         color: "#99000000"
         border.width: 1
         border.color: "#2EFFFFFF"
@@ -186,7 +181,6 @@ Item {
 
         anchors.fill: parent
         anchors.margins: 7
-        radius: 12
         clip: true
         scale: root.hovered ? 1.045 : 1.0
 
@@ -207,7 +201,6 @@ Item {
             episodeText: root.meta.episode
             yearText: root.meta.year
             mediaTitle: root.displayTitle
-            hovered: root.hovered
             visible: posterImage.opacity < 1.0
         }
 
@@ -299,7 +292,6 @@ Item {
             anchors.margins: 10
             width: 22
             height: 22
-            radius: 11
             color: Theme.accent
 
             Text {
@@ -365,7 +357,6 @@ Item {
             anchors.margins: 10
             implicitHeight: 22
             implicitWidth: playingRow.implicitWidth + 16
-            radius: 11
             color: Theme.accent
 
             RowLayout {
@@ -385,86 +376,6 @@ Item {
                     font.pixelSize: 9
                     font.weight: Font.Bold
                     font.letterSpacing: 0.8
-                }
-            }
-        }
-
-        // Hover dim
-        Rectangle {
-            anchors.fill: parent
-            color: "#000000"
-            opacity: root.hovered ? 0.32 : 0.0
-
-            Behavior on opacity { NumberAnimation { duration: 220 } }
-        }
-
-        // Hover action: play button (files) / open pill (folders). Pure shapes, no
-        // Canvas, so nothing gets created at hover time.
-        Rectangle {
-            visible: !root.isFolder
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -10
-            width: 54
-            height: 54
-            radius: 27
-            color: "#F2FFFFFF"
-            opacity: root.hovered ? 1.0 : 0.0
-            scale: root.hovered ? 1.0 : 0.6
-
-            Behavior on opacity { NumberAnimation { duration: 200 } }
-            Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
-
-            // Play triangle = right half of a rotated square
-            Item {
-                anchors.centerIn: parent
-                anchors.horizontalCenterOffset: 2
-                width: 11
-                height: 22
-                clip: true
-
-                Rectangle {
-                    x: -7.75
-                    y: 3.25
-                    width: 15.5
-                    height: 15.5
-                    rotation: 45
-                    antialiasing: true
-                    color: Theme.bg
-                }
-            }
-        }
-
-        Rectangle {
-            visible: root.isFolder
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: 4
-            implicitHeight: 34
-            implicitWidth: openRow.implicitWidth + 30
-            radius: 17
-            color: "#F2FFFFFF"
-            opacity: root.hovered ? 1.0 : 0.0
-            scale: root.hovered ? 1.0 : 0.85
-
-            Behavior on opacity { NumberAnimation { duration: 200 } }
-            Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack } }
-
-            RowLayout {
-                id: openRow
-                anchors.centerIn: parent
-                spacing: 6
-
-                Text {
-                    text: "Open"
-                    color: Theme.bg
-                    font.pixelSize: 13
-                    font.weight: Font.Bold
-                }
-
-                Text {
-                    text: "\u203A"
-                    color: Theme.bg
-                    font.pixelSize: 18
-                    font.weight: Font.Bold
                 }
             }
         }
@@ -498,13 +409,9 @@ Item {
         // Frame
         Rectangle {
             anchors.fill: parent
-            radius: card.radius
             color: "transparent"
             border.width: root.isPlaying ? 2 : 1
-            border.color: root.isPlaying ? Theme.accent
-                                         : (root.hovered ? "#66FFFFFF" : "#1FFFFFFF")
-
-            Behavior on border.color { ColorAnimation { duration: 180 } }
+            border.color: root.isPlaying ? Theme.accent : "#1FFFFFFF"
         }
     }
 
@@ -558,8 +465,6 @@ Item {
     function requestDownload() {
         if (root.isLocal || root.playUrl.length === 0) return
         root.downloadRequested(root.playUrl, root.title, root.isFolder)
-        root.dlFlash = true
-        dlFlashTimer.restart()
     }
 
     function openContextMenu(x, y) {
@@ -591,6 +496,7 @@ Item {
             isFolder: root.isFolder
             bookmarked: root.bookmarked
             canBookmark: true
+            canRemoveFromHistory: root.showRemove
             canDownload: !root.isLocal && root.playUrl.length > 0
             canShowInFolder: root.effectiveLocalPath.length > 0
             isLibraryItem: root.isLibraryItem
@@ -598,6 +504,7 @@ Item {
             sizeText: root.itemSize
 
             onOpenRequested: root.activate()
+            onRemoveFromHistoryRequested: root.removeRequested(root.playUrl)
             onBookmarkToggled: root.toggleBookmark()
             onDownloadRequested: root.requestDownload()
             onShowInFolderRequested: {
@@ -621,99 +528,6 @@ Item {
                 var p = root.effectiveLocalPath.length > 0 ? root.effectiveLocalPath : root.parentPath
                 root.deleteRequested(p, root.title, root.isFolder)
             }
-        }
-    }
-
-    // Remove from "Continue Watching" (declared after rowMouse so it sits on top)
-    Rectangle {
-        visible: root.showRemove
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.rightMargin: 17
-        anchors.topMargin: 17
-        width: 26
-        height: 26
-        radius: 13
-        color: removeMouse.containsMouse ? Theme.danger : "#B3000000"
-        border.width: 1
-        border.color: "#40FFFFFF"
-        opacity: root.hovered ? 1.0 : 0.0
-
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on color { ColorAnimation { duration: 120 } }
-
-        Text {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -1
-            text: "\u00D7"
-            color: "#FFFFFF"
-            font.pixelSize: 18
-            font.weight: Font.Bold
-        }
-
-        MouseArea {
-            id: removeMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.removeRequested(root.playUrl)
-        }
-    }
-
-    // Download (declared after rowMouse so it sits on top). Plain shapes + a text glyph, so no
-    // Canvas is created per card.
-    Rectangle {
-        visible: root.showDownload && !root.isLocal && root.playUrl.length > 0
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.rightMargin: 17
-        anchors.topMargin: 43
-        width: 30
-        height: 30
-        radius: 15
-        color: root.dlFlash ? Theme.success : (dlMouse.containsMouse ? "#F2FFFFFF" : "#CC000000")
-        border.width: 1
-        border.color: "#40FFFFFF"
-        opacity: (root.hovered || root.dlFlash) ? 1.0 : 0.0
-        scale: dlMouse.containsMouse ? 1.1 : 1.0
-
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-        Behavior on color { ColorAnimation { duration: 120 } }
-        Behavior on scale { NumberAnimation { duration: 120 } }
-
-        Text {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -1
-            text: root.dlFlash ? "\u2713" : "\u2193"
-            color: (dlMouse.containsMouse && !root.dlFlash) ? Theme.bg : "#FFFFFF"
-            font.pixelSize: 17
-            font.weight: Font.Bold
-        }
-
-        MouseArea {
-            id: dlMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-
-            onClicked: {
-                root.downloadRequested(root.playUrl, root.title, root.isFolder)
-                root.dlFlash = true
-                dlFlashTimer.restart()
-            }
-        }
-
-        Timer {
-            id: dlFlashTimer
-            interval: 1600
-            onTriggered: root.dlFlash = false
-        }
-
-        FluxToolTip {
-            visible: dlMouse.containsMouse
-            text: root.dlFlash ? "Added to downloads"
-                               : (root.isFolder ? "Download whole folder" : "Download")
-            above: false
         }
     }
 
