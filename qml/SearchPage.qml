@@ -52,6 +52,43 @@ Item {
     readonly property bool showBrowser: root.browsing
 
     readonly property real pageMargin: 32
+    // Reserve the full heading and poster row, including the progress bars.
+    readonly property real featureHeight: Math.max(0, Math.floor(Math.min(
+        height * 0.73, width * 0.51, height - continueSection.height - 10)))
+    readonly property bool compactFeature: featureHeight < 350
+    readonly property real homeScroll: Math.max(0, homeFlick.contentY - homeFlick.originY)
+    readonly property real headerOpacity: {
+        if (!showHome) return 1
+        // Keep the first scroll transparent, then ease to black as the first shelf reaches the bar.
+        const start = featureHeight * 0.1
+        const distance = Math.max(1, featureHeight - topInset - start)
+        const t = Math.min(1, Math.max(0, (homeScroll - start) / distance))
+        return t * t * (3 - 2 * t)
+    }
+    property var featuredMovie: null
+
+    Component.onCompleted: {
+        const movies = TopPicksData.topPicks
+        if (!movies.length) return
+        const last = fluxUser ? fluxUser.intValue("home/lastFeatured", -1) : -1
+        const first = last < 0 ? Math.floor(Math.random() * movies.length) : (last + 1) % movies.length
+        // Pick once per launch, independent of the shuffled shelf and page navigation.
+        for (let offset = 0; offset < movies.length; ++offset) {
+            const index = (first + offset) % movies.length
+            if (Sources.choose(movies[index], fluxUser).url) {
+                featuredMovie = movies[index]
+                if (fluxUser) fluxUser.setValue("home/lastFeatured", index)
+                return
+            }
+        }
+        featuredMovie = movies[first]
+        if (fluxUser) fluxUser.setValue("home/lastFeatured", first)
+    }
+
+    function scrollHomeToTop() {
+        homeFlick.cancelFlick()
+        homeFlick.contentY = homeFlick.originY
+    }
 
     onShowSearchChanged: {
         if (showSearch) {
@@ -93,6 +130,66 @@ Item {
     // =========================================================================
     // VIEW A: Home: search bar, Continue Watching, category columns
     // =========================================================================
+    // The backdrop stays in viewport coordinates. Only the foreground scrolls.
+    Item {
+        width: parent.width
+        height: root.featureHeight + Math.min(155, root.height * 0.19)
+        opacity: homeFlick.opacity
+        visible: opacity > 0 && !!root.featuredMovie && root.homeScroll < root.featureHeight
+        clip: true
+
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.posterTop(root.featuredMovie ? root.featuredMovie.title : "") }
+                GradientStop { position: 1; color: Theme.bg }
+            }
+        }
+        Image {
+            id: backdrop
+            anchors.fill: parent
+            source: root.featuredMovie ? "https://images.metahub.space/background/medium/" + root.featuredMovie.imdbId + "/img" : ""
+            asynchronous: true
+            fillMode: Image.PreserveAspectCrop
+            verticalAlignment: Image.AlignVCenter
+            opacity: status === Image.Ready ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 350 } }
+        }
+        Image {
+            anchors.right: parent.right
+            width: parent.width * 0.55
+            height: parent.height
+            source: backdrop.status === Image.Error && root.featuredMovie ? root.featuredMovie.posterUrl : ""
+            asynchronous: true
+            fillMode: Image.PreserveAspectCrop
+            clip: true
+        }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: "#CE000000" }
+                GradientStop { position: 0.35; color: "#80000000" }
+                GradientStop { position: 0.74; color: "#00000000" }
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0; color: "#D9000000" }
+                GradientStop { position: 0.23; color: "#00000000" }
+                GradientStop { position: 0.54; color: "#10000000" }
+                GradientStop { position: 0.82; color: "#C9000000" }
+                GradientStop { position: 1; color: Theme.bg }
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.bg
+            opacity: Math.min(1, root.homeScroll / Math.max(1, root.featureHeight))
+        }
+    }
+
     Flickable {
         id: homeFlick
 
@@ -101,7 +198,7 @@ Item {
         visible: opacity > 0.0
         clip: true
         contentWidth: width
-        contentHeight: homeColumn.implicitHeight
+        contentHeight: root.featureHeight + homeColumn.implicitHeight
         boundsBehavior: Flickable.StopAtBounds
 
         transform: Translate {
@@ -114,8 +211,89 @@ Item {
 
         ScrollBar.vertical: FluxScrollBar { }
 
+        Column {
+            id: featureCopy
+            x: root.pageMargin
+            y: root.featureHeight - height - (root.compactFeature ? 12 : 24)
+            width: Math.min(520, homeFlick.width * 0.44)
+            spacing: root.compactFeature ? 10 : 18
+            opacity: Math.max(0, 1 - root.homeScroll / Math.max(1, root.featureHeight * 0.64))
+            visible: opacity > 0 && !!root.featuredMovie
+
+            Image {
+                id: movieLogo
+                visible: status === Image.Ready
+                width: parent.width * 0.88
+                height: Math.min(155, root.featureHeight * 0.29)
+                source: root.featuredMovie ? "https://images.metahub.space/logo/medium/" + root.featuredMovie.imdbId + "/img" : ""
+                asynchronous: true
+                fillMode: Image.PreserveAspectFit
+                horizontalAlignment: Image.AlignLeft
+                verticalAlignment: Image.AlignBottom
+                Accessible.name: root.featuredMovie ? root.featuredMovie.displayName : ""
+            }
+            Text {
+                visible: !movieLogo.visible
+                width: parent.width
+                text: root.featuredMovie ? root.featuredMovie.displayName : ""
+                color: "white"
+                font.pixelSize: Math.min(58, Math.round(root.featureHeight * 0.1))
+                font.weight: Font.Bold
+                maximumLineCount: 2
+                wrapMode: Text.WordWrap
+                fontSizeMode: Text.Fit
+                minimumPixelSize: 27
+            }
+            Text {
+                width: parent.width
+                text: root.featuredMovie ? root.featuredMovie.synopsis : ""
+                color: Theme.text
+                maximumLineCount: root.compactFeature ? 2 : 4
+                elide: Text.ElideRight
+                font.pixelSize: Math.min(18, Math.max(15, Math.round(homeFlick.width / 87)))
+                lineHeight: 1.22
+                wrapMode: Text.WordWrap
+            }
+            Button {
+                id: featurePlay
+                text: "Play"
+                implicitWidth: 116
+                implicitHeight: 44
+                hoverEnabled: true
+                Accessible.name: "Play " + (root.featuredMovie ? root.featuredMovie.displayName : "")
+                FluxToolTip {
+                    id: unavailableTip
+                    text: "No enabled server has this movie."
+                    delay: 0
+                    timeout: 2800
+                    x: 0
+                }
+                background: Rectangle {
+                    color: featurePlay.down ? "#BDBDBD" : featurePlay.hovered ? "#DEDEDE" : "white"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+                contentItem: Item {
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 7
+                        FluxIcon { name: "play"; size: 24; color: "black" }
+                        Text { text: featurePlay.text; font.pixelSize: 16; font.bold: true; color: "black" }
+                    }
+                }
+                onClicked: {
+                    const choice = Sources.choose(root.featuredMovie, fluxUser)
+                    if (!choice.url) {
+                        unavailableTip.open()
+                        return
+                    }
+                    root.playMediaRequested(choice.url, root.featuredMovie.title, choice.backup)
+                }
+            }
+        }
+
         Item {
             id: homeColumn
+            y: root.featureHeight
             width: homeFlick.width
             implicitHeight: (continueSection.visible ? continueSection.height : 0)
                             + (trendingSection.visible ? trendingSection.height : 0)
@@ -146,7 +324,7 @@ Item {
                     id: continueHeader
 
                     x: root.pageMargin
-                    y: root.topInset + 16
+                    y: 0
                     width: parent.width - root.pageMargin * 2
                     height: 40
 
@@ -315,7 +493,7 @@ Item {
                     y: {
                         if (continueList.count > 0) return 16
                         var isTop = !(fluxUser && fluxUser.topPicksFirst)
-                        return isTop ? (root.topInset + 16) : 12
+                        return isTop ? 0 : 12
                     }
                     width: trendingSection.availableWidth
                     spacing: 16
@@ -582,7 +760,7 @@ Item {
                     y: {
                         if (continueList.count > 0) return 16
                         var isTop = (fluxUser && fluxUser.topPicksFirst) || (!trendingSection.visible)
-                        return isTop ? (root.topInset + 16) : 12
+                        return isTop ? 0 : 12
                     }
                     width: topPicksSection.availableWidth
                     spacing: 16
@@ -593,7 +771,7 @@ Item {
                         spacing: 12
 
                         Text {
-                            text: "Top Picks"
+                            text: "Popular on FLUX"
                             color: Theme.text
                             font.pixelSize: 22
                             font.weight: Font.Bold
@@ -874,13 +1052,20 @@ Item {
 
         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
-        // 1. Server selection in the center horizontally
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: 4
-            Layout.bottomMargin: 2
+        readonly property real controlsWidth: Math.min(960, width)
 
-            Item { Layout.fillWidth: true }
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: resultsView.controlsWidth
+            Layout.topMargin: 8
+
+            Text {
+                Layout.fillWidth: true
+                text: "Search"
+                color: Theme.text
+                font.pixelSize: 26
+                font.weight: Font.Bold
+            }
 
             Rectangle {
                 id: searchServerSelector
@@ -891,10 +1076,8 @@ Item {
 
                 visible: enabledCount > 0
                 implicitHeight: 42
-                implicitWidth: Math.max(80, searchSegmentsRow.width + 8)
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
+                implicitWidth: searchSegmentsRow.width
+                color: "transparent"
 
                 readonly property var currentActiveSegment: {
                     if (activeServerIndex === 1 && sseg1.visible) return sseg1
@@ -908,8 +1091,8 @@ Item {
 
                 // Active server
                 Rectangle {
-                    height: 34
-                    anchors.verticalCenter: parent.verticalCenter
+                    height: 3
+                    anchors.bottom: searchSegmentsRow.bottom
                     color: Theme.primary
                     visible: searchServerSelector.currentActiveSegment !== null
                     x: searchServerSelector.currentActiveSegment ? (searchSegmentsRow.x + searchServerSelector.currentActiveSegment.x) : 0
@@ -922,7 +1105,6 @@ Item {
                 Row {
                     id: searchSegmentsRow
                     anchors.verticalCenter: parent.verticalCenter
-                    x: 4
                     spacing: 4
 
                     // Server 1: Dhaka Flix
@@ -943,17 +1125,9 @@ Item {
                             anchors.centerIn: parent
                             spacing: 6
 
-                            Rectangle {
-                                width: 6
-                                height: 6
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: "#FFFFFF"
-                                opacity: (searchServerSelector.activeServerIndex === 1) ? 1.0 : 0.0
-                                Behavior on opacity { NumberAnimation { duration: 140 } }
-                            }
 
                             Text {
-                                text: searchServerSelector.isWide ? "Server 1 (Dhaka Flix)" : "Server 1"
+                                text: searchServerSelector.isWide ? "Dhaka Flix" : "Server 1"
                                 color: searchServerSelector.activeServerIndex === 1 ? "#FFFFFF"
                                      : (sseg1Mouse.containsMouse ? Theme.searchHeading : Theme.textMute)
                                 font.pixelSize: 13
@@ -1007,17 +1181,9 @@ Item {
                             anchors.centerIn: parent
                             spacing: 6
 
-                            Rectangle {
-                                width: 6
-                                height: 6
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: "#FFFFFF"
-                                opacity: (searchServerSelector.activeServerIndex === 2) ? 1.0 : 0.0
-                                Behavior on opacity { NumberAnimation { duration: 140 } }
-                            }
 
                             Text {
-                                text: searchServerSelector.isWide ? "Server 2 (ICC FTP)" : "Server 2"
+                                text: searchServerSelector.isWide ? "ICC FTP" : "Server 2"
                                 color: searchServerSelector.activeServerIndex === 2 ? "#FFFFFF"
                                      : (sseg2Mouse.containsMouse ? Theme.searchHeading : Theme.textMute)
                                 font.pixelSize: 13
@@ -1071,17 +1237,9 @@ Item {
                             anchors.centerIn: parent
                             spacing: 6
 
-                            Rectangle {
-                                width: 6
-                                height: 6
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: "#FFFFFF"
-                                opacity: (searchServerSelector.activeServerIndex === 3) ? 1.0 : 0.0
-                                Behavior on opacity { NumberAnimation { duration: 140 } }
-                            }
 
                             Text {
-                                text: searchServerSelector.isWide ? "Server 3 (Circle FTP)" : "Server 3"
+                                text: searchServerSelector.isWide ? "Circle FTP" : "Server 3"
                                 color: searchServerSelector.activeServerIndex === 3 ? "#FFFFFF"
                                      : (sseg3Mouse.containsMouse ? Theme.searchHeading : Theme.textMute)
                                 font.pixelSize: 13
@@ -1149,34 +1307,28 @@ Item {
                 }
             }
 
-            Item { Layout.fillWidth: true }
         }
 
-        // 2. Search bar (compact horizontal width, centered)
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: 2
-            Layout.bottomMargin: 2
+        Item {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: resultsView.controlsWidth
+            Layout.preferredHeight: 50
             z: 100
-
-            Item { Layout.fillWidth: true }
 
             RowLayout {
                 id: searchBarInnerRow
-                Layout.preferredWidth: Math.min(480, Math.max(300, Math.round(resultsView.width * 0.45)))
-                Layout.maximumWidth: Math.min(480, Math.max(300, Math.round(resultsView.width * 0.45)))
-                implicitWidth: Math.min(480, Math.max(300, Math.round(resultsView.width * 0.45)))
+                anchors.fill: parent
                 spacing: 10
 
                 Item {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 44
+                    Layout.preferredHeight: 50
 
                     Rectangle {
                         id: searchInputBox
                         anchors.fill: parent
                         color: Theme.surface
-                        border.width: topSearchInput.activeFocus ? 2 : 1
+                        border.width: 1
                         border.color: topSearchInput.activeFocus ? Theme.accent : Theme.border
 
                         Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -1207,7 +1359,7 @@ Item {
                             FluxIcon {
                                 name: "search"
                                 size: 18
-                                color: topSearchInput.activeFocus ? Theme.text : Theme.textMute
+                                color: topSearchInput.activeFocus ? Theme.accent : Theme.textMute
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
@@ -1232,9 +1384,9 @@ Item {
                                 id: topSearchInput
                                 Layout.fillWidth: true
                                 text: fluxSearch ? fluxSearch.query : ""
-                                placeholderText: "Search movies, shows, episodes..."
+                                placeholderText: "Movies, shows, and episodes"
                                 placeholderTextColor: Theme.textMute
-                                font.pixelSize: 13
+                                font.pixelSize: 16
                                 color: Theme.text
                                 selectedTextColor: "#FFFFFF"
                                 selectionColor: Theme.primary
@@ -1442,7 +1594,8 @@ Item {
                 FluxButton {
                     id: topSearchSubmitBtn
                     text: "Search"
-                    implicitHeight: 44
+                    implicitWidth: 112
+                    implicitHeight: 50
                     enabled: !(fluxSearch && fluxSearch.isSearching)
 
                     onClicked: {
@@ -1458,60 +1611,19 @@ Item {
                     }
                 }
             }
-
-            Item { Layout.fillWidth: true }
         }
 
-        // 3. Category filters (collapsible, automatically collapses on search)
+        // Category filters (collapsible, automatically collapses on search)
         CategoryFilterSection {
             id: categoryFilter
-            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: resultsView.controlsWidth
+            maxFilterHeight: Math.max(110, resultsView.height - (fluxSearch && (fluxSearch.hasResults || fluxSearch.hasError || fluxSearch.query.length > 0) ? 380 : 210))
             visible: !fluxUser || fluxUser.activeServer === 1
             libraryModel: fluxLibrary
             searchManager: fluxSearch
             collapsible: true
             isExpanded: true
-        }
-
-        // State: idle / welcome prompt when no search has been performed
-        ColumnLayout {
-            Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 40
-            spacing: 12
-            visible: !!fluxSearch && !fluxSearch.isSearching && !fluxSearch.hasResults && !fluxSearch.hasError && fluxSearch.query.length === 0
-
-            Rectangle {
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: 64
-                implicitHeight: 64
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
-
-                FluxIcon {
-                    anchors.centerIn: parent
-                    name: "search"
-                    size: 28
-                    color: Theme.accent
-                }
-            }
-
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: "Search on " + ((fluxUser && fluxUser.activeServer === 1) ? "Server 1 (Dhaka Flix)" : ((fluxUser && fluxUser.activeServer === 3) ? "Server 3 (Circle FTP)" : "Server 2 (ICC FTP)"))
-                color: Theme.searchHeading
-                font.pixelSize: 20
-                font.weight: Font.DemiBold
-            }
-
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: (fluxUser && fluxUser.activeServer === 2)
-                      ? "Enter a title to discover movies & shows."
-                      : "Select categories above or enter a title to discover movies & shows."
-                color: Theme.textMute
-                font.pixelSize: 14
-            }
         }
 
         // Results heading
@@ -1524,13 +1636,14 @@ Item {
                 Layout.fillWidth: true
                 text: fluxSearch ? ("Results for \u201C" + fluxSearch.query + "\u201D") : ""
                 color: Theme.text
-                font.pixelSize: 26
+                font.pixelSize: 20
                 font.weight: Font.Bold
-                font.letterSpacing: -0.4
                 elide: Text.ElideRight
             }
 
             Text {
+                Layout.fillWidth: true
+                elide: Text.ElideRight
                 text: {
                     if (!fluxSearch) return ""
                     var summary = fluxSearch.selectedCategoriesSummary
@@ -1581,25 +1694,9 @@ Item {
         // State: no results
         ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 70
+            Layout.topMargin: 24
             spacing: 10
             visible: !!fluxSearch && !fluxSearch.isSearching && !fluxSearch.hasResults && !fluxSearch.hasError && fluxSearch.query.length > 0
-
-            Rectangle {
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: 72
-                implicitHeight: 72
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.border
-
-                FluxIcon {
-                    anchors.centerIn: parent
-                    name: "search"
-                    size: 30
-                    color: Theme.textMute
-                }
-            }
 
             Text {
                 Layout.alignment: Qt.AlignHCenter
@@ -1612,7 +1709,7 @@ Item {
 
             Text {
                 Layout.alignment: Qt.AlignHCenter
-                text: "Try a different title or select other categories above."
+                text: categoryFilter.visible ? "Try another title or change the categories." : "Try another title."
                 color: Theme.textDim
                 font.pixelSize: 14
             }
@@ -1621,25 +1718,9 @@ Item {
         // State: error
         ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
-            Layout.topMargin: 70
+            Layout.topMargin: 24
             spacing: 10
             visible: !!fluxSearch && fluxSearch.hasError
-
-            Rectangle {
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: 72
-                implicitHeight: 72
-                color: Theme.alpha(Theme.danger, 0.15)
-                border.width: 1
-                border.color: Theme.alpha(Theme.danger, 0.4)
-
-                FluxIcon {
-                    anchors.centerIn: parent
-                    name: "alert"
-                    size: 30
-                    color: Theme.danger
-                }
-            }
 
             Text {
                 Layout.alignment: Qt.AlignHCenter
@@ -1656,6 +1737,11 @@ Item {
                 color: Theme.textDim
                 font.pixelSize: 14
             }
+        }
+
+        Item {
+            Layout.fillHeight: true
+            visible: !fluxSearch || !fluxSearch.hasResults
         }
 
         // Sectioned Virtualized Search Results View: Folders first, then Movies/Episodes
@@ -1845,13 +1931,6 @@ Item {
                 font.letterSpacing: -0.4
             }
 
-            Text {
-                visible: !!fluxBookmarks && fluxBookmarks.count > 0
-                text: fluxBookmarks ? (fluxBookmarks.count + (fluxBookmarks.count === 1 ? " item" : " items")
-                                       + "  \u00B7  Right-click a card for more options") : ""
-                color: Theme.textDim
-                font.pixelSize: 13
-            }
         }
 
         // Empty state

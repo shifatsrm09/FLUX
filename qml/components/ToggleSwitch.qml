@@ -7,6 +7,7 @@ Item {
     id: root
 
     property bool checked: false
+    property color activeColor: Theme.primary
     signal toggled(bool value)
 
     implicitWidth: 44
@@ -14,7 +15,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.checked ? Theme.primary : Theme.borderHi
+        color: root.checked ? root.activeColor : Theme.borderHi
 
         Behavior on color { ColorAnimation { duration: 180 } }
 

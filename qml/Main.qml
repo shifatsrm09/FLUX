@@ -38,7 +38,8 @@ ApplicationWindow {
     property bool isFullscreen: false
     property bool wasMaximizedBeforeFullscreen: false
 
-    property string currentPage: "search" // "search" | "library" | "player"
+    property string currentPage: "search" // "search" | "library" | "settings" | "player"
+    property string pageBeforeSettings: "search"
     property string pageBeforePlayer: "search" // where Back from the player returns to
     property string currentPlayingTitle: ""
     property string currentSourceUrl: ""
@@ -503,7 +504,6 @@ ApplicationWindow {
     // Open a stream requested by another Teleparty member (never broadcast back)
     function openFromParty(url, title, startMs) {
         customTitleBar.closeMenu()
-        if (settingsPanel.opened) settingsPanel.dismiss()
         if (downloadsPanel.opened) downloadsPanel.close()
 
         window.currentSourceUrl = url
@@ -593,6 +593,7 @@ ApplicationWindow {
     }
 
     function returnToHome() {
+        searchPage.scrollHomeToTop()
         searchPage.packages.stack = []
         window.partyServerMismatch = false
         if (fluxPlayer && !window.inTeleparty) {
@@ -647,7 +648,14 @@ ApplicationWindow {
         if (isFullscreen) {
             toggleFullscreen()
         }
-        currentPage = (pageBeforePlayer === "library") ? "library" : "search"
+        currentPage = pageBeforePlayer === "player" ? "search" : pageBeforePlayer
+    }
+
+    function showSettings() {
+        customTitleBar.closeMenu()
+        if (currentPage === "settings") return
+        pageBeforeSettings = currentPage
+        currentPage = "settings"
     }
 
     function showLibrary(rel) {
@@ -680,10 +688,6 @@ ApplicationWindow {
                 networkNoticeDialog.close()
                 return
             }
-            if (settingsPanel.opened) {
-                settingsPanel.dismiss()
-                return
-            }
             if (downloadsPanel.opened) {
                 downloadsPanel.close()
                 return
@@ -698,6 +702,8 @@ ApplicationWindow {
                 toggleFullscreen()
             } else if (currentPage === "player") {
                 window.returnToSearch()
+            } else if (currentPage === "settings") {
+                settingsPage.goBack()
             } else if (currentPage === "library") {
                 // Inside a Library folder: step out one level
                 libraryPage.goUp()
@@ -1032,6 +1038,14 @@ ApplicationWindow {
             }
         }
 
+        SettingsPage {
+            id: settingsPage
+            anchors.fill: parent
+            anchors.topMargin: customTitleBar.height
+            active: window.currentPage === "settings"
+            onBackRequested: window.currentPage = window.pageBeforeSettings
+        }
+
         // Cinematic full-viewport player
         PlayerView {
             id: playerView
@@ -1070,8 +1084,14 @@ ApplicationWindow {
             anchors.right: parent.right
             z: 100
             window: window
-            section: currentPage === "library" ? "library"
-                                                : (currentPage === "search" ? (searchPage.bookmarksOpen ? "bookmarks" : (searchPage.showSearch ? "search" : "home")) : "")
+            backgroundOpacity: currentPage === "search" ? searchPage.headerOpacity : 1
+            blendIntoBanner: currentPage === "search" && searchPage.showHome
+            section: {
+                if (currentPage === "settings" || currentPage === "library") return currentPage
+                if (currentPage !== "search") return ""
+                if (searchPage.bookmarksOpen) return "bookmarks"
+                return searchPage.showSearch ? "search" : "home"
+            }
             overlayMode: currentPage === "player"
             shown: !window.isFullscreen && (currentPage !== "player" || playerView.showControls || menuOpen)
             offlineLocked: false
@@ -1126,22 +1146,16 @@ ApplicationWindow {
                 return entry.status === "interrupted" || entry.status === "failed"
             })
             downloadsOpen: downloadsPanel.opened
-            settingsOpen: settingsPanel.opened
             onHomeClicked: window.returnToHome()
             onSearchClicked: window.showSearch()
             onBookmarksClicked: window.showBookmarks()
             onLibraryClicked: window.showLibrary()
             onDownloadsClicked: downloadsPanel.opened ? downloadsPanel.close() : downloadsPanel.open()
-            onSettingsClicked: settingsPanel.opened ? settingsPanel.dismiss() : settingsPanel.open()
+            onSettingsClicked: window.showSettings()
             onClosePopupsRequested: {
                 if (downloadsPanel.opened) downloadsPanel.close()
             }
         }
-    }
-
-    // Settings dialog and download manager
-    SettingsPanel {
-        id: settingsPanel
     }
 
     DownloadsPanel {

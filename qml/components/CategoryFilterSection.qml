@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import "Theme.js" as Theme
 
 // Category picker: one column per group, items stacked underneath.
-// Used on the home page (always open) and as a collapsible filter on the results page.
 Item {
     id: root
 
@@ -176,272 +175,161 @@ Item {
                                         : ((fluxUser && fluxUser.activeServer === 3) ? circleFtpGroups : iccftpGroups)
 
     readonly property bool groupsOpen: !root.collapsible || root.isExpanded
-    readonly property int rowHeight: root.collapsible ? 38 : 44
+    property real maxFilterHeight: 440
 
-    // Responsive columns: as many equal-width group columns as fit (max 6)
-    readonly property real colSpacing: 20
-    readonly property int colMinWidth: 200
-    readonly property int columnCount: Math.max(1, Math.min(6, Math.floor((root.width + root.colSpacing) / (root.colMinWidth + root.colSpacing))))
-    readonly property real colWidth: Math.max(160, Math.floor((root.width - (root.columnCount - 1) * root.colSpacing) / root.columnCount))
+    implicitHeight: mainColumn.implicitHeight
 
-    implicitHeight: visible ? mainColumn.implicitHeight : 0
-
-    // =========================================================================
-    // One selectable category row
-    // =========================================================================
-    Component {
-        id: itemDelegate
-
-        Rectangle {
-            id: item
-
-            required property var modelData
-
-            readonly property string catId: item.modelData.id
-            readonly property bool isSelected: root.searchManager
-                                               ? root.searchManager.selectedCategoryIds.indexOf(item.catId) !== -1
-                                               : true
-
-            width: root.colWidth
-            height: root.rowHeight
-            color: itemMouse.containsMouse ? Theme.surfaceHi : Theme.searchSurface
-            border.width: 1
-            border.color: itemMouse.containsMouse ? Theme.borderHi : Theme.searchBorder
-
-            Behavior on color { ColorAnimation { duration: 120 } }
-            Behavior on border.color { ColorAnimation { duration: 120 } }
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                spacing: 10
-
-                Text {
-                    Layout.fillWidth: true
-                    text: item.modelData.name
-                    color: item.isSelected ? Theme.textDim : Theme.textMute
-                    font.pixelSize: 13
-                    elide: Text.ElideRight
-                }
-
-                // Selected state: just a check mark
-                Text {
-                    visible: item.isSelected
-                    text: "\u2713"
-                    color: Theme.accentHover
-                    font.pixelSize: 14
-                    font.weight: Font.Medium
-                }
-            }
-
-            MouseArea {
-                id: itemMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-
-                onClicked: {
-                    if (root.searchManager) {
-                        root.searchManager.toggleCategory(item.catId)
-                        root.selectionChanged()
-                    }
-                }
-            }
-        }
-    }
-
-    // =========================================================================
-    // Layout
-    // =========================================================================
-    ColumnLayout {
+    Column {
         id: mainColumn
+        width: parent.width
+        spacing: 0
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        spacing: 14
-
-        // ---- "Categories" toggle button (shown when collapsible) -----------------------
         RowLayout {
-            id: headerRow
-            Layout.fillWidth: true
+            width: parent.width
+            height: visible ? 40 : 0
             visible: root.collapsible
-            Layout.topMargin: 2
-            Layout.bottomMargin: root.groupsOpen ? 6 : 2
 
-            Item { Layout.fillWidth: true }
+            Row {
+                spacing: 8
 
-            Rectangle {
-                id: categoriesToggleBtn
-                implicitHeight: 36
-                implicitWidth: catBtnInner.implicitWidth + 32
-                color: catBtnMouse.containsMouse ? Theme.surfaceHover : (root.isExpanded ? Theme.surfaceHi : Theme.surface)
-                border.width: 1
-                border.color: catBtnMouse.containsMouse ? Theme.accent : (root.isExpanded ? Theme.borderHi : Theme.border)
-
-                Behavior on color { ColorAnimation { duration: 120 } }
-                Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                RowLayout {
-                    id: catBtnInner
-                    anchors.centerIn: parent
-                    spacing: 8
-
-                    Text {
-                        text: (root.searchManager && !root.searchManager.isAllSelected)
-                              ? ("Categories (" + root.searchManager.selectedCount + ")")
-                              : "Categories"
-                        color: catBtnMouse.containsMouse ? Theme.text : Theme.searchHeading
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
-                    }
-
-                    FluxIcon {
-                        name: root.isExpanded ? "chevronUp" : "chevronDown"
-                        size: 14
-                        strokeWidth: 2.4
-                        color: catBtnMouse.containsMouse ? Theme.accent : Theme.textDim
-                        Layout.alignment: Qt.AlignVCenter
-                    }
+                Text {
+                    text: "Categories"
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                    color: toggleHover.hovered ? Theme.accentHover : Theme.text
                 }
 
-                MouseArea {
-                    id: catBtnMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
+                FluxIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: root.groupsOpen ? "chevronUp" : "chevronDown"
+                    color: Theme.textDim
+                    size: 16
+                }
+
+                HoverHandler {
+                    id: toggleHover
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        root.isExpanded = !root.isExpanded
-                    }
                 }
+                TapHandler { onTapped: root.isExpanded = !root.isExpanded }
             }
 
-            Item { Layout.fillWidth: true }
+            Text {
+                Layout.fillWidth: true
+                text: !root.searchManager || root.searchManager.isAllSelected
+                      ? "All selected" : root.searchManager.selectedCount + " selected"
+                color: Theme.textMute
+                font.pixelSize: 12
+            }
+
+            FluxButton {
+                visible: root.groupsOpen
+                text: root.searchManager && root.searchManager.isAllSelected ? "Clear all" : "Select all"
+                variant: "ghost"
+                leftPadding: 10
+                rightPadding: 10
+                implicitHeight: 32
+                onClicked: {
+                    if (!root.searchManager) return
+                    root.searchManager.toggleAll()
+                    root.selectionChanged()
+                }
+            }
         }
 
-        // ---- Category columns ----------------------------------------------------------
-        Item {
-            id: groupsWrapper
-
-            Layout.fillWidth: true
-            Layout.preferredHeight: root.groupsOpen ? groupsContentCol.implicitHeight : 0
+        Flickable {
+            id: filters
+            width: parent.width
+            height: root.groupsOpen ? Math.min(root.maxFilterHeight, contentHeight) : 0
             clip: true
-            opacity: root.groupsOpen ? 1.0 : 0.0
-            visible: height > 0.5 || opacity > 0.0
+            interactive: contentHeight > height
+            contentWidth: width
+            contentHeight: groups.implicitHeight + 12
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: FluxScrollBar {}
+            Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-            Behavior on Layout.preferredHeight { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on opacity { NumberAnimation { duration: 200 } }
+            GridLayout {
+                id: groups
+                y: 8
+                width: filters.width - (filters.contentHeight > root.maxFilterHeight ? 14 : 0)
+                columns: width >= 780 ? 3 : (width >= 510 ? 2 : 1)
+                columnSpacing: 12
+                rowSpacing: 12
 
-            Column {
-                id: groupsContentCol
+                Repeater {
+                    model: root.categoryGroups
 
-                width: parent.width
-                spacing: 12
+                    delegate: Rectangle {
+                        id: group
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        Layout.fillHeight: true
+                        implicitHeight: entries.implicitHeight + 20
+                        color: Theme.searchSurface
 
-                // Standalone "All Categories" card
-                Rectangle {
-                    id: allStandaloneCard
+                        Column {
+                            id: entries
+                            x: 8
+                            y: 10
+                            width: parent.width - 16
 
-                    readonly property bool isSelected: root.searchManager ? root.searchManager.isAllSelected : true
-
-                    width: root.colWidth
-                    height: root.rowHeight
-                    color: allStandaloneMouse.containsMouse ? Theme.surfaceHi : Theme.searchSurface
-                    border.width: 1
-                    border.color: allStandaloneMouse.containsMouse
-                                  ? Theme.borderHi
-                                  : (isSelected ? Theme.borderHi : Theme.searchBorder)
-
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        spacing: 10
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: "All Categories"
-                            color: allStandaloneCard.isSelected ? Theme.textDim : Theme.textMute
-                            font.pixelSize: 13
-                            font.weight: Font.DemiBold
-                            elide: Text.ElideRight
-                        }
-
-                        // Selected state: just a check mark
-                        Text {
-                            visible: allStandaloneCard.isSelected
-                            text: "\u2713"
-                            color: Theme.accentHover
-                            font.pixelSize: 14
-                            font.weight: Font.Medium
-                        }
-                    }
-
-                    MouseArea {
-                        id: allStandaloneMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-
-                        onClicked: {
-                            if (root.searchManager) {
-                                root.searchManager.toggleAll()
-                                root.selectionChanged()
-                            }
-                        }
-                    }
-                }
-
-                Flow {
-                    id: groupsFlow
-
-                    width: parent.width
-                    spacing: root.colSpacing
-
-                    Repeater {
-                        model: root.categoryGroups
-
-                        delegate: Column {
-                            id: groupColumn
-
-                            required property var modelData
-
-                            width: root.colWidth
-                            spacing: 8
-
-                            // Column heading
-                            Item {
-                                width: parent.width
-                                height: 30
-
-                                Rectangle {
-                                    id: headingBar
-                                    anchors.left: parent.left
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 3
-                                    height: 14
-                                    color: Theme.accent
-                                }
-
-                                Text {
-                                    anchors.left: headingBar.right
-                                    anchors.leftMargin: 9
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: groupColumn.modelData.title
-                                    color: Theme.searchHeading
-                                    font.pixelSize: 14
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                }
+                            Text {
+                                leftPadding: 10
+                                height: 32
+                                text: group.modelData.title
+                                color: Theme.text
+                                font.pixelSize: 14
+                                font.weight: Font.DemiBold
+                                verticalAlignment: Text.AlignVCenter
                             }
 
                             Repeater {
-                                model: groupColumn.modelData.items
-                                delegate: itemDelegate
+                                model: group.modelData.items
+                                delegate: Rectangle {
+                                    id: option
+                                    required property var modelData
+                                    readonly property bool selected: !root.searchManager ||
+                                        root.searchManager.selectedCategoryIds.indexOf(modelData.id) !== -1
+                                    width: entries.width
+                                    height: 32
+                                    color: hover.hovered ? Theme.surfaceHi : "transparent"
+                                    Behavior on color { ColorAnimation { duration: 100 } }
+
+                                    Text {
+                                        anchors.fill: parent
+                                        leftPadding: 10
+                                        rightPadding: 34
+                                        verticalAlignment: Text.AlignVCenter
+                                        text: option.modelData.name
+                                        elide: Text.ElideRight
+                                        font.pixelSize: 13
+                                        color: hover.hovered ? Theme.text : (option.selected ? Theme.textDim : Theme.textMute)
+                                    }
+
+                                    FluxIcon {
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 10
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        name: "check"
+                                        size: 15
+                                        color: Theme.accent
+                                        opacity: option.selected ? 1 : (hover.hovered ? 0.35 : 0)
+                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                    }
+
+                                    HoverHandler {
+                                        id: hover
+                                        cursorShape: Qt.PointingHandCursor
+                                    }
+                                    TapHandler {
+                                        onTapped: {
+                                            if (!root.searchManager) return
+                                            root.searchManager.toggleCategory(option.modelData.id)
+                                            root.selectionChanged()
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

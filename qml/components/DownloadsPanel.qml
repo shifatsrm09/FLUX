@@ -6,7 +6,6 @@ import "MediaFormatter.js" as Formatter
 
 // Downloads popup (opened from the download button in the title bar).
 // Shows active downloads and history with 1-click play, resume, and remove actions.
-// Matches the FLUX Settings (Steam dark theme) design with square borders.
 Popup {
     id: panel
 
@@ -26,7 +25,7 @@ Popup {
 
     // Shared FLUX palette
     readonly property color cSidebarBg: Theme.bg
-    readonly property color cContentBg: Theme.bg
+    readonly property color cContentBg: Theme.bgRaised
     readonly property color cBorder: Theme.border
     readonly property color cCardBg: Theme.surface
     readonly property color cCardBorder: Theme.border
@@ -34,14 +33,12 @@ Popup {
     readonly property color cTextWhite: Theme.text
     readonly property color cTextDim: Theme.textDim
     readonly property color cTextMute: Theme.textMute
-    readonly property color cButtonBg: Theme.secondary
-    readonly property color cButtonBorder: Theme.borderHi
 
     parent: Overlay.overlay
     x: parent ? Math.max(16, parent.width - width - edgeMargin) : 0
     y: panelTopMargin
-    width: Math.min(460, (parent ? parent.width : 460) - 2 * edgeMargin)
-    height: Math.min(Math.max(220, hasItems ? (62 + scrollContent.implicitHeight) : 240), maxHeight)
+    width: Math.min(hasItems ? 460 : 320, (parent ? parent.width : 460) - 2 * edgeMargin)
+    height: Math.min(header.implicitHeight + 28 + (hasItems ? scrollContent.implicitHeight + 8 : emptyState.implicitHeight + 20), maxHeight)
     modal: false
     focus: true
     padding: 0
@@ -65,61 +62,6 @@ Popup {
         border.color: panel.cBorder
     }
 
-    // Settings-style Square Button Component
-    component SquareButton: Rectangle {
-        id: sbRoot
-        property string text: ""
-        property string iconName: ""
-        property bool isAccent: false
-        property bool isGhost: false
-        property bool enabled: true
-        signal clicked()
-
-        opacity: sbRoot.enabled ? 1.0 : 0.45
-        implicitHeight: 28
-        implicitWidth: Math.max(64, sbLayout.implicitWidth + 16)
-        radius: 0
-        border.width: sbRoot.isGhost ? (sbMouse.containsMouse ? 1 : 0) : 1
-        border.color: sbRoot.isAccent ? (sbMouse.containsMouse ? Theme.accentHover : panel.cAccent)
-                    : (sbMouse.containsMouse ? Theme.borderHover : panel.cButtonBorder)
-        color: sbRoot.isAccent ? (sbMouse.pressed ? Theme.primaryPressed : sbMouse.containsMouse ? Theme.primaryHover : Theme.primary)
-             : sbRoot.isGhost ? (sbMouse.pressed ? Theme.bg : sbMouse.containsMouse ? Theme.secondary : "transparent")
-             : (sbMouse.pressed ? Theme.secondaryPressed : sbMouse.containsMouse ? Theme.secondaryHover : panel.cButtonBg)
-
-        Behavior on color { ColorAnimation { duration: 100 } }
-        Behavior on border.color { ColorAnimation { duration: 100 } }
-
-        RowLayout {
-            id: sbLayout
-            anchors.centerIn: parent
-            spacing: 6
-
-            FluxIcon {
-                visible: sbRoot.iconName !== ""
-                name: sbRoot.iconName
-                size: 13
-                color: sbRoot.isAccent ? "#FFFFFF" : panel.cTextWhite
-            }
-
-            Text {
-                text: sbRoot.text
-                color: sbRoot.isGhost && !sbMouse.containsMouse ? panel.cTextDim : (sbRoot.isAccent ? "#FFFFFF" : panel.cTextWhite)
-                font.family: "Segoe UI"
-                font.pixelSize: 12
-                font.weight: Font.DemiBold
-            }
-        }
-
-        MouseArea {
-            id: sbMouse
-            anchors.fill: parent
-            hoverEnabled: sbRoot.enabled
-            cursorShape: sbRoot.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: if (sbRoot.enabled) sbRoot.clicked()
-        }
-    }
-
-    // Settings-style Square Icon Button Component
     component SquareIconButton: Rectangle {
         id: sibRoot
         property string iconName: ""
@@ -131,12 +73,10 @@ Popup {
         implicitWidth: 28
         implicitHeight: 28
         radius: 0
-        border.width: 1
-        border.color: sibMouse.containsMouse ? Theme.borderHover : panel.cButtonBorder
-        color: sibMouse.pressed ? Theme.secondaryPressed : sibMouse.containsMouse ? Theme.secondaryHover : panel.cButtonBg
+        color: sibMouse.pressed ? Theme.secondaryPressed
+             : sibMouse.containsMouse ? Theme.secondaryHover : "transparent"
 
         Behavior on color { ColorAnimation { duration: 100 } }
-        Behavior on border.color { ColorAnimation { duration: 100 } }
 
         FluxIcon {
             anchors.centerIn: parent
@@ -164,16 +104,19 @@ Popup {
 
         // ---- Header ----
         RowLayout {
+            id: header
             Layout.fillWidth: true
-            Layout.leftMargin: 16
-            Layout.rightMargin: 12
-            Layout.topMargin: 14
+            Layout.leftMargin: 20
+            Layout.rightMargin: 16
+            Layout.topMargin: 16
             Layout.bottomMargin: 12
-            spacing: 8
+            spacing: 10
 
             FluxIcon {
                 name: "download"
-                size: 18
+                size: 22
+                Layout.preferredWidth: size
+                Layout.preferredHeight: size
                 color: panel.cAccent
                 Layout.alignment: Qt.AlignVCenter
             }
@@ -181,8 +124,8 @@ Popup {
             Text {
                 text: "Downloads"
                 color: panel.cTextWhite
-                font.family: "Segoe UI"
-                font.pixelSize: 15
+                font.family: Theme.fontFamily
+                font.pixelSize: 18
                 font.weight: Font.Bold
                 Layout.alignment: Qt.AlignVCenter
             }
@@ -192,7 +135,7 @@ Popup {
                 implicitWidth: Math.max(18, countLabel.implicitWidth + 8)
                 implicitHeight: 18
                 radius: 0
-                color: panel.cAccent
+                color: Theme.primary
                 Layout.alignment: Qt.AlignVCenter
 
                 Text {
@@ -200,7 +143,7 @@ Popup {
                     anchors.centerIn: parent
                     text: panel.activeCount
                     color: "#FFFFFF"
-                    font.family: "Segoe UI"
+                    font.family: Theme.fontFamily
                     font.pixelSize: 11
                     font.weight: Font.Bold
                 }
@@ -208,10 +151,12 @@ Popup {
 
             Item { Layout.fillWidth: true }
 
-            SquareButton {
+            FluxButton {
                 visible: panel.historyCount > 0
                 text: "Clear all"
-                isGhost: true
+                variant: "ghost"
+                leftPadding: 10
+                rightPadding: 10
                 implicitHeight: 28
                 onClicked: {
                     if (fluxDownloads) fluxDownloads.clearHistory()
@@ -229,57 +174,32 @@ Popup {
             }
         }
 
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: 1
-            color: panel.cBorder
-        }
-
-        // ---- Content Area ----
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            // Empty state
             ColumnLayout {
-                anchors.centerIn: parent
-                width: parent.width - 60
-                spacing: 8
+                id: emptyState
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: 20
+                anchors.rightMargin: 20
+                spacing: 16
                 visible: !panel.hasItems
 
-                FluxIcon {
-                    name: "download"
-                    size: 28
-                    color: panel.cTextMute
-                    Layout.alignment: Qt.AlignHCenter
-                }
-
                 Text {
-                    text: "No downloads yet"
-                    color: panel.cTextWhite
-                    font.family: "Segoe UI"
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
-                    Layout.alignment: Qt.AlignHCenter
-                }
-
-                Text {
-                    text: "Hover over a movie, episode or folder and click its download button."
-                    color: panel.cTextMute
-                    font.family: "Segoe UI"
-                    font.pixelSize: 12
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
                     Layout.fillWidth: true
+                    text: "No downloads yet"
+                    color: Theme.textDim
+                    font.pixelSize: 13
                 }
 
-                SquareButton {
+                FluxButton {
+                    Layout.fillWidth: true
                     text: "Open Library"
-                    implicitHeight: 32
-                    implicitWidth: 120
+                    implicitHeight: 38
                     enabled: !(fluxTeleparty && fluxTeleparty.active)
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: 6
                     onClicked: panel.libraryRequested("")
                 }
             }
@@ -369,7 +289,7 @@ Popup {
                                         Text {
                                             text: Formatter.display(fluxUser, row.jobTitle, "", false)
                                             color: panel.cTextWhite
-                                            font.family: "Segoe UI"
+                                            font.family: Theme.fontFamily
                                             font.pixelSize: 13
                                             font.weight: Font.DemiBold
                                             elide: Text.ElideMiddle
@@ -379,7 +299,7 @@ Popup {
                                         Text {
                                             text: row.category
                                             color: panel.cTextMute
-                                            font.family: "Segoe UI"
+                                            font.family: Theme.fontFamily
                                             font.pixelSize: 10
                                             font.weight: Font.Bold
                                             font.letterSpacing: 0.8
@@ -389,7 +309,7 @@ Popup {
                                     Text {
                                         text: row.detail
                                         color: panel.cTextDim
-                                        font.family: "Segoe UI"
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 11
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
@@ -485,7 +405,7 @@ Popup {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Downloads & History"
                             color: panel.cAccent
-                            font.family: "Segoe UI"
+                            font.family: Theme.fontFamily
                             font.pixelSize: 11
                             font.weight: Font.Bold
                             font.letterSpacing: 0.7
@@ -566,7 +486,7 @@ Popup {
                                     Text {
                                         text: Formatter.display(fluxUser, modelData.title, modelData.fileUrl || modelData.filePath, false) || "Download"
                                         color: panel.cTextWhite
-                                        font.family: "Segoe UI"
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 13
                                         font.weight: Font.DemiBold
                                         elide: Text.ElideMiddle
@@ -582,7 +502,7 @@ Popup {
                                             return st + (modelData.detail ? (" \u00B7 " + modelData.detail) : "")
                                         }
                                         color: histItem.isDone ? panel.cTextMute : panel.cTextDim
-                                        font.family: "Segoe UI"
+                                        font.family: Theme.fontFamily
                                         font.pixelSize: 11
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true

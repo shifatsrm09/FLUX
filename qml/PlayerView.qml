@@ -560,8 +560,9 @@ Rectangle {
             IconButton {
                 id: backBtn
                 iconName: "back"
-                iconSize: 26
-                filled: true
+                iconSize: 28
+                iconStrokeWidth: 2.8
+                background: null
                 tip: "Back (Esc)"
                 tipAbove: false
                 forceHovered: backGraceArea.containsMouse
@@ -598,7 +599,7 @@ Rectangle {
                         id: titleText
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, parent.width * 0.80)
+                        width: Math.min(implicitWidth, Math.max(0, parent.width - infoButton.width - 16))
                         text: root.mediaTitle
                         color: "#FFFFFF"
                         font.pixelSize: 24
@@ -606,53 +607,38 @@ Rectangle {
                         elide: Formatter.isEpisodeTitle(root.mediaTitle) ? Text.ElideMiddle : Text.ElideRight
                     }
 
-                    // Stream quality chip (optically aligned with title glyphs, stuck to right wall)
-                    Rectangle {
-                        id: qualityChip
-                        readonly property string label: root.player ? Theme.qualityLabel(root.player.videoWidth, root.player.videoHeight) : ""
-
-                        visible: label.length > 0
-                        anchors.right: infoButton.left
-                        anchors.rightMargin: 16
-                        anchors.verticalCenter: titleText.verticalCenter
-                        anchors.verticalCenterOffset: 4
-                        implicitHeight: 24
-                        implicitWidth: qualityText.implicitWidth + 18
-                        color: "#33000000"
-                        border.width: 1
-                        border.color: "#59FFFFFF"
-
-                        Text {
-                            id: qualityText
-                            anchors.centerIn: parent
-                            text: parent.label
-                            color: parent.label === "4K" ? Theme.warning : "#FFFFFF"
-                            font.pixelSize: 12
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.6
-                        }
-                    }
-
-                    Rectangle {
+                    Item {
                         id: infoButton
                         visible: root.hasActiveMedia && root.showControls
                         anchors.right: parent.right
                         anchors.verticalCenter: titleText.verticalCenter
-                        anchors.verticalCenterOffset: 4
-                        width: 25
-                        height: 25
-                        color: infoMouse.containsMouse ? "#E6FFFFFF" : "#55000000"
-                        border.width: 1
-                        border.color: "#80FFFFFF"
+                        width: infoContent.implicitWidth + 12
+                        height: 40
                         z: 3
 
-                        Text {
+                        Row {
+                            id: infoContent
                             anchors.centerIn: parent
-                            text: "i"
-                            color: infoMouse.containsMouse ? Theme.bg : "#FFFFFF"
-                            font.pixelSize: 14
-                            font.family: "Segoe UI"
-                            font.weight: Font.Bold
+                            spacing: 10
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.player ? Theme.qualityLabel(root.player.videoWidth, root.player.videoHeight) : ""
+                                visible: text.length > 0
+                                color: infoMouse.containsMouse ? "#FFFFFF" : "#DDDDDD"
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                                style: Text.Raised
+                                styleColor: "#99000000"
+                            }
+
+                            FluxIcon {
+                                name: "info"
+                                size: 22
+                                color: infoMouse.containsMouse || mediaDetailsPopup.opened ? "#FFFFFF" : "#CCCCCC"
+                                scale: infoMouse.containsMouse ? 1.08 : 1
+                                Behavior on scale { NumberAnimation { duration: 120 } }
+                            }
                         }
 
                         MouseArea {
@@ -663,115 +649,112 @@ Rectangle {
                             onClicked: mediaDetailsPopup.open()
                         }
 
-                        ToolTip.visible: infoMouse.containsMouse
-                        ToolTip.text: "Media details"
-                        ToolTip.delay: 600
+                        FluxToolTip {
+                            visible: infoMouse.containsMouse && !mediaDetailsPopup.opened
+                            text: "Media details"
+                            above: false
+                            delay: 600
+                        }
                     }
                 }
             }
         }
     }
 
+    Component {
+        id: detailRow
+        Rectangle {
+            id: detail
+            required property var modelData
+            width: detailsColumn.width
+            height: Math.max(34, detailValue.implicitHeight + 12)
+            color: detailHover.hovered ? "#252525" : "transparent"
+            Behavior on color { ColorAnimation { duration: 120 } }
+            HoverHandler { id: detailHover }
+
+            Text {
+                id: detailLabel
+                anchors.left: parent.left
+                anchors.leftMargin: 20
+                anchors.verticalCenter: parent.verticalCenter
+                text: detail.modelData.label
+                color: "#AAAAAA"
+                font.pixelSize: 14
+            }
+
+            Text {
+                id: detailValue
+                anchors.left: detailLabel.right
+                anchors.leftMargin: 16
+                anchors.right: parent.right
+                anchors.rightMargin: 20
+                anchors.verticalCenter: parent.verticalCenter
+                text: detail.modelData.value
+                color: "#EEEEEE"
+                font.pixelSize: 14
+                horizontalAlignment: Text.AlignRight
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+
     Popup {
         id: mediaDetailsPopup
-        onOpened: if (root.player) root.player.probeTrackRates()
+        onOpened: {
+            detailsFlick.contentY = 0
+            if (root.player) root.player.probeTrackRates()
+        }
         x: Math.max(12, root.width - width - 24)
         y: 82
-        width: 420
-        height: Math.min(detailsColumn.implicitHeight + 36, root.height - 100)
-        padding: 18
+        width: Math.min(420, root.width - 36)
+        height: Math.min(detailsColumn.implicitHeight + 30, root.height - 100)
+        padding: 0
+        topPadding: 16
+        bottomPadding: 14
         modal: false
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        background: Rectangle {
-            radius: 0
-            color: Theme.overlay
-            border.color: "#66FFFFFF"
-            border.width: 1
-        }
+        background: Rectangle { color: "#F5121212" }
 
         contentItem: Flickable {
+            id: detailsFlick
             clip: true
-            contentWidth: detailsColumn.width
+            contentWidth: width
             contentHeight: detailsColumn.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: FluxScrollBar {}
 
-            ColumnLayout {
+            Column {
                 id: detailsColumn
-                width: 384
-                spacing: 10
+                width: detailsFlick.width
 
                 Text {
-                    Layout.fillWidth: true
-                    text: "MEDIA DETAILS"
+                    leftPadding: 20
+                    bottomPadding: 10
+                    text: "Media details"
                     color: "#FFFFFF"
                     font.pixelSize: 17
                     font.weight: Font.Bold
-                    font.letterSpacing: 0.7
-                    elide: Text.ElideRight
                 }
-
-                Rectangle { Layout.fillWidth: true; height: 1; color: "#66FFFFFF" }
 
                 Repeater {
                     model: root.mediaDetailRows
-
-                    delegate: RowLayout {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        Text {
-                            Layout.preferredWidth: 148
-                            text: modelData.label
-                            color: "#AFFFFFFF"
-                            font.pixelSize: 14
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: modelData.value
-                            color: "#FFFFFF"
-                            font.pixelSize: 14
-                            horizontalAlignment: Text.AlignRight
-                            elide: Text.ElideRight
-                        }
-                    }
+                    delegate: detailRow
                 }
 
-                Rectangle { Layout.fillWidth: true; height: 1; color: "#66FFFFFF" }
-
                 Text {
-                    Layout.fillWidth: true
-                    text: "AUDIO"
+                    leftPadding: 20
+                    topPadding: 18
+                    bottomPadding: 8
+                    text: "Audio and subtitles"
                     color: "#FFFFFF"
-                    font.pixelSize: 15
-                    font.weight: Font.Bold
-                    font.letterSpacing: 0.5
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
                 }
 
                 Repeater {
                     model: root.audioDetailRows
-
-                    delegate: RowLayout {
-                        required property var modelData
-                        Layout.fillWidth: true
-                        spacing: 12
-
-                        Text {
-                            Layout.preferredWidth: 148
-                            text: modelData.label
-                            color: "#AFFFFFFF"
-                            font.pixelSize: 14
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: modelData.value
-                            color: "#FFFFFF"
-                            font.pixelSize: 14
-                            horizontalAlignment: Text.AlignRight
-                            elide: Text.ElideRight
-                        }
-                    }
+                    delegate: detailRow
                 }
             }
         }
@@ -795,20 +778,13 @@ Rectangle {
         Behavior on opacity { NumberAnimation { duration: 90 } }
         Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
-        Rectangle {
-            anchors.fill: parent
-            color: centerMouse.containsMouse ? "#66FFFFFF" : "#40FFFFFF"
-            border.width: 2
-            border.color: "#99FFFFFF"
-
-            Behavior on color { ColorAnimation { duration: 120 } }
-        }
-
         FluxIcon {
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: 3
             name: "play"
-            size: 44
+            size: 56
+            scale: centerMouse.containsMouse ? 1.08 : 1
+            Behavior on scale { NumberAnimation { duration: 120 } }
             color: "#FFFFFF"
         }
 

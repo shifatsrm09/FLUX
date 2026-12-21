@@ -132,6 +132,7 @@ qt_add_qml_module(FLUX
         qml/Main.qml
         qml/SearchPage.qml
         qml/LibraryPage.qml
+        qml/SettingsPage.qml
         qml/PlayerView.qml
         qml/components/MediaCard.qml
         qml/components/PlaybackControls.qml
@@ -160,7 +161,6 @@ qt_add_qml_module(FLUX
         qml/components/Breadcrumbs.qml
         qml/components/NextEpisodeCard.qml
         qml/components/ResumeToast.qml
-        qml/components/SettingsPanel.qml
         qml/components/DownloadsPanel.qml
         qml/components/FolderPicker.qml
         qml/components/UpdateMenu.qml

@@ -51,37 +51,34 @@ Item {
         property bool selected: false
         signal activated()
 
-        implicitHeight: 38
-        color: trackMouse.containsMouse ? "#1FFFFFFF" : "transparent"
+        implicitHeight: 46
+        color: selected ? "#252525" : trackMouse.containsMouse ? "#1D1D1D" : "transparent"
+        Behavior on color { ColorAnimation { duration: 120 } }
 
-        RowLayout {
+        Text {
             anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
-            spacing: 10
-
-            Item {
-                implicitWidth: 16
-                implicitHeight: 16
-
-                Text {
-                    anchors.centerIn: parent
-                    visible: trackItem.selected
-                    text: "\u2713"
-                    color: Theme.accentHover
-                    font.pixelSize: 14
-                    font.weight: Font.Bold
-                }
-            }
-
-            Text {
-                Layout.fillWidth: true
+            leftPadding: 14
+            rightPadding: trackItem.selected ? 38 : 14
+            verticalAlignment: Text.AlignVCenter
+            text: trackItem.label
+            color: trackItem.selected || trackMouse.containsMouse ? "#FFFFFF" : "#CCCCCC"
+            font.pixelSize: 15
+            font.weight: trackItem.selected ? Font.DemiBold : Font.Normal
+            elide: Text.ElideRight
+            FluxToolTip {
+                visible: trackMouse.containsMouse && parent.truncated
                 text: trackItem.label
-                color: trackItem.selected ? Theme.text : Theme.textDim
-                font.pixelSize: 13
-                font.weight: trackItem.selected ? Font.DemiBold : Font.Normal
-                elide: Text.ElideRight
             }
+        }
+
+        FluxIcon {
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            visible: trackItem.selected
+            name: "check"
+            size: 16
+            color: "#DDDDDD"
         }
 
         MouseArea {
@@ -97,11 +94,8 @@ Item {
         property bool primary: false
         implicitHeight: 34
         background: Rectangle {
-            color: !parent.enabled ? Theme.bgRaised
-                 : parent.primary ? (parent.down ? Theme.primaryPressed : (parent.hovered ? Theme.primaryHover : Theme.primary))
-                                  : (parent.down ? Theme.surfaceTop : (parent.hovered ? Theme.surfaceHi : Theme.bgRaised))
-            border.width: 1
-            border.color: parent.primary ? Theme.accent : Theme.borderHi
+            color: !parent.enabled ? "#191919" : parent.down ? "#444444"
+                 : parent.hovered ? "#363636" : parent.primary ? "#303030" : "#222222"
         }
         contentItem: Text {
             text: parent.text
@@ -127,7 +121,7 @@ Item {
         background: Rectangle {
             color: Theme.bg
             border.width: parent.activeFocus ? 1 : 0
-            border.color: Theme.accent
+            border.color: "#888888"
         }
     }
 
@@ -223,12 +217,14 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         height: seekSlider.engaged ? 7 : 4
+                        radius: height / 2
                         color: "#4DFFFFFF"
 
                         Behavior on height { NumberAnimation { duration: 120 } }
 
                         Rectangle {
                             width: seekSlider.visualPosition * parent.width
+                            radius: height / 2
                             height: parent.height
                             color: Theme.primary
                         }
@@ -240,6 +236,7 @@ Item {
                     y: seekSlider.topPadding + seekSlider.availableHeight / 2 - height / 2
                     width: 17
                     height: 17
+                    radius: width / 2
                     color: Theme.primary
                     scale: seekSlider.engaged ? 1.0 : 0.0
 
@@ -253,9 +250,8 @@ Item {
                     y: -height - 8
                     implicitWidth: previewText.implicitWidth + 18
                     implicitHeight: 26
-                    color: Theme.surfaceTop
-                    border.width: 1
-                    border.color: Theme.borderHi
+                    color: "#F5252525"
+                    radius: height / 2
 
                     Text {
                         id: previewText
@@ -294,7 +290,10 @@ Item {
 
             IconButton {
                 iconName: (root.player && (root.player.isPlaying || root.player.isBuffering)) ? "pause" : "play"
-                iconSize: 30
+                iconSize: 36
+                implicitWidth: 54
+                implicitHeight: 54
+                background: null
                 tip: (root.player && (root.player.isPlaying || root.player.isBuffering)) ? "Pause (Space)" : "Play (Space)"
 
                 onClicked: {
@@ -512,7 +511,7 @@ Item {
                 iconName: "settings"
                 iconSize: 22
                 tip: "Subtitle settings"
-                iconColor: settingsPopup.visible || subtitleDelayPopup.visible || vlsubPopup.visible ? Theme.accentHover : "#FFFFFF"
+                iconColor: "#FFFFFF"
 
                 onClicked: {
                     if (subtitleDelayPopup.visible) {
@@ -772,39 +771,38 @@ Item {
         parent: settingsBtn
         x: settingsBtn.width - width
         y: -height - 12
-        width: 218
-        padding: 8
+        width: 258
+        padding: 0
+        topPadding: 6
+        bottomPadding: 6
         modal: false
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         onClosed: root.popupClosedAt = Date.now()
 
-        background: Rectangle {
-            color: Theme.overlay
-            border.width: 1
-            border.color: "#33FFFFFF"
-        }
+        background: Rectangle { color: "#F5121212" }
 
         contentItem: ColumnLayout {
-            spacing: 4
+            spacing: 0
 
             Rectangle {
                 Layout.fillWidth: true
-                height: 40
-                color: delayOptionMouse.containsMouse ? "#20FFFFFF" : "transparent"
+                implicitHeight: 48
+                color: delayOptionMouse.containsMouse ? "#1D1D1D" : "transparent"
+                Behavior on color { ColorAnimation { duration: 120 } }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 16
                     spacing: 8
 
                     Text {
                         Layout.fillWidth: true
-                        text: "Subtitle Delay"
+                        text: "Subtitle delay"
                         color: Theme.text
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
+                        font.pixelSize: 15
+                        font.weight: Font.Normal
                     }
                     FluxIcon {
                         name: "chevronRight"
@@ -827,26 +825,27 @@ Item {
 
             Rectangle {
                 Layout.fillWidth: true
-                height: 40
-                color: vlsubOptionMouse.containsMouse ? "#20FFFFFF" : "transparent"
+                implicitHeight: 48
+                color: vlsubOptionMouse.containsMouse ? "#1D1D1D" : "transparent"
+                Behavior on color { ColorAnimation { duration: 120 } }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 10
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 16
                     spacing: 8
 
                     Text {
                         Layout.fillWidth: true
-                        text: "VLSUB"
+                        text: "VLSub"
                         color: root.player && root.player.vlsubApiKeyConfigured ? Theme.text : Theme.textMute
-                        font.pixelSize: 13
-                        font.weight: Font.DemiBold
+                        font.pixelSize: 15
+                        font.weight: Font.Normal
                     }
                     Text {
                         text: root.player && root.player.vlsubApiKeyConfigured ? "Search subtitles" : "Locked"
                         color: Theme.textMute
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                 }
 
@@ -887,11 +886,7 @@ Item {
         onOpened: if (root.player) root.player.loadVlsubLanguages()
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         onClosed: root.popupClosedAt = Date.now()
-        background: Rectangle {
-            color: Theme.bgRaised
-            border.width: 1
-            border.color: Theme.borderHi
-        }
+        background: Rectangle { color: "#F5121212" }
         contentItem: ColumnLayout {
             spacing: 8
             Text {
@@ -948,7 +943,7 @@ Item {
                     background: Rectangle {
                         color: Theme.bg
                         border.width: vlsubLanguage.activeFocus ? 1 : 0
-                        border.color: Theme.accent
+                        border.color: "#888888"
                     }
                     delegate: ItemDelegate {
                         width: vlsubLanguage.width
@@ -962,7 +957,7 @@ Item {
                             leftPadding: 10
                         }
                         background: Rectangle {
-                            color: parent.highlighted ? Theme.surfaceHi : Theme.surface
+                            color: parent.highlighted || parent.hovered ? "#252525" : "#141414"
                         }
                     }
                     popup: Popup {
@@ -978,9 +973,7 @@ Item {
                             ScrollBar.vertical: FluxScrollBar { }
                         }
                         background: Rectangle {
-                            color: Theme.surface
-                            border.width: 1
-                            border.color: Theme.borderHi
+                            color: "#141414"
                         }
                     }
                 }
@@ -1056,7 +1049,7 @@ Item {
                     required property var modelData
                     width: vlsubResultsList.width
                     height: 36
-                    color: vlsubResultsList.currentIndex === index ? Theme.accentSoft : (vlsubResultMouse.containsMouse ? Theme.surfaceHi : "transparent")
+                    color: vlsubResultsList.currentIndex === index ? "#252525" : (vlsubResultMouse.containsMouse ? "#1D1D1D" : "transparent")
                     MouseArea {
                         id: vlsubResultMouse
                         anchors.fill: parent
@@ -1113,26 +1106,22 @@ Item {
         parent: settingsBtn
         x: settingsBtn.width - width
         y: -height - 12
-        width: 300
-        padding: 16
+        width: 320
+        padding: 20
         modal: false
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         onClosed: root.popupClosedAt = Date.now()
 
-        background: Rectangle {
-            color: Theme.overlay
-            border.width: 1
-            border.color: "#33FFFFFF"
-        }
+        background: Rectangle { color: "#F5121212" }
 
         contentItem: ColumnLayout {
             spacing: 12
 
             Text {
-                text: "Subtitle Delay"
+                text: "Subtitle delay"
                 color: Theme.text
-                font.pixelSize: 15
+                font.pixelSize: 17
                 font.weight: Font.Bold
             }
 
@@ -1148,9 +1137,7 @@ Item {
                              && root.player.subtitleDelayMs > -10000
                     onClicked: if (root.player) root.player.adjustSubtitleDelayMs(-50)
                     background: Rectangle {
-                        color: parent.down ? "#40FFFFFF" : (parent.hovered ? "#26FFFFFF" : "#14000000")
-                        border.color: "#2EFFFFFF"
-                        border.width: 1
+                        color: parent.down ? "#333333" : (parent.hovered ? "#252525" : "transparent")
                     }
                     contentItem: Text {
                         text: "−"
@@ -1164,14 +1151,14 @@ Item {
                 }
 
                 Text {
-                    Layout.preferredWidth: 86
+                    Layout.preferredWidth: 126
                     horizontalAlignment: Text.AlignHCenter
                     text: {
                         var delay = root.player ? root.player.subtitleDelayMs : 0
                         return delay > 0 ? "+" + delay + " ms" : delay + " ms"
                     }
                     color: Theme.text
-                    font.pixelSize: 13
+                    font.pixelSize: 18
                     font.weight: Font.DemiBold
                 }
 
@@ -1183,9 +1170,7 @@ Item {
                              && root.player.subtitleDelayMs < 10000
                     onClicked: if (root.player) root.player.adjustSubtitleDelayMs(50)
                     background: Rectangle {
-                        color: parent.down ? "#40FFFFFF" : (parent.hovered ? "#26FFFFFF" : "#14000000")
-                        border.color: "#2EFFFFFF"
-                        border.width: 1
+                        color: parent.down ? "#333333" : (parent.hovered ? "#252525" : "transparent")
                     }
                     contentItem: Text {
                         text: "+"
@@ -1237,7 +1222,7 @@ Item {
                         x: Math.min(subtitleDelaySlider.visualPosition, 0.5) * parent.width
                         width: Math.abs(subtitleDelaySlider.visualPosition - 0.5) * parent.width
                         height: 4
-                        color: Theme.accentHover
+                        color: "#DDDDDD"
                     }
 
                     Rectangle {
@@ -1254,9 +1239,8 @@ Item {
                     y: subtitleDelaySlider.topPadding + subtitleDelaySlider.availableHeight / 2 - height / 2
                     width: 14
                     height: 14
-                    color: subtitleDelaySlider.pressed ? Theme.accent : "#FFFFFF"
-                    border.width: 1
-                    border.color: "#80FFFFFF"
+                    radius: width / 2
+                    color: subtitleDelaySlider.enabled ? "#FFFFFF" : "#777777"
                 }
             }
 
@@ -1268,7 +1252,7 @@ Item {
                     text: "Select a subtitle track first"
                     color: Theme.textDim
                     font.pixelSize: 11
-                    visible: !root.player || root.player.selectedSubtitleTrack < 0
+                    opacity: subtitleDelaySlider.enabled ? 0 : 1
                 }
 
                 Button {
@@ -1279,10 +1263,7 @@ Item {
                     implicitWidth: 82
                     implicitHeight: 32
                     background: Rectangle {
-                        color: parent.down ? Theme.primaryPressed
-                                           : (parent.hovered ? Theme.primaryHover : Theme.primary)
-                        border.color: "#A0FFFFFF"
-                        border.width: 1
+                        color: parent.down ? "#333333" : parent.hovered ? "#252525" : "transparent"
                     }
                     contentItem: Text {
                         text: parent.text
@@ -1304,8 +1285,10 @@ Item {
         parent: tracksBtn
         x: tracksBtn.width - width
         y: -height - 14
-        width: 460
-        padding: 20
+        width: 540
+        padding: 14
+        topPadding: 20
+        bottomPadding: 20
         modal: false
         focus: true
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -1324,248 +1307,242 @@ Item {
             NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 100 }
         }
 
-        background: Rectangle {
-            color: Theme.overlay
-            border.width: 1
-            border.color: "#2EFFFFFF"
-        }
+        background: Rectangle { color: "#F5121212" }
 
         contentItem: ColumnLayout {
             spacing: 16
 
             RowLayout {
-            spacing: 24
+                Layout.fillWidth: true
+                spacing: 12
 
-            // Audio
-            ColumnLayout {
-                Layout.preferredWidth: 200
-                Layout.alignment: Qt.AlignTop
-                spacing: 10
-
-                Text {
-                    text: "Audio"
-                    color: Theme.text
-                    font.pixelSize: 15
-                    font.weight: Font.Bold
-                }
-
-                Text {
-                    visible: audioList.count === 0
-                    text: "No audio tracks"
-                    color: Theme.textMute
-                    font.pixelSize: 12
-                }
-
-                ListView {
-                    id: audioList
-
+                // Audio
+                ColumnLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(audioList.contentHeight, 232)
-                    clip: true
-                    spacing: 2
-                    interactive: audioList.contentHeight > audioList.height
-                    model: root.player ? root.player.audioTracks : []
-
-                    ScrollBar.vertical: FluxScrollBar { }
-
-                    delegate: TrackItem {
-                        required property var modelData
-
-                        width: audioList.width
-                        label: modelData.name
-                        selected: !!root.player && modelData.id === root.player.selectedAudioTrack
-
-                        onActivated: {
-                            if (root.player) root.player.selectAudioTrack(modelData.id)
-                        }
-                    }
-                }
-            }
-
-            Rectangle {
-                Layout.fillHeight: true
-                implicitWidth: 1
-                color: "#1FFFFFFF"
-            }
-
-            // Subtitles
-            ColumnLayout {
-                Layout.preferredWidth: 215
-                Layout.alignment: Qt.AlignTop
-                spacing: 10
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 6
+                    Layout.preferredWidth: 250
+                    Layout.alignment: Qt.AlignTop
+                    spacing: 10
 
                     Text {
-                        text: "Subtitles"
+                        leftPadding: 14
+                        Layout.preferredHeight: 24
+                        text: "Audio"
                         color: Theme.text
-                        font.pixelSize: 15
+                        font.pixelSize: 17
                         font.weight: Font.Bold
                     }
 
-                    Item { Layout.fillWidth: true }
-
-                    // Indicator for pre-rendered bitmap subtitles (e.g. Blu-ray PGS in Oppenheimer)
                     Text {
-                        text: "PGS Image Subtitle"
+                        visible: audioList.count === 0
+                        leftPadding: 14
+                        text: "No audio tracks"
                         color: Theme.textMute
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                        visible: !!root.player && root.player.currentSubtitleType === "bitmap" && root.player.selectedSubtitleTrack >= 0
+                        font.pixelSize: 12
                     }
 
-                    // Indicator for author-styled SSA/ASS vector subtitles (e.g. Princess Mononoke)
-                    Text {
-                        text: "ASS Styled Subtitle"
-                        color: Theme.textMute
-                        font.pixelSize: 11
-                        font.weight: Font.DemiBold
-                        visible: !!root.player && root.player.currentSubtitleType === "ass" && root.player.selectedSubtitleTrack >= 0
-                    }
+                    ListView {
+                        id: audioList
 
-                    // Real-time subtitle scale stepper (active only for scalable text subtitles)
-                    RowLayout {
-                        spacing: 2
-                        visible: !!root.player && root.player.isCurrentSubtitleScalable
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.min(audioList.contentHeight, 230)
+                        clip: true
+                        spacing: 0
+                        interactive: audioList.contentHeight > audioList.height
+                        model: root.player ? root.player.audioTracks : []
 
-                        Item {
-                            implicitWidth: 24
-                            implicitHeight: 24
+                        ScrollBar.vertical: FluxScrollBar { }
 
-                            readonly property bool canDecrease: !!(root.player && root.player.subtitleScale > 25)
+                        delegate: TrackItem {
+                            required property var modelData
 
-                            Rectangle {
-                                anchors.fill: parent
-                                color: downMouse.pressed ? "#40FFFFFF"
-                                     : (downMouse.containsMouse ? "#26FFFFFF" : "transparent")
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                            }
+                            width: audioList.width
+                            label: modelData.name
+                            selected: !!root.player && modelData.id === root.player.selectedAudioTrack
 
-                            FluxIcon {
-                                anchors.centerIn: parent
-                                name: "chevronDown"
-                                size: 14
-                                color: parent.canDecrease
-                                       ? (downMouse.containsMouse ? "#FFFFFF" : "#D0FFFFFF")
-                                       : "#35FFFFFF"
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                            }
-
-                            MouseArea {
-                                id: downMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: parent.canDecrease ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                enabled: parent.canDecrease
-                                onClicked: {
-                                    if (root.player) root.player.decreaseSubtitleScale()
-                                }
-                            }
-
-                            FluxToolTip {
-                                visible: downMouse.containsMouse && parent.canDecrease
-                                text: "Decrease subtitle size"
-                                above: true
+                            onActivated: {
+                                if (root.player) root.player.selectAudioTrack(modelData.id)
                             }
                         }
+                    }
+                }
+
+                // Subtitles
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 250
+                    Layout.alignment: Qt.AlignTop
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
 
                         Text {
-                            text: (root.player ? root.player.subtitleScale : 100) + "%"
-                            color: Theme.textDim
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                            Layout.preferredWidth: 32
-                            horizontalAlignment: Text.AlignHCenter
+                            leftPadding: 14
+                            text: "Subtitles"
+                            color: Theme.text
+                            font.pixelSize: 17
+                            font.weight: Font.Bold
                         }
 
-                        Item {
-                            implicitWidth: 24
-                            implicitHeight: 24
+                        Item { Layout.fillWidth: true }
 
-                            readonly property bool canIncrease: !!(root.player && root.player.subtitleScale < 200)
+                        // Indicator for pre-rendered bitmap subtitles (e.g. Blu-ray PGS in Oppenheimer)
+                        Text {
+                            text: "PGS image"
+                            color: Theme.textMute
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            visible: !!root.player && root.player.currentSubtitleType === "bitmap" && root.player.selectedSubtitleTrack >= 0
+                        }
 
-                            Rectangle {
-                                anchors.fill: parent
-                                color: upMouse.pressed ? "#40FFFFFF"
-                                     : (upMouse.containsMouse ? "#26FFFFFF" : "transparent")
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                            }
+                        // Indicator for author-styled SSA/ASS vector subtitles (e.g. Princess Mononoke)
+                        Text {
+                            text: "ASS styled"
+                            color: Theme.textMute
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            visible: !!root.player && root.player.currentSubtitleType === "ass" && root.player.selectedSubtitleTrack >= 0
+                        }
 
-                            FluxIcon {
-                                anchors.centerIn: parent
-                                name: "chevronUp"
-                                size: 14
-                                color: parent.canIncrease
-                                       ? (upMouse.containsMouse ? "#FFFFFF" : "#D0FFFFFF")
-                                       : "#35FFFFFF"
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                            }
+                        // Real-time subtitle scale stepper (active only for scalable text subtitles)
+                        RowLayout {
+                            spacing: 2
+                            visible: !!root.player && root.player.isCurrentSubtitleScalable
 
-                            MouseArea {
-                                id: upMouse
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: parent.canIncrease ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                enabled: parent.canIncrease
-                                onClicked: {
-                                    if (root.player) root.player.increaseSubtitleScale()
+                            Item {
+                                implicitWidth: 24
+                                implicitHeight: 24
+
+                                readonly property bool canDecrease: !!(root.player && root.player.subtitleScale > 25)
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: downMouse.pressed ? "#40FFFFFF"
+                                         : (downMouse.containsMouse ? "#26FFFFFF" : "transparent")
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+
+                                FluxIcon {
+                                    anchors.centerIn: parent
+                                    name: "chevronDown"
+                                    size: 14
+                                    color: parent.canDecrease
+                                           ? (downMouse.containsMouse ? "#FFFFFF" : "#D0FFFFFF")
+                                           : "#35FFFFFF"
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+
+                                MouseArea {
+                                    id: downMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: parent.canDecrease ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    enabled: parent.canDecrease
+                                    onClicked: {
+                                        if (root.player) root.player.decreaseSubtitleScale()
+                                    }
+                                }
+
+                                FluxToolTip {
+                                    visible: downMouse.containsMouse && parent.canDecrease
+                                    text: "Decrease subtitle size"
+                                    above: true
                                 }
                             }
 
-                            FluxToolTip {
-                                visible: upMouse.containsMouse && parent.canIncrease
-                                text: "Increase subtitle size"
-                                above: true
+                            Text {
+                                text: (root.player ? root.player.subtitleScale : 100) + "%"
+                                color: Theme.textDim
+                                font.pixelSize: 11
+                                font.weight: Font.DemiBold
+                                Layout.preferredWidth: 32
+                                horizontalAlignment: Text.AlignHCenter
+                            }
+
+                            Item {
+                                implicitWidth: 24
+                                implicitHeight: 24
+
+                                readonly property bool canIncrease: !!(root.player && root.player.subtitleScale < 200)
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: upMouse.pressed ? "#40FFFFFF"
+                                         : (upMouse.containsMouse ? "#26FFFFFF" : "transparent")
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+
+                                FluxIcon {
+                                    anchors.centerIn: parent
+                                    name: "chevronUp"
+                                    size: 14
+                                    color: parent.canIncrease
+                                           ? (upMouse.containsMouse ? "#FFFFFF" : "#D0FFFFFF")
+                                           : "#35FFFFFF"
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+
+                                MouseArea {
+                                    id: upMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: parent.canIncrease ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    enabled: parent.canIncrease
+                                    onClicked: {
+                                        if (root.player) root.player.increaseSubtitleScale()
+                                    }
+                                }
+
+                                FluxToolTip {
+                                    visible: upMouse.containsMouse && parent.canIncrease
+                                    text: "Increase subtitle size"
+                                    above: true
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: subList.count === 0
+                        leftPadding: 14
+                        text: "No subtitles available"
+                        color: Theme.textMute
+                        font.pixelSize: 12
+                    }
+
+                    ListView {
+                        id: subList
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.min(subList.contentHeight, 230)
+                        clip: true
+                        spacing: 0
+                        interactive: subList.contentHeight > subList.height
+                        model: root.player ? root.player.subtitleTracks : []
+
+                        ScrollBar.vertical: FluxScrollBar { }
+
+                        delegate: TrackItem {
+                            required property var modelData
+
+                            width: subList.width
+                            label: modelData.name
+                            selected: !!root.player && modelData.id === root.player.selectedSubtitleTrack
+
+                            onActivated: {
+                                if (root.player) root.player.selectSubtitleTrack(modelData.id)
                             }
                         }
                     }
                 }
-
-                Text {
-                    visible: subList.count === 0
-                    text: "No subtitles available"
-                    color: Theme.textMute
-                    font.pixelSize: 12
-                }
-
-                ListView {
-                    id: subList
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: Math.min(subList.contentHeight, 232)
-                    clip: true
-                    spacing: 2
-                    interactive: subList.contentHeight > subList.height
-                    model: root.player ? root.player.subtitleTracks : []
-
-                    ScrollBar.vertical: FluxScrollBar { }
-
-                    delegate: TrackItem {
-                        required property var modelData
-
-                        width: subList.width
-                        label: modelData.name
-                        selected: !!root.player && modelData.id === root.player.selectedSubtitleTrack
-
-                        onActivated: {
-                            if (root.player) root.player.selectSubtitleTrack(modelData.id)
-                        }
-                    }
-                }
-            }
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: 1
-                color: "#1FFFFFFF"
             }
 
             // Playback preference
             RowLayout {
                 Layout.fillWidth: true
+                Layout.leftMargin: 14
+                Layout.rightMargin: 14
                 spacing: 12
 
                 ColumnLayout {
@@ -1575,7 +1552,7 @@ Item {
                     Text {
                         text: "Autoplay next episode"
                         color: Theme.text
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         font.weight: Font.DemiBold
                     }
 
@@ -1587,6 +1564,7 @@ Item {
                 }
 
                 ToggleSwitch {
+                    activeColor: "#686868"
                     checked: !!fluxUser && fluxUser.autoplayNext
                     onToggled: function(value) {
                         if (fluxUser) fluxUser.autoplayNext = value

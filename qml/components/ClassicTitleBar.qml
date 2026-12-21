@@ -11,6 +11,8 @@ Item {
     id: root
 
     property var window: null
+    property real backgroundOpacity: 1
+    property bool blendIntoBanner: false
     property bool isMaximized: window ? window.visibility === Window.Maximized : false
     property bool showNowPlaying: false
     property bool nowPlayingNeedsMedia: false
@@ -21,14 +23,13 @@ Item {
     property int downloadBadge: 0
     property bool downloadAttention: false
     property bool downloadsOpen: false
-    property bool settingsOpen: false
 
     readonly property bool menuOpen: (updateMenu && updateMenu.opened)
                                   || (telepartyMenu && telepartyMenu.opened)
                                   || (fluxMenu && fluxMenu.opened)
                                   || downloadsOpen
 
-    property string section: "home"    // which nav link is highlighted: "home" | "bookmarks" | "library" | ""
+    property string section: "home"    // Current navigation destination
     // In a Teleparty session offline playback is unavailable: the Library link is grayed out
     property bool offlineLocked: false
 
@@ -59,8 +60,8 @@ Item {
             id: navText
             anchors.centerIn: parent
             text: navLink.label
-            color: Theme.textDim
-            font.pixelSize: 12
+            color: navMouse.containsMouse || root.backgroundOpacity < 1 ? "#FFFFFF" : Theme.textDim
+            font.pixelSize: 13
             font.weight: Font.Bold
 
         }
@@ -84,7 +85,7 @@ Item {
         }
     }
 
-    height: 40
+    height: root.overlayMode ? 40 : 48
     opacity: root.shown ? 1.0 : 0.0
     visible: opacity > 0.0
 
@@ -140,10 +141,24 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.bg
-        opacity: root.overlayMode ? 0.0 : 1.0
+        opacity: root.overlayMode ? 0.0 : root.backgroundOpacity
 
         Behavior on opacity { NumberAnimation { duration: 240 } }
 
+        // Fade below the bar without changing the opacity of the controls.
+        Rectangle {
+            visible: root.blendIntoBanner
+            anchors.top: parent.bottom
+            width: parent.width
+            height: root.height
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.bg }
+                GradientStop { position: 0.25; color: "#D7000000" }
+                GradientStop { position: 0.5; color: "#80000000" }
+                GradientStop { position: 0.75; color: "#28000000" }
+                GradientStop { position: 1; color: "#00000000" }
+            }
+        }
     }
 
     // ---- Drag / double-click maximize area -------------------------------------
@@ -180,9 +195,9 @@ Item {
         width: implicitWidth
 
         anchors.left: parent.left
-        anchors.leftMargin: 10
+        anchors.leftMargin: 32
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 16
+        spacing: 28
         z: 3
         opacity: root.overlayMode ? 0.0 : 1.0
         visible: opacity > 0.0
@@ -193,33 +208,16 @@ Item {
         Item {
             id: fluxBtn
             property double lastClosed: 0
-            implicitWidth: fluxBtnRow.implicitWidth + 6
-            implicitHeight: 32
+            implicitWidth: logoText.implicitWidth
+            implicitHeight: 36
 
-            RowLayout {
-                id: fluxBtnRow
+            Text {
+                id: logoText
                 anchors.centerIn: parent
-                spacing: 6
-
-                Image {
-                    source: "qrc:/FLUX/resources/flux.png"
-                    width: logoText.font.pixelSize
-                    height: logoText.font.pixelSize
-                    sourceSize: Qt.size(24, 24)
-                    fillMode: Image.PreserveAspectFit
-                    Layout.alignment: Qt.AlignVCenter
-                }
-
-                Text {
-                    id: logoText
-                    text: "FLUX"
-                    color: (fluxMenu.opened || fluxMouse.containsMouse) ? "#FFFFFF" : Theme.textDim
-                    font.pixelSize: 12
-                    font.weight: Font.DemiBold
-                    Layout.alignment: Qt.AlignVCenter
-
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                }
+                text: "FLUX"
+                color: "white"
+                font.pixelSize: Math.round(Math.min(32, Math.max(24, root.width * 0.022)))
+                font.weight: Font.Bold
             }
 
             MouseArea {
@@ -315,11 +313,11 @@ Item {
                         color: Theme.borderHi
                     }
 
-                    // Option 2: Settings
+                    // Teleparty is available from the brand menu even when idle.
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 31
-                        color: optSettingsMouse.containsMouse ? Theme.surfaceHover : "transparent"
+                        color: optPartyMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
                         RowLayout {
                             anchors.fill: parent
@@ -327,8 +325,8 @@ Item {
                             anchors.rightMargin: 18
 
                             Text {
-                                text: "Settings"
-                                color: optSettingsMouse.containsMouse ? "#FFFFFF" : Theme.textDim
+                                text: "Teleparty"
+                                color: optPartyMouse.containsMouse ? "#FFFFFF" : Theme.textDim
                                 font.pixelSize: 13
                                 font.weight: Font.Normal
                                 font.family: Theme.fontFamily
@@ -337,13 +335,13 @@ Item {
                         }
 
                         MouseArea {
-                            id: optSettingsMouse
+                            id: optPartyMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 fluxMenu.close()
-                                root.settingsClicked()
+                                telepartyMenu.open()
                             }
                         }
                     }
@@ -408,51 +406,9 @@ Item {
                 onClicked: root.homeClicked()
             }
 
-            // Search with icon + text
-            Item {
-                id: searchNavItem
-                implicitWidth: searchNavRow.implicitWidth + 8
-                implicitHeight: 32
-
-                RowLayout {
-                    id: searchNavRow
-                    anchors.centerIn: parent
-                    spacing: 5
-
-                    FluxIcon {
-                        name: "search"
-                        size: 13
-                        color: Theme.textDim
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-
-                    Text {
-                        Layout.alignment: Qt.AlignVCenter
-                        text: "Search"
-                        color: Theme.textDim
-                        font.pixelSize: 12
-                        font.weight: Font.Bold
-                    }
-                }
-
-                MouseArea {
-                    id: searchNavMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.searchClicked()
-                }
-
-                FluxToolTip {
-                    visible: searchNavMouse.containsMouse
-                    delay: 500
-                    text: "Search & Categories"
-                }
-            }
-
             NavLink {
                 id: bookmarksNavItem
-                label: "Bookmarks"
+                label: "Bookmark"
                 onClicked: root.bookmarksClicked()
             }
 
@@ -463,24 +419,30 @@ Item {
                 lockedTip: "Leave Teleparty to access library"
                 onClicked: root.libraryClicked()
             }
+
+            NavLink {
+                id: settingsNavItem
+                label: "Settings"
+                onClicked: root.settingsClicked()
+            }
         }
     }
 
     // Outside the layout so the indicator never shifts the links.
     Rectangle {
-        readonly property Item tab: root.section === "home" ? homeNavItem
-                                  : root.section === "search" ? searchNavItem
+        readonly property Item tab: root.section === "settings" ? settingsNavItem
+                                  : root.section === "home" ? homeNavItem
                                   : root.section === "bookmarks" ? bookmarksNavItem
                                   : root.section === "library" ? libraryNavItem : null
         visible: tab !== null && brandRow.visible
         opacity: brandRow.opacity
         z: 3
         anchors.verticalCenter: brandRow.verticalCenter
-        anchors.verticalCenterOffset: 10
+        anchors.verticalCenterOffset: 12
         x: brandRow.x + navRow.x + (tab ? tab.x : 0) + 4
         width: tab ? Math.max(0, tab.width - 8) : 0
         height: 2
-        color: "#8275F0"
+        color: "#5B4FD6"
 
         Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
@@ -577,83 +539,48 @@ Item {
         }
 
 
-        // Teleparty: host / join a watch party. Reads "Teleparty: Joined" while in one.
-        Rectangle {
-            id: telepartyButton
+        IconButton {
+            visible: !root.overlayMode
+            Layout.alignment: Qt.AlignVCenter
+            Layout.rightMargin: 8
+            implicitWidth: 32
+            implicitHeight: 32
+            iconName: "search"
+            iconSize: 21
+            iconColor: root.section === "search" ? Theme.accent : "#FFFFFF"
+            tip: "Search"
+            tipAbove: false
+            Accessible.name: "Search"
+            onClicked: root.searchClicked()
+        }
 
-            property double lastClosed: 0   // guards against the press that closes the menu re-opening it
-            readonly property string st: fluxTeleparty ? fluxTeleparty.state : "idle"
+        IconButton {
+            id: telepartyButton
+            property double lastClosed: 0
+            readonly property bool connected: !!fluxTeleparty && fluxTeleparty.state === "joined"
 
             Layout.alignment: Qt.AlignVCenter
             Layout.rightMargin: 8
-            implicitHeight: 24
-            implicitWidth: telepartyRow.implicitWidth + 18
-            color: {
-                const hovered = telepartyMouse.containsMouse || telepartyMenu.opened
-                if (telepartyButton.st === "idle") return hovered ? Theme.secondaryHover : Theme.secondary
-                const tint = telepartyButton.st === "joined" ? Theme.success : Theme.warning
-                return Theme.alpha(tint, hovered ? 0.25 : 0.15)
-            }
-            border.width: 1
-            border.color: {
-                if (telepartyButton.st === "joined") return Theme.alpha(Theme.success, 0.4)
-                if (telepartyButton.st !== "idle") return Theme.alpha(Theme.warning, 0.4)
-                return Theme.border
-            }
-
-            Behavior on color { ColorAnimation { duration: 120 } }
-
-            RowLayout {
-                id: telepartyRow
-                anchors.centerIn: parent
-                spacing: 6
-
-                Rectangle {
-                    visible: telepartyButton.st !== "idle"
-                    implicitWidth: 6
-                    implicitHeight: 6
-                    color: telepartyButton.st === "joined" ? Theme.success : Theme.warning
-                    Layout.alignment: Qt.AlignVCenter
-                }
-
-                Text {
-                    text: fluxTeleparty ? fluxTeleparty.statusText : "Teleparty"
-                    color: Theme.text
-                    font.pixelSize: 11
-                    font.weight: Font.DemiBold
-                    Layout.alignment: Qt.AlignVCenter
-                }
-            }
-
-            MouseArea {
-                id: telepartyMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    if (Date.now() - telepartyButton.lastClosed < 250) return
-                    if (telepartyMenu.opened) telepartyMenu.close()
-                    else telepartyMenu.open()
-                }
-            }
-
-            FluxToolTip {
-                visible: telepartyMouse.containsMouse && !telepartyMenu.opened
-                delay: 500
-                text: telepartyButton.st === "joined" ? "Teleparty session options" : "Watch together"
+            implicitWidth: 32
+            implicitHeight: 32
+            iconName: connected ? "peopleFilled" : "people"
+            iconSize: 20
+            iconColor: connected ? Theme.success : "#FFFFFF"
+            forceHovered: telepartyMenu.opened
+            tip: telepartyMenu.opened ? "" : (fluxTeleparty ? fluxTeleparty.statusText : "Teleparty")
+            tipAbove: false
+            Accessible.name: "Teleparty"
+            onClicked: {
+                if (Date.now() - lastClosed < 250) return
+                if (telepartyMenu.opened) telepartyMenu.close()
+                else telepartyMenu.open()
             }
 
             TelepartyMenu {
                 id: telepartyMenu
-
-                property real targetX: telepartyButton.width - width
-                x: opened ? x : targetX
-                y: telepartyButton.height + 10
-
-                onAboutToShow: {
-                    x = telepartyButton.width - width
-                }
-
+                parent: root
+                x: rightRow.x + telepartyButton.x + telepartyButton.width - width
+                y: root.height
                 onClosed: telepartyButton.lastClosed = Date.now()
             }
         }
@@ -664,9 +591,9 @@ Item {
 
             property double lastClosed: 0
             Layout.alignment: Qt.AlignVCenter
-            Layout.rightMargin: 8
-            implicitWidth: 28
-            implicitHeight: 28
+            Layout.rightMargin: 1
+            implicitWidth: 32
+            implicitHeight: 32
             color: (dlMouse.containsPress || root.downloadsOpen) ? "#33FFFFFF"
                    : (dlMouse.containsMouse ? "#1FFFFFFF" : "transparent")
 
@@ -675,9 +602,9 @@ Item {
             FluxIcon {
                 anchors.centerIn: parent
                 name: "download"
-                size: 18
+                size: 20
                 strokeWidth: 2.0
-                color: (dlMouse.containsMouse || root.downloadsOpen) ? "#FFFFFF" : Theme.textDim
+                color: root.downloadsOpen ? Theme.accent : "#FFFFFF"
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
 
@@ -755,7 +682,7 @@ Item {
                     Rectangle {
                         width: 3
                         height: 3
-                        color: (moreMouse.containsMouse || updateMenu.opened) ? "#FFFFFF" : Theme.textDim
+                        color: updateMenu.opened ? Theme.accent : "#FFFFFF"
                     }
                 }
             }

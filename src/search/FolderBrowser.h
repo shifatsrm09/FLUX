@@ -86,6 +86,7 @@ public:
     Q_INVOKABLE void findNext(const QString &currentFileUrl);
     Q_INVOKABLE void setPackageEpisodes(const QVariantList &rows, const QString &url, const QString &season);
     Q_INVOKABLE void clearNext();
+    Q_INVOKABLE void listEpisodeFolder(const QString &url, bool foldersOnly);
 
     // One-shot listing of any server directory (folders + video files, naturally sorted).
     // Independent of the browsed location; used by the download manager to scan packs.
@@ -99,6 +100,7 @@ signals:
     void itemCountChanged();
     void nextChanged();
     void currentEpisodesChanged();
+    void episodeFolderListed(const QString &url, bool foldersOnly, bool ok, const QVariantList &rows);
     void posterFound(const QString &url, const QString &posterUrl, const QString &title);
     void seriesMappingFound(const QString &mediaFolderUrl, const QString &webFolderUrl, const QString &posterUrl, const QString &title);
 

@@ -92,7 +92,7 @@ Column {
         for (var i = 0; i < queue.length; ++i) {
             var v = queue[i]
             var link = v === current ? url : Sources.choose(v, fluxUser).url
-            if (link) rows.push({name: v.title, url: link})
+            if (link) rows.push({name: v.title, url: link, season: "Season " + v.season})
         }
         fluxBrowser.setPackageEpisodes(rows, url, "Season " + current.season)
         return true
@@ -124,7 +124,16 @@ Column {
                 introDelay: Math.min(index, 12) * 30
                 onVirtualFolderRequested: section.browse(modelData, list)
                 onPlayRequested: function(url, name) {
-                    section.queue = modelData.episode ? section.cards : list
+                    var queue = modelData.episode ? section.cards : list
+                    if (modelData.episode && section.stack.length >= 2) {
+                        var siblings = section.stack[section.stack.length - 2].cards
+                        if (siblings.every(function(card) { return card.entries && card.entries.length && card.entries[0].episode })) {
+                            queue = []
+                            for (var i = 0; i < siblings.length; ++i)
+                                queue = queue.concat(siblings[i].entries)
+                        }
+                    }
+                    section.queue = queue
                     section.play(url, list[0].title, choice.backup)
                 }
                 onDownloadRequested: function(url, name, pack) { section.download(url, list[0].title) }

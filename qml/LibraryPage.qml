@@ -196,32 +196,20 @@ Item {
         anchors.leftMargin: root.pageMargin
         anchors.rightMargin: root.pageMargin
         anchors.bottomMargin: 24
-        spacing: 16
+        spacing: 8
 
         // ---- Heading + library search ----
         RowLayout {
             Layout.fillWidth: true
             spacing: 20
 
-            ColumnLayout {
+            Text {
                 Layout.fillWidth: true
-                spacing: 2
-
-                Text {
-                    text: "Library"
-                    color: Theme.text
-                    font.pixelSize: 26
-                    font.weight: Font.Bold
-                    font.letterSpacing: -0.4
-                }
-
-                Text {
-                    text: "Everything you've downloaded. Plays without an internet connection."
-                    color: Theme.textDim
-                    font.pixelSize: 13
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
-                }
+                text: "Library"
+                color: Theme.text
+                font.pixelSize: 26
+                font.weight: Font.Bold
+                font.letterSpacing: -0.4
             }
 
             // Search the offline library (separate from the main search)
@@ -285,36 +273,6 @@ Item {
                     }
                 }
             }
-        }
-
-        // ---- Location bar: back + breadcrumb + refresh + open in Explorer ----
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
-
-            IconButton {
-                iconName: "back"
-                iconSize: 16
-                implicitWidth: 34
-                implicitHeight: 34
-                filled: true
-                visible: root.rel.length > 0 || root.searching
-                tip: "Back"
-                tipAbove: false
-                onClicked: root.goUp()
-            }
-
-            Text {
-                text: root.searching
-                      ? (root.entries.length === 1 ? "1 result for \"" + root.query.trim() + "\""
-                                                   : root.entries.length + " results for \"" + root.query.trim() + "\"")
-                      : root.crumbText(root.rel)
-                color: Theme.textDim
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-                elide: Text.ElideLeft
-                Layout.fillWidth: true
-            }
 
             IconButton {
                 iconName: "refresh"
@@ -346,6 +304,36 @@ Item {
                                                + root.rel.split("/").join("\\"))
                     }
                 }
+            }
+        }
+
+        // Only reserve space for navigation inside folders or search results.
+        RowLayout {
+            visible: root.rel.length > 0 || root.searching
+            Layout.fillWidth: true
+            spacing: 6
+
+            IconButton {
+                iconName: "back"
+                iconSize: 16
+                implicitWidth: 34
+                implicitHeight: 34
+                filled: true
+                tip: "Back"
+                tipAbove: false
+                onClicked: root.goUp()
+            }
+
+            Text {
+                text: root.searching
+                      ? (root.entries.length === 1 ? "1 result for \"" + root.query.trim() + "\""
+                                                   : root.entries.length + " results for \"" + root.query.trim() + "\"")
+                      : (root.rel.length > 0 ? root.crumbText(root.rel) : "")
+                color: Theme.textDim
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                elide: Text.ElideLeft
+                Layout.fillWidth: true
             }
         }
 
@@ -434,7 +422,7 @@ Item {
                 readonly property var rowInfo: modelData
 
                 width: libraryListView.width
-                height: rowInfo.isHeader ? (rowInfo.isFirstHeader ? 46 : 66) : (libraryListView.cardH + 14)
+                height: rowInfo.isHeader ? (rowInfo.isFirstHeader ? 36 : 66) : (libraryListView.cardH + 14)
 
                 // SECTION HEADER
                 RowLayout {

@@ -8,7 +8,7 @@ import "Theme.js" as Theme
 //
 // Names: play pause back chevronLeft chevronRight chevronDown chevronUp close
 //        check search replay10 forward10 volume volumeLow volumeMuted subtitles
-//        fullscreen fullscreenExit folder dots info home refresh alert download settings
+//        fullscreen fullscreenExit folder dots info home refresh alert download settings people peopleFilled
 Item {
     id: root
 
@@ -38,6 +38,31 @@ Item {
         var PI = Math.PI
 
         switch (n) {
+        case "people":
+        case "peopleFilled":
+            // Two profiles with a small gap between the overlapping shoulders.
+            ctx.lineWidth = n === "peopleFilled" ? 1.1 : 1.8
+            ctx.beginPath()
+            ctx.ellipse(4.6, 4, 6.3, 7.2)
+            ctx.ellipse(14.3, 5.1, 5.4, 6.2)
+            ctx.moveTo(1.3, 18.4)
+            ctx.bezierCurveTo(1.3, 11.7, 14.2, 11.7, 14.2, 18.4)
+            ctx.quadraticCurveTo(14.2, 19.7, 12.7, 19.7)
+            ctx.lineTo(2.8, 19.7)
+            ctx.quadraticCurveTo(1.3, 19.7, 1.3, 18.4)
+            ctx.closePath()
+            ctx.moveTo(15.2, 13.9)
+            ctx.bezierCurveTo(18.9, 13.1, 22.7, 15, 22.7, 18.1)
+            ctx.quadraticCurveTo(22.7, 19.3, 21.3, 19.3)
+            ctx.lineTo(17, 19.3)
+            if (n === "peopleFilled") {
+                ctx.quadraticCurveTo(17.2, 16.3, 15.2, 13.9)
+                ctx.closePath()
+                ctx.fill()
+            }
+            ctx.stroke()
+            break
+
         case "play":
             poly(ctx, [7, 4.5, 19.5, 12, 7, 19.5], true)
             ctx.fill()

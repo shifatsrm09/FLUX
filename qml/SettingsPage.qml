@@ -1,11 +1,20 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import "Theme.js" as Theme
+import "components"
+import "components/Theme.js" as Theme
 
-// Steam-Style Settings Dialog for FLUX
-Popup {
+Rectangle {
     id: panel
+
+    property bool active: false
+    signal backRequested()
+
+    color: Theme.bg
+    enabled: active
+    visible: opacity > 0
+    opacity: active ? 1 : 0
+    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
     property string errorText: ""
     property string targetErrorText: ""
@@ -33,18 +42,15 @@ Popup {
     // Active category in left sidebar
     property string currentTab: "server"
 
-    // Shared FLUX palette
-    readonly property color cSidebarBg: Theme.bg
+    // Match the neutral surfaces and selection states in the episode drawer.
+    readonly property color settingsAccent: "#5B4FD6"
+    readonly property color cSidebarBg: "#121212"
     readonly property color cContentBg: Theme.bg
-    readonly property color cBorder: Theme.border
-    readonly property color cCardBg: Theme.surface
-    readonly property color cCardBorder: Theme.border
-    readonly property color cItemHover: Theme.surfaceHi
-    readonly property color cItemActive: Theme.accentSoft
-    readonly property color cAccent: Theme.accent
-    readonly property color cTextWhite: Theme.text
-    readonly property color cTextDim: Theme.textDim
-    readonly property color cTextMute: Theme.textMute
+    readonly property color cItemHover: "#1D1D1D"
+    readonly property color cItemActive: "#252525"
+    readonly property color cTextWhite: "#FFFFFF"
+    readonly property color cTextDim: "#CCCCCC"
+    readonly property color cTextMute: "#A5A5A5"
 
     function saveVlsubKey() {
         var key = vlsubApiKeyInput.text.trim()
@@ -274,32 +280,31 @@ Popup {
     readonly property bool atDefaultLocation: !!fluxDownloads
         && fluxDownloads.downloadLocation.toLowerCase() === fluxDownloads.defaultLocation.toLowerCase()
 
-    // Escape: close a folder picker or dropdown first, then the dialog
-    function dismiss() {
+    // Escape dismisses nested controls before leaving Settings.
+    function goBack() {
         if (srvDropdownPopup && srvDropdownPopup.visible) srvDropdownPopup.close()
         else if (targetPicker.visible) targetPicker.close()
         else if (picker.visible) picker.close()
-        else panel.close()
+        else panel.backRequested()
     }
 
     onCurrentTabChanged: {
+        if (bodyScroller) {
+            bodyScroller.cancelFlick()
+            bodyScroller.contentY = bodyScroller.originY
+        }
         if (srvDropdownPopup && srvDropdownPopup.visible) srvDropdownPopup.close()
         if (currentTab === "vlsub" && fluxPlayer) vlsubApiKeyInput.text = fluxPlayer.vlsubApiKey
     }
-    onClosed: {
-        if (srvDropdownPopup && srvDropdownPopup.visible) srvDropdownPopup.close()
-    }
 
-    parent: Overlay.overlay
-    anchors.centerIn: Overlay.overlay
-    width: Math.min(920, (Overlay.overlay ? Overlay.overlay.width : 920) - 32)
-    height: Math.min(620, (Overlay.overlay ? Overlay.overlay.height : 620) - 32)
-    modal: true
-    focus: true
-    padding: 0
-    closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-
-    onAboutToShow: {
+    onActiveChanged: {
+        if (!active) {
+            srvDropdownPopup.close()
+            targetPicker.close()
+            picker.close()
+            return
+        }
+        forceActiveFocus()
         errorText = ""
         targetErrorText = ""
         serverTestStatus = ""
@@ -316,22 +321,6 @@ Popup {
         server3Success = false
         if (currentTab === "") currentTab = "server"
         if (currentTab === "vlsub" && fluxPlayer) vlsubApiKeyInput.text = fluxPlayer.vlsubApiKey
-    }
-
-    Overlay.modal: Rectangle { color: "#B3000000" }
-
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 }
-        NumberAnimation { property: "scale"; from: 0.97; to: 1; duration: 180; easing.type: Easing.OutCubic }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 120 }
-    }
-
-    background: Rectangle {
-        color: panel.cContentBg
-        border.width: 1
-        border.color: panel.cBorder
     }
 
     Connections {
@@ -363,8 +352,7 @@ Popup {
         }
     }
 
-    // Steam-style Pill Toggle Switch component
-    component SteamToggle: Item {
+    component SettingsToggle: Item {
         id: stRoot
 
         property bool checked: false
@@ -375,13 +363,15 @@ Popup {
 
         Rectangle {
             anchors.fill: parent
-            color: stRoot.checked ? Theme.primary : Theme.borderHi
+            radius: height / 2
+            color: stRoot.checked ? panel.settingsAccent : "#414141"
 
             Behavior on color { ColorAnimation { duration: 160 } }
 
             Rectangle {
                 width: 16
                 height: 16
+                radius: height / 2
                 y: 3
                 x: stRoot.checked ? parent.width - width - 3 : 3
                 color: "#FFFFFF"
@@ -397,22 +387,22 @@ Popup {
         }
     }
 
-    // Steam-style Button component
-    component SteamButton: Rectangle {
+    component SettingsButton: Rectangle {
         id: btnRoot
 
         property string text: ""
         property string iconName: ""
-        property bool isAccent: false
+        property bool primaryAction: false
+        property color actionColor: panel.settingsAccent
         signal clicked()
 
         implicitWidth: Math.max(88, btnRow.implicitWidth + 24)
-        implicitHeight: 32
-        color: btnMouse.pressed ? (isAccent ? Theme.primaryPressed : Theme.secondaryPressed)
-             : btnMouse.containsMouse ? (isAccent ? Theme.primaryHover : Theme.secondaryHover)
-             : (isAccent ? Theme.primary : Theme.secondary)
-        border.width: 1
-        border.color: isAccent ? panel.cAccent : Theme.borderHi
+        implicitHeight: 36
+        readonly property color foreground: primaryAction ? "#FFFFFF" : Qt.lighter(panel.settingsAccent, 1.65)
+        color: primaryAction
+             ? (btnMouse.pressed ? Qt.darker(actionColor, 1.15)
+                : btnMouse.containsMouse ? Qt.lighter(actionColor, 1.12) : actionColor)
+             : (btnMouse.pressed ? Theme.alpha(panel.settingsAccent, 0.3) : btnMouse.containsMouse ? "#303030" : "#202020")
 
         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -425,13 +415,13 @@ Popup {
                 visible: btnRoot.iconName !== ""
                 name: btnRoot.iconName
                 size: 14
-                color: btnRoot.isAccent ? "#FFFFFF" : panel.cTextWhite
+                color: btnRoot.foreground
             }
 
             Text {
                 text: btnRoot.text
-                color: btnRoot.isAccent ? "#FFFFFF" : panel.cTextWhite
-                font.pixelSize: 12
+                color: btnRoot.foreground
+                font.pixelSize: 13
                 font.weight: Font.DemiBold
             }
         }
@@ -445,75 +435,61 @@ Popup {
         }
     }
 
-    // Steam-style Setting Card Row
-    component SteamCard: Rectangle {
+    component SettingsRow: Rectangle {
         default property alias content: cardLayout.children
         property alias rowSpacing: cardLayout.spacing
 
         Layout.fillWidth: true
-        implicitHeight: cardLayout.implicitHeight + 24
-        color: panel.cCardBg
-        border.width: 1
-        border.color: panel.cCardBorder
+        implicitHeight: cardLayout.implicitHeight + 32
+        color: rowHover.hovered ? panel.cItemHover : "transparent"
+        Behavior on color { ColorAnimation { duration: 120 } }
 
         ColumnLayout {
             id: cardLayout
+            HoverHandler { id: rowHover; parent: cardLayout.parent }
             anchors.fill: parent
-            anchors.margins: 12
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
+            anchors.margins: 16
             spacing: 8
         }
     }
 
-    // Steam Section Header Label
-    component SteamSectionTitle: Text {
+    component SectionHeading: Text {
         color: panel.cTextWhite
-        font.pixelSize: 15
+        font.pixelSize: 17
         font.weight: Font.DemiBold
-        Layout.topMargin: 16
+        Layout.leftMargin: 16
+        Layout.topMargin: 20
         Layout.bottomMargin: 4
     }
 
-    contentItem: RowLayout {
+    RowLayout {
+        anchors.fill: parent
         spacing: 0
 
         // ====================================================================
-        // LEFT SIDEBAR: Steam Navigation
+        // Settings navigation
         // ====================================================================
         Rectangle {
-            Layout.preferredWidth: 220
+            Layout.preferredWidth: Math.max(220, Math.min(280, panel.width * 0.2))
             Layout.fillHeight: true
             color: panel.cSidebarBg
-            border.width: 0
-
-            // Right border line separating sidebar from content
-            Rectangle {
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                width: 1
-                color: panel.cBorder
-            }
-
             ColumnLayout {
                 anchors.fill: parent
                 spacing: 0
 
-                // Header: "FLUX SETTINGS"
+                // Header: "Settings"
                 Item {
                     Layout.fillWidth: true
-                    implicitHeight: 56
+                    implicitHeight: 68
 
                     Text {
                         anchors.left: parent.left
                         anchors.leftMargin: 20
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "FLUX SETTINGS"
-                        color: panel.cAccent
-                        font.pixelSize: 13
+                        text: "Settings"
+                        color: panel.cTextWhite
+                        font.pixelSize: 22
                         font.weight: Font.Bold
-                        font.letterSpacing: 1.1
                     }
                 }
 
@@ -523,8 +499,9 @@ Popup {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 2
-                    interactive: false
+                    spacing: 0
+                    interactive: contentHeight > height
+                    boundsBehavior: Flickable.StopAtBounds
 
                     model: [
                         { id: "server",    label: "Media Server",       icon: "server" },
@@ -539,14 +516,12 @@ Popup {
 
                     delegate: Item {
                         width: navList.width
-                        height: 36
+                        height: 52
 
                         readonly property bool isSelected: panel.currentTab === modelData.id
 
                         Rectangle {
                             anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
                             color: isSelected ? panel.cItemActive
                                  : navMouse.containsMouse ? panel.cItemHover
                                  : "transparent"
@@ -555,15 +530,15 @@ Popup {
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
+                                anchors.leftMargin: 20
                                 anchors.rightMargin: 12
                                 spacing: 12
 
                                 FluxIcon {
                                     name: modelData.icon
-                                    size: 16
+                                    size: 18
                                     color: isSelected ? "#FFFFFF"
-                                         : navMouse.containsMouse ? Theme.textDim
+                                         : navMouse.containsMouse ? panel.cTextWhite
                                          : panel.cTextMute
                                     Layout.alignment: Qt.AlignVCenter
                                 }
@@ -571,9 +546,9 @@ Popup {
                                 Text {
                                     text: modelData.label
                                     color: isSelected ? "#FFFFFF"
-                                         : navMouse.containsMouse ? Theme.textDim
+                                         : navMouse.containsMouse ? panel.cTextWhite
                                          : panel.cTextDim
-                                    font.pixelSize: 13
+                                    font.pixelSize: 16
                                     font.weight: isSelected ? Font.DemiBold : Font.Normal
                                     Layout.fillWidth: true
                                     Layout.alignment: Qt.AlignVCenter
@@ -602,7 +577,7 @@ Popup {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "FLUX v" + Qt.application.version
                         color: Theme.textMute
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.weight: Font.Medium
                     }
                 }
@@ -621,14 +596,14 @@ Popup {
                 anchors.fill: parent
                 spacing: 0
 
-                // Top Bar with Category Header & Steam Close Button
+                // Current category
                 Item {
                     Layout.fillWidth: true
-                    implicitHeight: 56
+                    implicitHeight: 68
 
                     Text {
                         anchors.left: parent.left
-                        anchors.leftMargin: 28
+                        anchors.leftMargin: 32
                         anchors.verticalCenter: parent.verticalCenter
                         text: {
                             switch (panel.currentTab) {
@@ -647,40 +622,6 @@ Popup {
                         font.pixelSize: 22
                         font.weight: Font.Bold
                     }
-
-                    // Window Close Button
-                    Rectangle {
-                        anchors.right: parent.right
-                        anchors.rightMargin: 16
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 32
-                        height: 32
-                        color: closeMouse.pressed ? Theme.bg
-                             : closeMouse.containsMouse ? Theme.surfaceHover
-                             : "transparent"
-
-                        FluxIcon {
-                            anchors.centerIn: parent
-                            name: "close"
-                            size: 14
-                            color: closeMouse.containsMouse ? "#FFFFFF" : panel.cTextDim
-                        }
-
-                        MouseArea {
-                            id: closeMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: panel.close()
-                        }
-                    }
-                }
-
-                // Divider line below category title
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 1
-                    color: panel.cBorder
                 }
 
                 // Scrollable Content Stack
@@ -697,11 +638,9 @@ Popup {
 
                     ColumnLayout {
                         id: contentCol
-                        width: bodyScroller.width - 56
+                        width: Math.max(0, bodyScroller.width - 32)
                         anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 12
-
-                        Item { implicitHeight: 8 }
+                        spacing: 0
 
                         // ====================================================
                         // 1. MEDIA SERVER TAB
@@ -709,11 +648,11 @@ Popup {
                         ColumnLayout {
                             visible: panel.currentTab === "server"
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 0
 
-                            SteamSectionTitle { text: "Active Server Mirror" }
+                            SectionHeading { text: "Active Server Mirror" }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -725,14 +664,14 @@ Popup {
                                         Text {
                                             text: "Primary Media Server"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
                                         Text {
-                                            text: "Select the BDIX streaming mirror for browsing movies, series, and top picks."
+                                            text: "Select the BDIX streaming mirror for browsing movies, series, and Popular on FLUX."
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             wrapMode: Text.WordWrap
                                             Layout.fillWidth: true
                                         }
@@ -741,15 +680,14 @@ Popup {
                                     // Server Selector Dropdown
                                     Item {
                                         id: srvDropdownContainer
-                                        implicitWidth: 220
-                                        implicitHeight: 34
+                                        implicitWidth: 226
+                                        implicitHeight: 40
 
                                         Rectangle {
                                             id: srvBtn
+                                            radius: height / 2
                                             anchors.fill: parent
-                                            color: srvMouse.containsMouse || srvDropdownPopup.visible ? Theme.surfaceHover : Theme.bg
-                                            border.width: 1
-                                            border.color: srvDropdownPopup.visible ? panel.cAccent : Theme.borderHi
+                                            color: srvMouse.containsMouse || srvDropdownPopup.visible ? "#333333" : panel.cItemActive
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -765,7 +703,7 @@ Popup {
                                                          return "Select Server"
                                                      }
                                                     color: panel.cTextWhite
-                                                    font.pixelSize: 12
+                                                    font.pixelSize: 13
                                                     font.weight: Font.DemiBold
                                                     Layout.fillWidth: true
                                                 }
@@ -773,7 +711,7 @@ Popup {
                                                 FluxIcon {
                                                     name: "chevronDown"
                                                     size: 12
-                                                    color: panel.cAccent
+                                                    color: panel.cTextWhite
                                                     rotation: srvDropdownPopup.visible ? 180 : 0
                                                     Behavior on rotation { NumberAnimation { duration: 150 } }
                                                 }
@@ -801,7 +739,7 @@ Popup {
                                             x: 0
                                             y: srvBtn.height + 4
                                             width: srvBtn.width
-                                            padding: 4
+                                            padding: 0
                                             modal: false
                                             focus: true
                                             closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
@@ -815,20 +753,18 @@ Popup {
                                             }
 
                                             background: Rectangle {
-                                                color: Theme.bg
-                                                border.width: 1
-                                                border.color: Theme.borderHi
+                                                color: panel.cSidebarBg
                                             }
 
                                             contentItem: ColumnLayout {
-                                                spacing: 2
+                                                spacing: 0
 
                                                 // Option 1: Dhaka Flix
                                                 Rectangle {
                                                     visible: fluxUser ? (fluxUser.server1Enabled && fluxUser.server1Available) : true
                                                     Layout.fillWidth: true
-                                                    implicitHeight: 32
-                                                    color: opt1Mouse.containsMouse ? Theme.surfaceHover : (fluxUser && fluxUser.activeServer === 1 ? Theme.surfaceHover : "transparent")
+                                                    implicitHeight: 44
+                                                    color: fluxUser && fluxUser.activeServer === 1 ? panel.cItemActive : opt1Mouse.containsMouse ? panel.cItemHover : "transparent"
 
                                                     RowLayout {
                                                         anchors.fill: parent
@@ -838,8 +774,8 @@ Popup {
 
                                                         Text {
                                                             text: (fluxUser && fluxUser.activeServer === 1) ? "\u2713" : ""
-                                                            color: panel.cAccent
-                                                            font.pixelSize: 12
+                                                            color: panel.cTextWhite
+                                                            font.pixelSize: 13
                                                             font.weight: Font.Bold
                                                             Layout.preferredWidth: 12
                                                         }
@@ -847,7 +783,7 @@ Popup {
                                                         Text {
                                                             text: "Server 1 (Dhaka Flix)"
                                                             color: (fluxUser && fluxUser.activeServer === 1) ? panel.cTextWhite : panel.cTextDim
-                                                            font.pixelSize: 12
+                                                            font.pixelSize: 13
                                                             font.weight: (fluxUser && fluxUser.activeServer === 1) ? Font.DemiBold : Font.Normal
                                                             Layout.fillWidth: true
                                                         }
@@ -870,8 +806,8 @@ Popup {
                                                 Rectangle {
                                                     visible: fluxUser ? (fluxUser.server2Enabled && fluxUser.server2Available) : true
                                                     Layout.fillWidth: true
-                                                    implicitHeight: 32
-                                                    color: opt2Mouse.containsMouse ? Theme.surfaceHover : (fluxUser && fluxUser.activeServer === 2 ? Theme.surfaceHover : "transparent")
+                                                    implicitHeight: 44
+                                                    color: fluxUser && fluxUser.activeServer === 2 ? panel.cItemActive : opt2Mouse.containsMouse ? panel.cItemHover : "transparent"
 
                                                     RowLayout {
                                                         anchors.fill: parent
@@ -881,8 +817,8 @@ Popup {
 
                                                         Text {
                                                             text: (fluxUser && fluxUser.activeServer === 2) ? "\u2713" : ""
-                                                            color: panel.cAccent
-                                                            font.pixelSize: 12
+                                                            color: panel.cTextWhite
+                                                            font.pixelSize: 13
                                                             font.weight: Font.Bold
                                                             Layout.preferredWidth: 12
                                                         }
@@ -890,7 +826,7 @@ Popup {
                                                         Text {
                                                             text: "Server 2 (ICC Flix)"
                                                             color: (fluxUser && fluxUser.activeServer === 2) ? panel.cTextWhite : panel.cTextDim
-                                                            font.pixelSize: 12
+                                                            font.pixelSize: 13
                                                             font.weight: (fluxUser && fluxUser.activeServer === 2) ? Font.DemiBold : Font.Normal
                                                             Layout.fillWidth: true
                                                         }
@@ -913,8 +849,8 @@ Popup {
                                                 Rectangle {
                                                     visible: fluxUser ? (fluxUser.server3Enabled && fluxUser.server3Available) : true
                                                     Layout.fillWidth: true
-                                                    implicitHeight: 32
-                                                    color: opt3Mouse.containsMouse ? Theme.surfaceHover : (fluxUser && fluxUser.activeServer === 3 ? Theme.surfaceHover : "transparent")
+                                                    implicitHeight: 44
+                                                    color: fluxUser && fluxUser.activeServer === 3 ? panel.cItemActive : opt3Mouse.containsMouse ? panel.cItemHover : "transparent"
 
                                                     RowLayout {
                                                         anchors.fill: parent
@@ -924,8 +860,8 @@ Popup {
 
                                                         Text {
                                                             text: (fluxUser && fluxUser.activeServer === 3) ? "\u2713" : ""
-                                                            color: panel.cAccent
-                                                            font.pixelSize: 12
+                                                            color: panel.cTextWhite
+                                                            font.pixelSize: 13
                                                             font.weight: Font.Bold
                                                             Layout.preferredWidth: 12
                                                         }
@@ -933,7 +869,7 @@ Popup {
                                                         Text {
                                                             text: "Server 3 (Circle FTP)"
                                                             color: (fluxUser && fluxUser.activeServer === 3) ? panel.cTextWhite : panel.cTextDim
-                                                            font.pixelSize: 12
+                                                            font.pixelSize: 13
                                                             font.weight: (fluxUser && fluxUser.activeServer === 3) ? Font.DemiBold : Font.Normal
                                                             Layout.fillWidth: true
                                                         }
@@ -958,7 +894,7 @@ Popup {
                             }
 
                             // Host addresses info card
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -969,23 +905,23 @@ Popup {
 
                                         RowLayout {
                                             spacing: 8
-                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 1) ? panel.cAccent : panel.cTextMute }
-                                            Text { text: "Server 1: Dhaka Flix"; color: panel.cTextWhite; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                            Text { text: "http://172.16.50.14/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 11 }
+                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 1) ? panel.cTextWhite : panel.cTextMute }
+                                            Text { text: "Server 1: Dhaka Flix"; color: panel.cTextWhite; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                            Text { text: "http://172.16.50.14/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 12 }
                                         }
 
                                         RowLayout {
                                             spacing: 8
-                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 2) ? panel.cAccent : panel.cTextMute }
-                                            Text { text: "Server 2: ICC Flix"; color: panel.cTextWhite; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                            Text { text: "http://10.16.100.244/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 11 }
+                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 2) ? panel.cTextWhite : panel.cTextMute }
+                                            Text { text: "Server 2: ICC Flix"; color: panel.cTextWhite; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                            Text { text: "http://10.16.100.244/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 12 }
                                         }
 
                                         RowLayout {
                                             spacing: 8
-                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 3) ? panel.cAccent : panel.cTextMute }
-                                            Text { text: "Server 3: Circle FTP"; color: panel.cTextWhite; font.pixelSize: 12; font.weight: Font.DemiBold }
-                                            Text { text: "http://new.circleftp.net/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 11 }
+                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 3) ? panel.cTextWhite : panel.cTextMute }
+                                            Text { text: "Server 3: Circle FTP"; color: panel.cTextWhite; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                            Text { text: "http://new.circleftp.net/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 12 }
                                         }
                                     }
                                 }
@@ -993,14 +929,15 @@ Popup {
 
                             RowLayout {
                                 Layout.fillWidth: true
-                                SteamSectionTitle {
+                                SectionHeading {
                                     text: "Connection & Latency Diagnostic"
                                     Layout.fillWidth: true
                                 }
-                                SteamButton {
+                                SettingsButton {
                                     text: (panel.server1Testing || panel.server2Testing || panel.server3Testing) ? "Testing..." : "Test All"
                                     iconName: "refresh"
-                                    isAccent: false
+                                    primaryAction: true
+                                    radius: height / 2
                                     onClicked: {
                                         panel.testServer(1)
                                         panel.testServer(2)
@@ -1009,7 +946,7 @@ Popup {
                                 }
                             }
 
-                            SteamCard {
+                            SettingsRow {
                                 // Row 1: Server 1 (Dhaka Flix)
                                 RowLayout {
                                     Layout.fillWidth: true
@@ -1033,7 +970,7 @@ Popup {
                                             Text {
                                                 text: "Server 1: Dhaka Flix"
                                                 color: (fluxUser && fluxUser.server1Enabled) ? panel.cTextWhite : panel.cTextDim
-                                                font.pixelSize: 13
+                                                font.pixelSize: 15
                                                 font.weight: Font.DemiBold
                                             }
 
@@ -1041,7 +978,7 @@ Popup {
                                                 text: "http://172.16.50.14/"
                                                 color: panel.cTextMute
                                                 font.family: Theme.monoFamily
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                             }
                                         }
 
@@ -1049,24 +986,26 @@ Popup {
                                             text: panel.server1Status !== "" ? panel.server1Status
                                                 : (!(fluxUser && fluxUser.server1Enabled) ? "Server turned off." : "Online · Ready for streaming and search.")
                                             color: !(fluxUser && fluxUser.server1Enabled) ? panel.cTextMute
-                                                 : panel.server1Status === "" ? Theme.success
-                                                 : panel.server1Success ? Theme.success
+                                                 : panel.server1Status === "" ? Theme.accent
+                                                 : panel.server1Success ? Theme.accent
                                                  : Theme.danger
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             font.weight: panel.server1Status !== "" ? Font.DemiBold : Font.Normal
                                             wrapMode: Text.WordWrap
                                             Layout.fillWidth: true
                                         }
                                     }
 
-                                    SteamButton {
+                                    SettingsButton {
                                         text: panel.server1Testing ? "Testing..." : "Test Latency"
                                         iconName: panel.server1Testing ? "refresh" : "swap"
-                                        isAccent: false
+                                        primaryAction: true
+                                        actionColor: "#383838"
+                                        radius: height / 2
                                         onClicked: panel.testServer(1)
                                     }
 
-                                    ToggleSwitch {
+                                    SettingsToggle {
                                         checked: fluxUser ? fluxUser.server1Enabled : false
                                         enabled: !panel.server1Testing
                                         onToggled: function(val) {
@@ -1076,11 +1015,7 @@ Popup {
                                 }
 
                                 // Separator
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    height: 1
-                                    color: panel.cCardBorder
-                                }
+                                Item { implicitHeight: 12 }
 
                                 // Row 2: Server 2 (ICC Flix)
                                 RowLayout {
@@ -1105,7 +1040,7 @@ Popup {
                                             Text {
                                                 text: "Server 2: ICC Flix"
                                                 color: (fluxUser && fluxUser.server2Enabled) ? panel.cTextWhite : panel.cTextDim
-                                                font.pixelSize: 13
+                                                font.pixelSize: 15
                                                 font.weight: Font.DemiBold
                                             }
 
@@ -1113,7 +1048,7 @@ Popup {
                                                 text: "http://10.16.100.244/"
                                                 color: panel.cTextMute
                                                 font.family: Theme.monoFamily
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                             }
                                         }
 
@@ -1121,24 +1056,26 @@ Popup {
                                             text: panel.server2Status !== "" ? panel.server2Status
                                                 : (!(fluxUser && fluxUser.server2Enabled) ? "Server turned off." : "Online · Ready for streaming and search.")
                                             color: !(fluxUser && fluxUser.server2Enabled) ? panel.cTextMute
-                                                 : panel.server2Status === "" ? Theme.success
-                                                 : panel.server2Success ? Theme.success
+                                                 : panel.server2Status === "" ? Theme.accent
+                                                 : panel.server2Success ? Theme.accent
                                                  : Theme.danger
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             font.weight: panel.server2Status !== "" ? Font.DemiBold : Font.Normal
                                             wrapMode: Text.WordWrap
                                             Layout.fillWidth: true
                                         }
                                     }
 
-                                    SteamButton {
+                                    SettingsButton {
                                         text: panel.server2Testing ? "Testing..." : "Test Latency"
                                         iconName: panel.server2Testing ? "refresh" : "swap"
-                                        isAccent: false
+                                        primaryAction: true
+                                        actionColor: "#383838"
+                                        radius: height / 2
                                         onClicked: panel.testServer(2)
                                     }
 
-                                    ToggleSwitch {
+                                    SettingsToggle {
                                         checked: fluxUser ? fluxUser.server2Enabled : false
                                         enabled: !panel.server2Testing
                                         onToggled: function(val) {
@@ -1148,11 +1085,7 @@ Popup {
                                 }
 
                                 // Separator
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    height: 1
-                                    color: panel.cCardBorder
-                                }
+                                Item { implicitHeight: 12 }
 
                                 // Row 3: Server 3 (Circle FTP)
                                 RowLayout {
@@ -1177,7 +1110,7 @@ Popup {
                                             Text {
                                                 text: "Server 3: Circle FTP"
                                                 color: (fluxUser && fluxUser.server3Enabled) ? panel.cTextWhite : panel.cTextDim
-                                                font.pixelSize: 13
+                                                font.pixelSize: 15
                                                 font.weight: Font.DemiBold
                                             }
 
@@ -1185,7 +1118,7 @@ Popup {
                                                 text: "http://new.circleftp.net/"
                                                 color: panel.cTextMute
                                                 font.family: Theme.monoFamily
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                             }
                                         }
 
@@ -1193,24 +1126,26 @@ Popup {
                                             text: panel.server3Status !== "" ? panel.server3Status
                                                 : (!(fluxUser && fluxUser.server3Enabled) ? "Server turned off." : "Online · Ready for streaming and search.")
                                             color: !(fluxUser && fluxUser.server3Enabled) ? panel.cTextMute
-                                                 : panel.server3Status === "" ? Theme.success
-                                                 : panel.server3Success ? Theme.success
+                                                 : panel.server3Status === "" ? Theme.accent
+                                                 : panel.server3Success ? Theme.accent
                                                  : Theme.danger
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             font.weight: panel.server3Status !== "" ? Font.DemiBold : Font.Normal
                                             wrapMode: Text.WordWrap
                                             Layout.fillWidth: true
                                         }
                                     }
 
-                                    SteamButton {
+                                    SettingsButton {
                                         text: panel.server3Testing ? "Testing..." : "Test Latency"
                                         iconName: panel.server3Testing ? "refresh" : "swap"
-                                        isAccent: false
+                                        primaryAction: true
+                                        actionColor: "#383838"
+                                        radius: height / 2
                                         onClicked: panel.testServer(3)
                                     }
 
-                                    ToggleSwitch {
+                                    SettingsToggle {
                                         checked: fluxUser ? fluxUser.server3Enabled : false
                                         enabled: !panel.server3Testing
                                         onToggled: function(val) {
@@ -1222,16 +1157,16 @@ Popup {
                         }
 
                         // ====================================================
-                        // 2. DOWNLOADS TAB (Steam-style 1:1)
+                        // 2. DOWNLOADS TAB
                         // ====================================================
                         ColumnLayout {
                             visible: panel.currentTab === "downloads"
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 0
 
-                            SteamSectionTitle { text: "Download Location" }
+                            SectionHeading { text: "Download Location" }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1243,7 +1178,7 @@ Popup {
                                         Text {
                                             text: "Downloads folder"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
@@ -1251,9 +1186,9 @@ Popup {
                                         Rectangle {
                                             Layout.fillWidth: true
                                             implicitHeight: 32
-                                            color: Theme.bg
-                                            border.width: 1
-                                            border.color: panel.errorText !== "" ? Theme.danger : Theme.borderHi
+                                            color: panel.cSidebarBg
+                                            border.width: panel.errorText !== "" ? 1 : 0
+                                            border.color: Theme.danger
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -1264,7 +1199,7 @@ Popup {
                                                     text: fluxDownloads ? fluxDownloads.downloadLocation : "C:\\Users\\Downloads"
                                                     color: panel.cTextWhite
                                                     font.family: Theme.monoFamily
-                                                    font.pixelSize: 11
+                                                    font.pixelSize: 12
                                                     elide: Text.ElideMiddle
                                                     Layout.fillWidth: true
                                                 }
@@ -1275,7 +1210,7 @@ Popup {
                                             visible: panel.errorText !== ""
                                             text: panel.errorText
                                             color: Theme.danger
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             font.weight: Font.DemiBold
                                         }
                                     }
@@ -1287,7 +1222,7 @@ Popup {
                                         RowLayout {
                                             spacing: 8
 
-                                            SteamButton {
+                                            SettingsButton {
                                                 text: "Change..."
                                                 iconName: "folder"
                                                 onClicked: {
@@ -1298,7 +1233,7 @@ Popup {
                                                 }
                                             }
 
-                                            SteamButton {
+                                            SettingsButton {
                                                 visible: !panel.atDefaultLocation
                                                 text: "Reset"
                                                 onClicked: {
@@ -1311,7 +1246,7 @@ Popup {
                             }
 
                             // Subfolder Structure
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1323,35 +1258,34 @@ Popup {
                                         Text {
                                             text: "Automated Subfolder Sorting"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
                                         Text {
                                             text: "Downloaded media is automatically routed into dedicated subfolders:"
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
 
                                         RowLayout {
                                             spacing: 8
-                                            Text { text: "Series:"; color: panel.cTextDim; font.pixelSize: 11; font.weight: Font.DemiBold }
-                                            Text { text: (fluxDownloads ? fluxDownloads.downloadLocation : "") + "\\Series"; color: panel.cTextWhite; font.family: Theme.monoFamily; font.pixelSize: 11; elide: Text.ElideMiddle }
+                                            Text { text: "Series:"; color: panel.cTextDim; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                            Text { text: (fluxDownloads ? fluxDownloads.downloadLocation : "") + "\\Series"; color: panel.cTextWhite; font.family: Theme.monoFamily; font.pixelSize: 12; elide: Text.ElideMiddle }
                                         }
 
                                         RowLayout {
                                             spacing: 8
-                                            Text { text: "Movies:"; color: panel.cTextDim; font.pixelSize: 11; font.weight: Font.DemiBold }
-                                            Text { text: (fluxDownloads ? fluxDownloads.downloadLocation : "") + "\\Movies"; color: panel.cTextWhite; font.family: Theme.monoFamily; font.pixelSize: 11; elide: Text.ElideMiddle }
+                                            Text { text: "Movies:"; color: panel.cTextDim; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                            Text { text: (fluxDownloads ? fluxDownloads.downloadLocation : "") + "\\Movies"; color: panel.cTextWhite; font.family: Theme.monoFamily; font.pixelSize: 12; elide: Text.ElideMiddle }
                                         }
                                     }
                                 }
                             }
 
-                            SteamSectionTitle { text: "Download Options" }
+                            SectionHeading { text: "Download Options" }
 
-                            // Steam Toggle Rows
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1363,25 +1297,25 @@ Popup {
                                         Text {
                                             text: "Display download rates in bits per second"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
                                         Text {
                                             text: "Show speeds in Mbps rather than MB/s in the download manager."
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
                                     }
 
-                                    SteamToggle {
+                                    SettingsToggle {
                                         checked: false
                                         onToggled: function(val) { checked = val }
                                     }
                                 }
                             }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1393,18 +1327,18 @@ Popup {
                                         Text {
                                             text: "Throttle downloads while streaming"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
                                         Text {
                                             text: "Limit background file transfers so active video playback maintains high bandwidth."
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
                                     }
 
-                                    SteamToggle {
+                                    SettingsToggle {
                                         checked: true
                                         onToggled: function(val) { checked = val }
                                     }
@@ -1418,11 +1352,11 @@ Popup {
                         ColumnLayout {
                             visible: panel.currentTab === "playback"
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 0
 
-                            SteamSectionTitle { text: "Playback Behavior" }
+                            SectionHeading { text: "Playback Behavior" }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1431,7 +1365,7 @@ Popup {
                                         Text {
                                             text: "Media Title Normalization"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
                                         Text {
@@ -1439,10 +1373,10 @@ Popup {
                                             wrapMode: Text.WordWrap
                                             text: "Hide release tags and show episode numbers as S01E02. File names stay unchanged."
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
                                     }
-                                    SteamToggle {
+                                    SettingsToggle {
                                         checked: fluxUser ? fluxUser.mediaTitleNormalization : true
                                         onToggled: function(val) {
                                             if (fluxUser) fluxUser.mediaTitleNormalization = val
@@ -1451,7 +1385,7 @@ Popup {
                                 }
                             }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1463,18 +1397,18 @@ Popup {
                                         Text {
                                             text: "Autoplay next episode"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
                                         Text {
                                             text: "Continue with the next available episode in the folder when the current one ends."
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
                                     }
 
-                                    SteamToggle {
+                                    SettingsToggle {
                                         checked: fluxUser ? fluxUser.autoplayNext : true
                                         onToggled: function(val) {
                                             if (fluxUser) fluxUser.autoplayNext = val
@@ -1483,9 +1417,9 @@ Popup {
                                 }
                             }
 
-                            SteamSectionTitle { text: "Dialogue & Subtitle Preference" }
+                            SectionHeading { text: "Dialogue & Subtitle Preference" }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1497,18 +1431,18 @@ Popup {
                                         Text {
                                             text: "Prioritize full dialogue tracks over signs"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
                                         Text {
                                             text: "Automatically prefer main English dialogue subtitles over auxiliary Songs & Signs."
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
                                     }
 
-                                    SteamToggle {
+                                    SettingsToggle {
                                         checked: true
                                         onToggled: function(val) { checked = val }
                                     }
@@ -1522,11 +1456,11 @@ Popup {
                         ColumnLayout {
                             visible: panel.currentTab === "storage"
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 0
 
-                            SteamSectionTitle { text: "Local Scanned Folders" }
+                            SectionHeading { text: "Local Scanned Folders" }
 
-                            SteamCard {
+                            SettingsRow {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 10
@@ -1541,18 +1475,18 @@ Popup {
                                             Text {
                                                 text: "Additional Library Targets"
                                                 color: panel.cTextWhite
-                                                font.pixelSize: 13
+                                                font.pixelSize: 15
                                                 font.weight: Font.DemiBold
                                             }
 
                                             Text {
                                                 text: "Folders on this PC scanned for local offline movies and series."
                                                 color: panel.cTextMute
-                                                font.pixelSize: 12
+                                                font.pixelSize: 13
                                             }
                                         }
 
-                                        SteamButton {
+                                        SettingsButton {
                                             text: "Add Folder..."
                                             iconName: "folder"
                                             onClicked: {
@@ -1565,7 +1499,7 @@ Popup {
                                         visible: panel.targetErrorText !== ""
                                         text: panel.targetErrorText
                                         color: Theme.danger
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.weight: Font.DemiBold
                                     }
 
@@ -1581,9 +1515,7 @@ Popup {
                                         delegate: Rectangle {
                                             width: targetList.width
                                             height: 36
-                                            color: Theme.bg
-                                            border.width: 1
-                                            border.color: Theme.borderHi
+                                            color: panel.cSidebarBg
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -1594,14 +1526,14 @@ Popup {
                                                 FluxIcon {
                                                     name: "folder"
                                                     size: 14
-                                                    color: panel.cAccent
+                                                    color: panel.cTextWhite
                                                 }
 
                                                 Text {
                                                     text: modelData
                                                     color: panel.cTextWhite
                                                     font.family: Theme.monoFamily
-                                                    font.pixelSize: 11
+                                                    font.pixelSize: 12
                                                     elide: Text.ElideMiddle
                                                     Layout.fillWidth: true
                                                 }
@@ -1636,16 +1568,16 @@ Popup {
                                         visible: !fluxDownloads || !fluxDownloads.targets || fluxDownloads.targets.length === 0
                                         text: "No extra folders added yet."
                                         color: panel.cTextMute
-                                        font.pixelSize: 12
+                                        font.pixelSize: 13
                                         font.italic: true
                                         Layout.topMargin: 4
                                     }
                                 }
                             }
 
-                            SteamSectionTitle { text: "Cache & Temporary Files" }
+                            SectionHeading { text: "Cache & Temporary Files" }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1657,14 +1589,14 @@ Popup {
                                         Text {
                                             text: "Stream & Thumbnail Cache"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
                                         Text {
                                             text: "Storage used: " + (fluxCache ? fluxCache.sizeText : "0 B")
-                                            color: panel.cAccent
-                                            font.pixelSize: 12
+                                            color: panel.cTextWhite
+                                            font.pixelSize: 13
                                             font.weight: Font.DemiBold
                                         }
 
@@ -1672,13 +1604,13 @@ Popup {
                                             text: fluxDownloads ? (fluxDownloads.downloadLocation + "\\.cache") : ""
                                             color: panel.cTextMute
                                             font.family: Theme.monoFamily
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             elide: Text.ElideMiddle
                                             Layout.fillWidth: true
                                         }
                                     }
 
-                                    SteamButton {
+                                    SettingsButton {
                                         text: "Clear Cache"
                                         iconName: "refresh"
                                         onClicked: {
@@ -1695,11 +1627,11 @@ Popup {
                         ColumnLayout {
                             visible: panel.currentTab === "system"
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 0
 
-                            SteamSectionTitle { text: "Startup & Window Behavior" }
+                            SectionHeading { text: "Startup & Window Behavior" }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1711,18 +1643,18 @@ Popup {
                                         Text {
                                             text: "Start FLUX when Windows boots up"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
                                         Text {
                                             text: "Automatically launch FLUX into the system tray when Windows starts."
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
                                     }
 
-                                    SteamToggle {
+                                    SettingsToggle {
                                         checked: !!fluxSystem && fluxSystem.autostart
                                         onToggled: function(val) {
                                             if (fluxSystem) fluxSystem.autostart = val
@@ -1731,7 +1663,7 @@ Popup {
                                 }
                             }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1743,18 +1675,18 @@ Popup {
                                         Text {
                                             text: "Keep FLUX running in tray when closed"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
                                         Text {
                                             text: "Clicking the close button keeps FLUX running in the Windows notification tray."
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
                                     }
 
-                                    SteamToggle {
+                                    SettingsToggle {
                                         checked: !fluxSystem || fluxSystem.closeToTray
                                         onToggled: function(val) {
                                             if (fluxSystem) fluxSystem.closeToTray = val
@@ -1770,11 +1702,11 @@ Popup {
                         ColumnLayout {
                             visible: panel.currentTab === "developer"
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 0
 
-                            SteamSectionTitle { text: "Developer Security" }
+                            SectionHeading { text: "Developer Security" }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -1786,7 +1718,7 @@ Popup {
                                         Text {
                                             text: "Developer Mode"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
@@ -1795,11 +1727,11 @@ Popup {
                                                 ? "Developer mode unlocked. Diagnostic tools and room code overrides active."
                                                 : "Protected mode. Enter 4-digit PIN to access internal diagnostics."
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
                                     }
 
-                                    SteamToggle {
+                                    SettingsToggle {
                                         checked: !!fluxUser && fluxUser.devModeUnlocked
                                         onToggled: function(val) {
                                             if (!val) {
@@ -1815,7 +1747,7 @@ Popup {
                             }
 
                             // PIN prompt card
-                            SteamCard {
+                            SettingsRow {
                                 visible: (!fluxUser || !fluxUser.devModeUnlocked) && panel.showPinPrompt
 
                                 RowLayout {
@@ -1829,7 +1761,7 @@ Popup {
                                         Text {
                                             text: "Enter 4-Digit Developer PIN"
                                             color: panel.cTextWhite
-                                            font.pixelSize: 13
+                                            font.pixelSize: 15
                                             font.weight: Font.DemiBold
                                         }
 
@@ -1839,12 +1771,13 @@ Popup {
                                             Rectangle {
                                                 width: 130
                                                 height: 32
-                                                color: Theme.bg
-                                                border.width: 1
-                                                border.color: panel.devPinErrorText !== "" ? Theme.danger : Theme.borderHi
+                                                color: devPinInput.activeFocus ? panel.cItemActive : panel.cSidebarBg
+                                                border.width: panel.devPinErrorText !== "" ? 1 : 0
+                                                border.color: Theme.danger
 
                                                 TextInput {
                                                     id: devPinInput
+                                                    selectionColor: "#505050"
                                                     anchors.fill: parent
                                                     anchors.leftMargin: 8
                                                     anchors.rightMargin: 8
@@ -1858,13 +1791,13 @@ Popup {
                                                 }
                                             }
 
-                                            SteamButton {
+                                            SettingsButton {
                                                 text: "Unlock"
-                                                isAccent: true
+                                                primaryAction: true
                                                 onClicked: panel.unlockDevMode()
                                             }
 
-                                            SteamButton {
+                                            SettingsButton {
                                                 text: "Cancel"
                                                 onClicked: panel.showPinPrompt = false
                                             }
@@ -1874,7 +1807,7 @@ Popup {
                                             visible: panel.devPinErrorText !== ""
                                             text: panel.devPinErrorText
                                             color: Theme.danger
-                                            font.pixelSize: 11
+                                            font.pixelSize: 12
                                             font.weight: Font.DemiBold
                                         }
                                     }
@@ -1887,9 +1820,9 @@ Popup {
                                 Layout.fillWidth: true
                                 spacing: 12
 
-                                SteamSectionTitle { text: "Teleparty Room Code Overrides" }
+                                SectionHeading { text: "Teleparty Room Code Overrides" }
 
-                                SteamCard {
+                                SettingsRow {
                                     RowLayout {
                                         Layout.fillWidth: true
                                         spacing: 16
@@ -1901,18 +1834,18 @@ Popup {
                                             Text {
                                                 text: "Use Personal Custom Room Code"
                                                 color: panel.cTextWhite
-                                                font.pixelSize: 13
+                                                font.pixelSize: 15
                                                 font.weight: Font.DemiBold
                                             }
 
                                             Text {
                                                 text: "Host Teleparty sessions with your fixed vanity code instead of random generation."
                                                 color: panel.cTextMute
-                                                font.pixelSize: 12
+                                                font.pixelSize: 13
                                             }
                                         }
 
-                                        SteamToggle {
+                                        SettingsToggle {
                                             checked: fluxUser ? fluxUser.useCustomTelepartyCode : false
                                             onToggled: function(val) {
                                                 if (fluxUser) fluxUser.useCustomTelepartyCode = val
@@ -1921,7 +1854,7 @@ Popup {
                                     }
                                 }
 
-                                SteamCard {
+                                SettingsRow {
                                     visible: !!fluxUser && fluxUser.useCustomTelepartyCode
 
                                     RowLayout {
@@ -1935,7 +1868,7 @@ Popup {
                                             Text {
                                                 text: "Personal Room Code"
                                                 color: panel.cTextWhite
-                                                font.pixelSize: 13
+                                                font.pixelSize: 15
                                                 font.weight: Font.DemiBold
                                             }
 
@@ -1945,12 +1878,11 @@ Popup {
                                                 Rectangle {
                                                     width: 180
                                                     height: 32
-                                                    color: Theme.bg
-                                                    border.width: 1
-                                                    border.color: Theme.borderHi
+                                                    color: customCodeInput.activeFocus ? panel.cItemActive : panel.cSidebarBg
 
                                                     TextInput {
                                                         id: customCodeInput
+                                                        selectionColor: "#505050"
                                                         anchors.fill: parent
                                                         anchors.leftMargin: 8
                                                         anchors.rightMargin: 8
@@ -1958,7 +1890,7 @@ Popup {
                                                         color: panel.cTextWhite
                                                         text: fluxUser ? fluxUser.customTelepartyCode : ""
                                                         maximumLength: 12
-                                                        font.pixelSize: 13
+                                                        font.pixelSize: 15
                                                         font.family: Theme.monoFamily
                                                         font.capitalization: Font.AllUppercase
                                                         onAccepted: {
@@ -1971,9 +1903,9 @@ Popup {
                                                     }
                                                 }
 
-                                                SteamButton {
+                                                SettingsButton {
                                                     text: "Save Code"
-                                                    isAccent: true
+                                                    primaryAction: true
                                                     onClicked: {
                                                         if (fluxUser) {
                                                             fluxUser.customTelepartyCode = customCodeInput.text.trim().toUpperCase()
@@ -1988,7 +1920,7 @@ Popup {
                                                 visible: panel.customCodeSavedText !== ""
                                                 text: panel.customCodeSavedText
                                                 color: panel.cTextWhite
-                                                font.pixelSize: 11
+                                                font.pixelSize: 12
                                                 font.weight: Font.DemiBold
                                             }
                                         }
@@ -2003,11 +1935,11 @@ Popup {
                         ColumnLayout {
                             visible: panel.currentTab === "vlsub"
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 0
 
-                            SteamSectionTitle { text: "OpenSubtitles API" }
+                            SectionHeading { text: "OpenSubtitles API" }
 
-                            SteamCard {
+                            SettingsRow {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 8
@@ -2015,14 +1947,14 @@ Popup {
                                     Text {
                                         text: "OpenSubtitles API key"
                                         color: panel.cTextWhite
-                                        font.pixelSize: 13
+                                        font.pixelSize: 15
                                         font.weight: Font.DemiBold
                                     }
 
                                     Text {
                                         text: "Enter your application API key to unlock subtitle search and downloads. FLUX stores it in your local settings; your OpenSubtitles username and password are not needed."
                                         color: panel.cTextMute
-                                        font.pixelSize: 12
+                                        font.pixelSize: 13
                                         wrapMode: Text.WordWrap
                                         Layout.fillWidth: true
                                     }
@@ -2035,13 +1967,11 @@ Popup {
                                         placeholderText: "Paste API key"
                                         color: panel.cTextWhite
                                         placeholderTextColor: panel.cTextMute
-                                        selectionColor: Theme.primary
+                                        selectionColor: "#505050"
                                         selectedTextColor: "#FFFFFF"
-                                        font.pixelSize: 13
+                                        font.pixelSize: 15
                                         background: Rectangle {
-                                            color: Theme.bg
-                                            border.width: 1
-                                            border.color: vlsubApiKeyInput.activeFocus ? panel.cAccent : Theme.borderHi
+                                            color: vlsubApiKeyInput.activeFocus ? panel.cItemActive : panel.cSidebarBg
                                         }
                                         onAccepted: panel.saveVlsubKey()
                                     }
@@ -2051,20 +1981,20 @@ Popup {
                                         text: fluxPlayer && fluxPlayer.vlsubApiKeyConfigured
                                               ? "A key is saved. Enter another above to replace it."
                                               : "No key saved. VLSub is locked until you add one."
-                                        color: fluxPlayer && fluxPlayer.vlsubApiKeyConfigured ? Theme.success : panel.cTextMute
-                                        font.pixelSize: 11
+                                        color: fluxPlayer && fluxPlayer.vlsubApiKeyConfigured ? Theme.accent : panel.cTextMute
+                                        font.pixelSize: 12
                                     }
 
                                     RowLayout {
                                         Layout.fillWidth: true
                                         spacing: 8
 
-                                        SteamButton {
+                                        SettingsButton {
                                             text: "Save API Key"
-                                            isAccent: true
+                                            primaryAction: true
                                             onClicked: panel.saveVlsubKey()
                                         }
-                                        SteamButton {
+                                        SettingsButton {
                                             visible: !!fluxPlayer && fluxPlayer.vlsubApiKeyConfigured
                                             text: "Remove Key"
                                             onClicked: panel.removeVlsubKey()
@@ -2075,19 +2005,19 @@ Popup {
                                     Text {
                                         visible: panel.vlsubKeyStatus !== ""
                                         text: panel.vlsubKeyStatus
-                                        color: panel.vlsubKeyStatusError ? Theme.danger : Theme.success
-                                        font.pixelSize: 11
+                                        color: panel.vlsubKeyStatusError ? Theme.danger : Theme.accent
+                                        font.pixelSize: 12
                                         wrapMode: Text.WordWrap
                                     }
                                 }
                             }
 
-                            SteamCard {
+                            SettingsRow {
                                 Text {
                                     textFormat: Text.RichText
                                     text: "Get an API key from <a href=\"https://www.opensubtitles.com/consumers\">OpenSubtitles API Consumers</a>."
                                     color: panel.cTextMute
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                     onLinkActivated: function(link) { Qt.openUrlExternally(link) }
                                 }
                             }
@@ -2099,11 +2029,11 @@ Popup {
                         ColumnLayout {
                             visible: panel.currentTab === "about"
                             Layout.fillWidth: true
-                            spacing: 12
+                            spacing: 0
 
-                            SteamSectionTitle { text: "About FLUX" }
+                            SectionHeading { text: "About FLUX" }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -2129,15 +2059,15 @@ Popup {
 
                                         Text {
                                             text: "Version " + Qt.application.version + " (Windows x64)"
-                                            color: panel.cAccent
-                                            font.pixelSize: 12
+                                            color: panel.cTextWhite
+                                            font.pixelSize: 13
                                             font.weight: Font.DemiBold
                                         }
 
                                         Text {
                                             text: "High-performance BDIX media player with Teleparty, Syncplay, and hardware-accelerated streaming."
                                             color: panel.cTextMute
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             wrapMode: Text.WordWrap
                                             Layout.fillWidth: true
                                         }
@@ -2145,7 +2075,7 @@ Popup {
                                 }
                             }
 
-                            SteamCard {
+                            SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 16
@@ -2154,10 +2084,10 @@ Popup {
                                         Layout.fillWidth: true
                                         spacing: 4
 
-                                        Text { text: "Engine & Core Technologies"; color: panel.cTextWhite; font.pixelSize: 13; font.weight: Font.DemiBold }
-                                        Text { text: "• LibVLC 3.0.21 Multimedia Pipeline with FreeType text scaler"; color: panel.cTextMute; font.pixelSize: 11 }
-                                        Text { text: "• Qt 6.5.3 Quick Controls with C++ Accelerated QML Engine"; color: panel.cTextMute; font.pixelSize: 11 }
-                                        Text { text: "• Discord & Steam Hybrid Design Language"; color: panel.cTextMute; font.pixelSize: 11 }
+                                        Text { text: "Engine & Core Technologies"; color: panel.cTextWhite; font.pixelSize: 15; font.weight: Font.DemiBold }
+                                        Text { text: "• LibVLC 3.0.21 Multimedia Pipeline with FreeType text scaler"; color: panel.cTextMute; font.pixelSize: 12 }
+                                        Text { text: "• Qt 6.5.3 Quick Controls with C++ Accelerated QML Engine"; color: panel.cTextMute; font.pixelSize: 12 }
+                                        Text { text: "• Discord & Steam Hybrid Design Language"; color: panel.cTextMute; font.pixelSize: 12 }
                                     }
                                 }
                             }

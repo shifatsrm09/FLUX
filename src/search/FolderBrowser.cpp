@@ -923,10 +923,51 @@ void FolderBrowser::setPackageEpisodes(const QVariantList &rows, const QString &
     emit currentEpisodesChanged();
     if (m_currentEpisodeIndex >= 0 && m_currentEpisodeIndex + 1 < rows.size()) {
         const auto next = rows.at(m_currentEpisodeIndex + 1).toMap();
+        // The picker includes all seasons, but package autoplay stays within this season.
+        if (next.contains("season") && next.value("season").toString() != season) return;
         m_nextUrl = next.value("url").toString();
         m_nextName = next.value("name").toString();
         emit nextChanged();
     }
+}
+
+// Browse seasons independently of the main browser and the current playback queue.
+void FolderBrowser::listEpisodeFolder(const QString &url, bool foldersOnly) {
+    QPointer<FolderBrowser> self(this);
+    auto done = [self, token = m_nextToken, url, foldersOnly](bool ok, std::vector<SearchResult> items) {
+        if (!self || token != self->m_nextToken) return;
+        QVariantList rows;
+        for (const auto &item : items) {
+            if (item.isFolder != foldersOnly) continue;
+            QVariantMap row;
+            row["name"] = item.displayName;
+            row["url"] = item.playUrl;
+            row["size"] = item.formattedSize;
+            rows.append(row);
+        }
+        emit self->episodeFolderListed(url, foldersOnly, ok, rows);
+    };
+
+    const QUrl folder(url);
+    if (!folder.isLocalFile()) {
+        listFolder(url, std::move(done));
+        return;
+    }
+
+    const QDir dir(folder.toLocalFile());
+    std::vector<SearchResult> items;
+    const auto entries = dir.entryInfoList((foldersOnly ? QDir::Dirs : QDir::Files)
+                                           | QDir::NoDotAndDotDot | QDir::Readable);
+    for (const auto &file : entries) {
+        SearchResult item;
+        item.displayName = file.fileName();
+        item.isFolder = file.isDir();
+        item.extension = file.suffix();
+        item.playUrl = QString::fromLatin1(QUrl::fromLocalFile(file.absoluteFilePath()).toEncoded());
+        if (!item.isFolder) item.formattedSize = SearchResult::formatBytes(file.size());
+        items.push_back(std::move(item));
+    }
+    done(dir.exists() && dir.isReadable(), postProcess(std::move(items)));
 }
 
 void FolderBrowser::findNext(const QString &currentFileUrl) {
@@ -963,6 +1004,7 @@ void FolderBrowser::findNext(const QString &currentFileUrl) {
                     const SearchResult &r = *activeFiles[i];
                     QVariantMap ep;
                     ep[QStringLiteral("name")] = r.displayName;
+                    ep[QStringLiteral("season")] = r.group;
                     ep[QStringLiteral("url")] = r.playUrl;
                     ep[QStringLiteral("size")] = r.formattedSize;
                     ep[QStringLiteral("isCurrent")] = (static_cast<int>(i) == preIdx);
@@ -1093,6 +1135,7 @@ void FolderBrowser::findNext(const QString &currentFileUrl) {
             const SearchResult &r = *files[i];
             QVariantMap ep;
             ep[QStringLiteral("name")] = r.displayName;
+            ep[QStringLiteral("season")] = r.group;
             ep[QStringLiteral("url")] = r.playUrl;
             ep[QStringLiteral("size")] = r.formattedSize;
             ep[QStringLiteral("isCurrent")] = (static_cast<int>(i) == idx);

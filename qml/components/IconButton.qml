@@ -9,6 +9,7 @@ Button {
 
     property string iconName: "play"
     property real iconSize: 24
+    property real iconStrokeWidth: 2
     property color iconColor: "#FFFFFF"
     property string tip: ""
     property bool tipAbove: true
@@ -39,6 +40,7 @@ Button {
             anchors.centerIn: parent
             name: control.iconName
             size: control.iconSize
+            strokeWidth: control.iconStrokeWidth
             color: control.iconColor
             opacity: control.enabled ? 1.0 : 0.4
             scale: control.isHoveredState ? 1.08 : 1.0
