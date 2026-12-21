@@ -2,21 +2,16 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "Theme.js" as Theme
 
-// Discord-style startup updater popup window.
-// Replicates the exact Discord updater layout, colors (#282B30),
-// typography and geometry:
-//  - Logo: flux.png / flux.ico styled in Discord's exact position & proportions
-//  - Checking update screen: "Checking for updates..." (with animated ellipsis)
-//  - Actual update screen: "INSTALLING UPDATE 1 OF 1" (italic uppercase) + smooth progress bar (#3E4248)
 Window {
     id: popup
 
     signal finished()
 
     property string phase: "checking"   // "checking" | "downloading" | "installing" | "starting" | "error"
-    property bool checkStarted: false
     property bool doneEmitted: false
+    readonly property int launchDuration: 100
 
     width: 300
     height: 350
@@ -59,7 +54,7 @@ Window {
             popup.phase = "installing"
         } else if (st === "upToDate") {
             popup.proceedToApp()
-        } else if (st === "idle" && popup.checkStarted && popup.phase === "checking") {
+        } else if (st === "idle" && popup.phase === "checking") {
             popup.proceedToApp()
         } else if (st === "error") {
             safetyTimer.stop()
@@ -76,15 +71,15 @@ Window {
             popup.proceedToApp()
             return
         }
-        popup.checkStarted = true
-        fluxUpdater.checkForUpdates(true)
-        popup.evaluateUpdaterState()
+        // Application starts the request before loading QML. Reuse its result.
         safetyTimer.start()
+        popup.evaluateUpdaterState()
     }
 
     Timer {
         id: safetyTimer
-        interval: 6500
+        // A slow check can finish in the background without blocking startup.
+        interval: 1500
         repeat: false
         onTriggered: {
             if (popup.phase === "checking") {
@@ -95,7 +90,7 @@ Window {
 
     Timer {
         id: launchTimer
-        interval: 180
+        interval: popup.launchDuration
         repeat: false
         onTriggered: {
             if (!popup.doneEmitted) {
@@ -122,13 +117,12 @@ Window {
         }
     }
 
-    // ---- Exact Discord Window Card Surface (#282B30) ----
     Rectangle {
         id: card
         anchors.fill: parent
-        color: "#282B30"
+        color: Theme.bg
         border.width: 1
-        border.color: "#383C42"
+        border.color: Theme.border
         clip: true
 
         // Drag anywhere on the popup card
@@ -186,7 +180,7 @@ Window {
                 anchors.centerIn: parent
                 visible: popup.phase === "downloading" || popup.phase === "installing"
                 text: "INSTALLING UPDATE 1 OF 1"
-                color: "#FAFBFC"
+                color: Theme.text
                 font.family: "Segoe UI"
                 font.pixelSize: 13
                 font.italic: true
@@ -199,7 +193,7 @@ Window {
                 anchors.centerIn: parent
                 visible: popup.phase === "starting"
                 text: "STARTING\u2026"
-                color: "#FAFBFC"
+                color: Theme.text
                 font.family: "Segoe UI"
                 font.pixelSize: 13
                 font.italic: true
@@ -212,36 +206,77 @@ Window {
                 anchors.centerIn: parent
                 visible: popup.phase === "error"
                 text: "Update Interrupted"
-                color: "#FF5D5D"
+                color: Theme.danger
                 font.family: "Segoe UI"
                 font.pixelSize: 13
                 font.bold: true
             }
         }
 
-        // ---- Exact Discord Progress Bar (#3E4248) ----
-        // Shown during actual update (downloading / installing)
+
+        // Checking has no measurable percentage. Downloads use the actual byte count.
         Rectangle {
             id: progressTrack
             width: 180
             height: 8
-            color: "#34383E"
+            color: Theme.border
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: textArea.bottom
             anchors.topMargin: 16
-            visible: popup.phase === "downloading" || popup.phase === "installing"
+            visible: popup.phase !== "error"
             clip: true
 
             Rectangle {
-                id: progressFill
+                id: checkingFill
+                visible: popup.phase === "checking"
                 height: parent.height
-                color: "#4E545E"
+                width: parent.width * 0.35
+                color: Theme.primary
+
+                SequentialAnimation {
+                    running: popup.visible && checkingFill.visible
+                    loops: Animation.Infinite
+                    XAnimator {
+                        target: checkingFill
+                        from: 0
+                        to: progressTrack.width - checkingFill.width
+                        duration: 540
+                        easing.type: Easing.InOutSine
+                    }
+                    XAnimator {
+                        target: checkingFill
+                        from: progressTrack.width - checkingFill.width
+                        to: 0
+                        duration: 540
+                        easing.type: Easing.InOutSine
+                    }
+                }
+            }
+
+            Rectangle {
+                visible: popup.phase === "starting"
+                height: parent.height
+                color: Theme.primary
+                width: 0
+                NumberAnimation on width {
+                    running: popup.phase === "starting"
+                    from: 0
+                    to: progressTrack.width
+                    duration: popup.launchDuration
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            Rectangle {
+                visible: popup.phase === "downloading" || popup.phase === "installing"
+                height: parent.height
+                color: Theme.primary
                 width: {
                     if (popup.phase === "downloading") {
                         var p = fluxUpdater ? fluxUpdater.progress : 0
                         return Math.max(8, parent.width * p)
                     }
-                    return parent.width
+                    return popup.phase === "installing" ? parent.width : 0
                 }
 
                 Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
@@ -259,7 +294,7 @@ Window {
             Rectangle {
                 width: 76
                 height: 28
-                color: retryMouse.containsMouse ? "#4752C4" : "#5865F2"
+                color: retryMouse.containsMouse ? Theme.primaryHover : Theme.primary
                 Text {
                     anchors.centerIn: parent
                     text: "Retry"
@@ -280,11 +315,11 @@ Window {
             Rectangle {
                 width: 86
                 height: 28
-                color: skipMouse.containsMouse ? "#40444B" : "#36393F"
+                color: skipMouse.containsMouse ? Theme.secondaryHover : Theme.secondary
                 Text {
                     anchors.centerIn: parent
                     text: "Continue"
-                    color: "#DCDDDE"
+                    color: Theme.textDim
                     font.family: "Segoe UI"
                     font.pixelSize: 12
                 }

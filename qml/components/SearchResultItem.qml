@@ -35,7 +35,7 @@ Rectangle {
         Rectangle {
             implicitWidth: 40
             implicitHeight: 40
-            color: root.isFolder ? Theme.surfaceTop : (root.isPlaying ? Theme.accent : Theme.accentSoft)
+            color: root.isFolder ? Theme.surfaceTop : (root.isPlaying ? Theme.primary : Theme.accentSoft)
 
             FluxIcon {
                 anchors.centerIn: parent

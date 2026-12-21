@@ -18,6 +18,19 @@ ApplicationWindow {
     minimumHeight: 600
     title: "FLUX"
     color: Theme.bg
+    palette.window: Theme.bg
+    palette.windowText: Theme.text
+    palette.base: Theme.surface
+    palette.alternateBase: Theme.surfaceHi
+    palette.text: Theme.text
+    palette.placeholderText: Theme.textMute
+    palette.button: Theme.secondary
+    palette.buttonText: Theme.text
+    palette.highlight: Theme.primary
+    palette.highlightedText: "#FFFFFF"
+    palette.link: Theme.accent
+    palette.toolTipBase: Theme.bgRaised
+    palette.toolTipText: Theme.text
     font.family: Theme.fontFamily
     flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowMinMaxButtonsHint
 
@@ -1057,7 +1070,6 @@ ApplicationWindow {
             anchors.right: parent.right
             z: 100
             window: window
-            solid: searchPage.navSolid || currentPage === "library"
             section: currentPage === "library" ? "library"
                                                 : (currentPage === "search" ? (searchPage.bookmarksOpen ? "bookmarks" : (searchPage.showSearch ? "search" : "home")) : "")
             overlayMode: currentPage === "player"

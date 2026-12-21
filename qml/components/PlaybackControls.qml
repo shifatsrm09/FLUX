@@ -98,7 +98,7 @@ Item {
         implicitHeight: 34
         background: Rectangle {
             color: !parent.enabled ? Theme.bgRaised
-                 : parent.primary ? (parent.down ? Theme.accentPressed : (parent.hovered ? Theme.accentHover : Theme.accent))
+                 : parent.primary ? (parent.down ? Theme.primaryPressed : (parent.hovered ? Theme.primaryHover : Theme.primary))
                                   : (parent.down ? Theme.surfaceTop : (parent.hovered ? Theme.surfaceHi : Theme.bgRaised))
             border.width: 1
             border.color: parent.primary ? Theme.accent : Theme.borderHi
@@ -230,7 +230,7 @@ Item {
                         Rectangle {
                             width: seekSlider.visualPosition * parent.width
                             height: parent.height
-                            color: Theme.accent
+                            color: Theme.primary
                         }
                     }
                 }
@@ -240,7 +240,7 @@ Item {
                     y: seekSlider.topPadding + seekSlider.availableHeight / 2 - height / 2
                     width: 17
                     height: 17
-                    color: Theme.accent
+                    color: Theme.primary
                     scale: seekSlider.engaged ? 1.0 : 0.0
 
                     Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
@@ -598,7 +598,7 @@ Item {
         }
 
         background: Rectangle {
-            color: "#F2101015"
+            color: Theme.overlay
             border.width: 1
             border.color: "#33FFFFFF"
         }
@@ -780,7 +780,7 @@ Item {
         onClosed: root.popupClosedAt = Date.now()
 
         background: Rectangle {
-            color: "#F2101015"
+            color: Theme.overlay
             border.width: 1
             border.color: "#33FFFFFF"
         }
@@ -1121,7 +1121,7 @@ Item {
         onClosed: root.popupClosedAt = Date.now()
 
         background: Rectangle {
-            color: "#F2101015"
+            color: Theme.overlay
             border.width: 1
             border.color: "#33FFFFFF"
         }
@@ -1279,8 +1279,8 @@ Item {
                     implicitWidth: 82
                     implicitHeight: 32
                     background: Rectangle {
-                        color: parent.down ? Theme.accentPressed
-                                           : (parent.hovered ? Theme.accentHover : Theme.accent)
+                        color: parent.down ? Theme.primaryPressed
+                                           : (parent.hovered ? Theme.primaryHover : Theme.primary)
                         border.color: "#A0FFFFFF"
                         border.width: 1
                     }
@@ -1325,7 +1325,7 @@ Item {
         }
 
         background: Rectangle {
-            color: "#F2101015"
+            color: Theme.overlay
             border.width: 1
             border.color: "#2EFFFFFF"
         }

@@ -18,7 +18,7 @@ Rectangle {
 
     width: 360
     implicitHeight: content.implicitHeight + 36
-    color: "#F2101015"
+    color: Theme.overlay
     border.width: 1
     border.color: "#2EFFFFFF"
 
@@ -109,7 +109,7 @@ Rectangle {
             Rectangle {
                 width: parent.width * Math.max(0, Math.min(1, root.countdownFraction))
                 height: parent.height
-                color: Theme.accent
+                color: Theme.primary
 
                 Behavior on width { NumberAnimation { duration: 950 } }
             }

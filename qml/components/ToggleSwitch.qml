@@ -14,7 +14,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.checked ? Theme.accent : "#4E5058"
+        color: root.checked ? Theme.primary : Theme.borderHi
 
         Behavior on color { ColorAnimation { duration: 180 } }
 

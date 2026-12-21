@@ -10,7 +10,7 @@ Rectangle {
 
     implicitHeight: 46
     implicitWidth: toastRow.implicitWidth + 36
-    color: "#F2101015"
+    color: Theme.overlay
     border.width: 1
     border.color: "#2EFFFFFF"
 

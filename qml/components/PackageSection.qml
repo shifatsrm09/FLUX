@@ -100,7 +100,7 @@ Column {
 
     Grid {
         columns: section.columns
-        spacing: 14
+        spacing: 0
         Repeater {
             model: section.cards
             delegate: SearchResultCard {
@@ -133,7 +133,7 @@ Column {
                     x: 10; y: 10
                     width: badge.implicitWidth + 14
                     height: 24
-                    color: "#cc101114"
+                    color: Theme.overlay
                     Text {
                         id: badge
                         anchors.centerIn: parent

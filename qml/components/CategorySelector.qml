@@ -74,7 +74,7 @@ Item {
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
         background: Rectangle {
-            color: "#F2101015"
+            color: Theme.overlay
             border.width: 1
             border.color: Theme.borderHi
         }

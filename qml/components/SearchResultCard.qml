@@ -11,6 +11,7 @@ Item {
     id: root
 
     property string title: ""
+    property bool titleOnly: false
     property string parentPath: ""
     property bool isFolder: false
     property bool virtualFolder: false
@@ -197,8 +198,12 @@ Item {
             seed: root.title
             bigText: root.bigText
             isFolder: root.isFolder
-            isEpisode: root.meta.episode.length > 0
-            episodeText: root.meta.episode
+            isEpisode: episodeText.length > 0
+            episodeText: {
+                if (root.meta.episode) return root.meta.episode
+                const match = root.displayTitle.match(/S(\d{2})E(\d{2,3})$/i)
+                return match ? "S" + Number(match[1]) + " · E" + Number(match[2]) : ""
+            }
             yearText: root.meta.year
             mediaTitle: root.displayTitle
             visible: posterImage.opacity < 1.0
@@ -242,19 +247,19 @@ Item {
             }
         }
 
-        // Title block
+        // Card footer
         ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.leftMargin: 14
             anchors.rightMargin: 14
-            anchors.bottomMargin: root.progress > 0 ? 16 : 12
+            anchors.bottomMargin: 12
             spacing: 3
 
             Text {
                 Layout.fillWidth: true
-                visible: root.libraryName.length > 0
+                visible: !root.titleOnly && root.libraryName.length > 0
                 text: root.libraryName.toUpperCase()
                 color: root.isPlaying ? Theme.accentHover : "#B3FFFFFF"
                 font.pixelSize: 9
@@ -276,23 +281,37 @@ Item {
 
             Text {
                 Layout.fillWidth: true
-                visible: root.infoLine.length > 0
+                visible: !root.titleOnly && root.infoLine.length > 0
                 text: root.infoLine
                 color: "#B8FFFFFF"
                 font.pixelSize: 11
                 elide: Text.ElideRight
             }
+
+            Rectangle {
+                visible: root.progress > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: 4
+                Layout.topMargin: 5
+                color: "#4DFFFFFF"
+
+                Rectangle {
+                    width: parent.width * Math.max(0, Math.min(1, root.progress))
+                    height: parent.height
+                    color: Theme.primary
+                }
+            }
         }
 
         // Bookmarked marker (top-left)
         Rectangle {
-            visible: root.bookmarked
+            visible: !root.titleOnly && root.bookmarked
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.margins: 10
             width: 22
             height: 22
-            color: Theme.accent
+            color: Theme.primary
 
             Text {
                 anchors.centerIn: parent
@@ -310,7 +329,7 @@ Item {
             anchors.margins: 10
             anchors.leftMargin: root.bookmarked ? 38 : 10
             spacing: 6
-            visible: !root.isFolder
+            visible: !root.titleOnly && !root.isFolder
 
             Badge {
                 visible: root.meta.resolution.length > 0
@@ -333,7 +352,7 @@ Item {
 
         // Extension (top-right) / folder tag / live "playing" chip
         Badge {
-            visible: !root.isPlaying && !root.isFolder && !root.showRemove && root.extension.length > 0
+            visible: !root.titleOnly && !root.isPlaying && !root.isFolder && !root.showRemove && root.extension.length > 0
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 10
@@ -342,7 +361,7 @@ Item {
         }
 
         Badge {
-            visible: root.isFolder
+            visible: !root.titleOnly && root.isFolder
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 10
@@ -351,13 +370,13 @@ Item {
         }
 
         Rectangle {
-            visible: root.isPlaying
+            visible: !root.titleOnly && root.isPlaying
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 10
             implicitHeight: 22
             implicitWidth: playingRow.implicitWidth + 16
-            color: Theme.accent
+            color: Theme.primary
 
             RowLayout {
                 id: playingRow
@@ -380,22 +399,6 @@ Item {
             }
         }
 
-        // Watch progress bar
-        Rectangle {
-            visible: root.progress > 0
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: 4
-            color: "#4DFFFFFF"
-
-            Rectangle {
-                width: parent.width * Math.max(0, Math.min(1, root.progress))
-                height: parent.height
-                color: Theme.accent
-            }
-        }
-
         // Now-playing accent
         Rectangle {
             visible: root.isPlaying && root.progress <= 0
@@ -403,7 +406,7 @@ Item {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: 3
-            color: Theme.accent
+            color: Theme.primary
         }
 
         // Frame
@@ -532,7 +535,7 @@ Item {
     }
 
     FluxToolTip {
-        visible: rowMouse.containsMouse && root.title.length > 30
+        visible: !root.titleOnly && rowMouse.containsMouse && root.title.length > 30
         delay: 700
         text: root.title + (root.parentPath.length > 0 ? ("\n" + root.parentPath) : "")
     }

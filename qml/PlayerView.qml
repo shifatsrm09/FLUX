@@ -649,7 +649,7 @@ Rectangle {
                         Text {
                             anchors.centerIn: parent
                             text: "i"
-                            color: infoMouse.containsMouse ? "#17181B" : "#FFFFFF"
+                            color: infoMouse.containsMouse ? Theme.bg : "#FFFFFF"
                             font.pixelSize: 14
                             font.family: "Segoe UI"
                             font.weight: Font.Bold
@@ -685,7 +685,7 @@ Rectangle {
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         background: Rectangle {
             radius: 0
-            color: "#F01B1D22"
+            color: Theme.overlay
             border.color: "#66FFFFFF"
             border.width: 1
         }
@@ -861,7 +861,7 @@ Rectangle {
         y: 118
         implicitHeight: 44
         width: osdRow.implicitWidth + 40
-        color: "#E6101015"
+        color: Theme.overlay
         border.width: 1
         border.color: "#26FFFFFF"
         opacity: root.osdVisible ? 1.0 : 0.0
@@ -913,9 +913,9 @@ Rectangle {
         width: Math.min(root.width - 64, 460)
         implicitHeight: errorColumn.implicitHeight + 56
         height: implicitHeight
-        color: "#F2101015"
+        color: Theme.overlay
         border.width: 1
-        border.color: "#33FF5D5D"
+        border.color: Theme.alpha(Theme.danger, 0.2)
 
         ColumnLayout {
             id: errorColumn
@@ -930,7 +930,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 56
                 implicitHeight: 56
-                color: "#26FF5D5D"
+                color: Theme.alpha(Theme.danger, 0.15)
 
                 FluxIcon {
                     anchors.centerIn: parent

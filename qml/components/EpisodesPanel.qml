@@ -48,9 +48,9 @@ Item {
 
         Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
 
-        color: "#F01E1F22" // Discord dark theme background
+        color: Theme.overlay // Discord dark theme background
         border.width: 1
-        border.color: "#35373C"
+        border.color: Theme.surfaceHi
 
         // Prevent clicks and wheel scrolls in the drawer from bubbling to the player underneath
         MouseArea {
@@ -106,7 +106,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 height: 1
-                color: "#35373C"
+                color: Theme.surfaceHi
             }
 
             // Episode List
@@ -157,8 +157,8 @@ Item {
                     width: epList.width
                     height: 64
                     color: epMouse.containsMouse
-                           ? (isCurrent ? "#335865F2" : "#1FFFFFFF")
-                           : (isCurrent ? "#265865F2" : "#10FFFFFF")
+                           ? (isCurrent ? Theme.alpha(Theme.accent, 0.2) : "#1FFFFFFF")
+                           : (isCurrent ? Theme.accentSoft : "#10FFFFFF")
                     border.width: isCurrent ? 1.5 : (epMouse.containsMouse ? 1 : 0)
                     border.color: isCurrent ? Theme.accentHover : "#2EFFFFFF"
 
@@ -175,7 +175,7 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 38
                             Layout.preferredHeight: 38
-                            color: epItem.isCurrent ? Theme.accent : (epItem.isUpNext ? "#265865F2" : "#14FFFFFF")
+                            color: epItem.isCurrent ? Theme.primary : (epItem.isUpNext ? Theme.accentSoft : "#14FFFFFF")
 
                             Equalizer {
                                 anchors.centerIn: parent
@@ -216,7 +216,7 @@ Item {
                                     visible: epItem.isCurrent
                                     implicitHeight: 18
                                     implicitWidth: nowPlayingText.implicitWidth + 10
-                                    color: Theme.accent
+                                    color: Theme.primary
 
                                     Text {
                                         id: nowPlayingText
@@ -233,7 +233,7 @@ Item {
                                     visible: epItem.isUpNext
                                     implicitHeight: 18
                                     implicitWidth: upNextText.implicitWidth + 10
-                                    color: "#335865F2"
+                                    color: Theme.alpha(Theme.accent, 0.2)
 
                                     Text {
                                         id: upNextText
@@ -284,7 +284,7 @@ Item {
                                 anchors.horizontalCenterOffset: 1
                                 name: "play"
                                 size: 14
-                                color: "#1E1F22"
+                                color: Theme.bg
                             }
                         }
                     }

@@ -46,15 +46,15 @@ Popup {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 64
                 implicitHeight: 64
-                color: "#26FF9D00"
+                color: Theme.alpha(Theme.warning, 0.15)
                 border.width: 1
-                border.color: "#66FF9D00"
+                border.color: Theme.alpha(Theme.warning, 0.4)
 
                 FluxIcon {
                     anchors.centerIn: parent
                     name: "alert"
                     size: 30
-                    color: "#FFAA00"
+                    color: Theme.warning
                 }
             }
 

@@ -3,7 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "Theme.js" as Theme
 
-// Pill button.  variant: "primary" (red) | "secondary" (frosted) | "ghost"
+// Button variants: primary, secondary, danger and ghost.
 //   FluxButton { text: "Search"; iconName: "search"; onClicked: ... }
 Button {
     id: control
@@ -26,15 +26,15 @@ Button {
     background: Rectangle {
         color: {
             if (control.variant === "primary") {
-                return control.down ? Theme.accentPressed
-                                    : (control.hovered ? Theme.accentHover : Theme.accent)
+                return control.down ? Theme.primaryPressed
+                                    : (control.hovered ? Theme.primaryHover : Theme.primary)
             }
             if (control.variant === "danger") {
-                return control.down ? "#C73034"
-                                    : (control.hovered ? "#D83A3E" : Theme.danger)
+                return control.down ? Theme.dangerPressed
+                                    : (control.hovered ? Theme.dangerHover : Theme.dangerFill)
             }
             if (control.variant === "secondary") {
-                return control.down ? "#40FFFFFF" : (control.hovered ? "#33FFFFFF" : "#24FFFFFF")
+                return control.down ? Theme.secondaryPressed : (control.hovered ? Theme.secondaryHover : Theme.secondary)
             }
             return control.hovered ? "#1FFFFFFF" : "transparent"
         }

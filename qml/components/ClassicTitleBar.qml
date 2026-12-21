@@ -5,7 +5,7 @@ import QtQuick.Window
 import "Theme.js" as Theme
 
 // Frameless-window title bar styled as a streaming-service nav bar.
-//  - translucent gradient over hero content, solid once the page scrolls
+//  - black navigation bar with a sliding section indicator
 //  - overlayMode (player): brand/nav fade out, only window controls remain
 Item {
     id: root
@@ -16,7 +16,6 @@ Item {
     property bool nowPlayingNeedsMedia: false
     property string nowPlayingWarning: ""
 
-    property bool solid: false          // opaque background (scrolled / results page)
     property bool overlayMode: false    // player mode: transparent, window controls only
     property bool shown: true           // fade whole bar in / out
     property int downloadBadge: 0
@@ -42,12 +41,10 @@ Item {
     signal downloadsClicked()
     signal closePopupsRequested()
 
-    // Steam-style text link in the titlebar
     component NavLink: Item {
         id: navLink
 
         property string label: ""
-        property bool current: false
         property bool locked: false          // grayed out and not usable right now
         property string lockedTip: ""
         signal clicked()
@@ -62,11 +59,10 @@ Item {
             id: navText
             anchors.centerIn: parent
             text: navLink.label
-            color: (!navLink.locked && (navLink.current || navMouse.containsMouse)) ? "#FFFFFF" : "#C5C3C0"
+            color: Theme.textDim
             font.pixelSize: 12
-            font.weight: navLink.current ? Font.DemiBold : Font.Normal
+            font.weight: Font.Bold
 
-            Behavior on color { ColorAnimation { duration: 120 } }
         }
 
         MouseArea {
@@ -140,34 +136,14 @@ Item {
     }
     // ---- Backgrounds ---------------------------------------------------------
 
-    // Soft gradient scrim (transparent nav over hero)
+    // Keep the player overlay transparent so video remains unobstructed.
     Rectangle {
         anchors.fill: parent
-        opacity: (root.solid || root.overlayMode) ? 0.0 : 1.0
-
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#E6171d25" }
-            GradientStop { position: 1.0; color: "#00171d25" }
-        }
-
-        Behavior on opacity { NumberAnimation { duration: 240 } }
-    }
-
-    // Solid bar with hairline
-    Rectangle {
-        anchors.fill: parent
-        color: "#F2171d25"
-        opacity: (root.solid && !root.overlayMode) ? 1.0 : 0.0
+        color: Theme.bg
+        opacity: root.overlayMode ? 0.0 : 1.0
 
         Behavior on opacity { NumberAnimation { duration: 240 } }
 
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: 1
-            color: Theme.border
-        }
     }
 
     // ---- Drag / double-click maximize area -------------------------------------
@@ -237,7 +213,7 @@ Item {
                 Text {
                     id: logoText
                     text: "FLUX"
-                    color: (fluxMenu.opened || fluxMouse.containsMouse) ? "#FFFFFF" : "#C5C3C0"
+                    color: (fluxMenu.opened || fluxMouse.containsMouse) ? "#FFFFFF" : Theme.textDim
                     font.pixelSize: 12
                     font.weight: Font.DemiBold
                     Layout.alignment: Qt.AlignVCenter
@@ -284,9 +260,9 @@ Item {
                 }
 
                 background: Rectangle {
-                    color: "#3D4450"
+                    color: Theme.bgRaised
                     border.width: 1
-                    border.color: "#171D25"
+                    border.color: Theme.borderHi
                 }
 
                 contentItem: ColumnLayout {
@@ -297,7 +273,7 @@ Item {
                         visible: !!fluxUpdater
                         Layout.fillWidth: true
                         implicitHeight: 31
-                        color: optUpdateMouse.containsMouse ? "#212B3B" : "transparent"
+                        color: optUpdateMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
                         RowLayout {
                             anchors.fill: parent
@@ -306,7 +282,7 @@ Item {
 
                             Text {
                                 text: "Check for Client Updates..."
-                                color: optUpdateMouse.containsMouse ? "#FFFFFF" : "#DCDEDF"
+                                color: optUpdateMouse.containsMouse ? "#FFFFFF" : Theme.textDim
                                 font.pixelSize: 13
                                 font.weight: Font.Normal
                                 font.family: Theme.fontFamily
@@ -336,14 +312,14 @@ Item {
                         implicitHeight: 1
                         Layout.topMargin: 3
                         Layout.bottomMargin: 3
-                        color: "#67707B"
+                        color: Theme.borderHi
                     }
 
                     // Option 2: Settings
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 31
-                        color: optSettingsMouse.containsMouse ? "#212B3B" : "transparent"
+                        color: optSettingsMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
                         RowLayout {
                             anchors.fill: parent
@@ -352,7 +328,7 @@ Item {
 
                             Text {
                                 text: "Settings"
-                                color: optSettingsMouse.containsMouse ? "#FFFFFF" : "#DCDEDF"
+                                color: optSettingsMouse.containsMouse ? "#FFFFFF" : Theme.textDim
                                 font.pixelSize: 13
                                 font.weight: Font.Normal
                                 font.family: Theme.fontFamily
@@ -378,14 +354,14 @@ Item {
                         implicitHeight: 1
                         Layout.topMargin: 3
                         Layout.bottomMargin: 3
-                        color: "#67707B"
+                        color: Theme.borderHi
                     }
 
                     // Option 3: Exit
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 31
-                        color: optExitMouse.containsMouse ? "#212B3B" : "transparent"
+                        color: optExitMouse.containsMouse ? Theme.surfaceHover : "transparent"
 
                         RowLayout {
                             anchors.fill: parent
@@ -394,7 +370,7 @@ Item {
 
                             Text {
                                 text: "Exit"
-                                color: optExitMouse.containsMouse ? "#FFFFFF" : "#DCDEDF"
+                                color: optExitMouse.containsMouse ? "#FFFFFF" : Theme.textDim
                                 font.pixelSize: 13
                                 font.weight: Font.Normal
                                 font.family: Theme.fontFamily
@@ -422,12 +398,13 @@ Item {
 
         // Primary navigation items (existing buttons from FLUX)
         RowLayout {
+            id: navRow
             Layout.alignment: Qt.AlignVCenter
             spacing: 16
 
             NavLink {
+                id: homeNavItem
                 label: "Home"
-                current: root.section === "home"
                 onClicked: root.homeClicked()
             }
 
@@ -445,18 +422,16 @@ Item {
                     FluxIcon {
                         name: "search"
                         size: 13
-                        color: (root.section === "search" || searchNavMouse.containsMouse) ? "#FFFFFF" : "#C5C3C0"
+                        color: Theme.textDim
                         Layout.alignment: Qt.AlignVCenter
-                        Behavior on color { ColorAnimation { duration: 120 } }
                     }
 
                     Text {
                         Layout.alignment: Qt.AlignVCenter
                         text: "Search"
-                        color: (root.section === "search" || searchNavMouse.containsMouse) ? "#FFFFFF" : "#C5C3C0"
+                        color: Theme.textDim
                         font.pixelSize: 12
-                        font.weight: root.section === "search" ? Font.DemiBold : Font.Normal
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        font.weight: Font.Bold
                     }
                 }
 
@@ -476,19 +451,39 @@ Item {
             }
 
             NavLink {
+                id: bookmarksNavItem
                 label: "Bookmarks"
-                current: root.section === "bookmarks"
                 onClicked: root.bookmarksClicked()
             }
 
             NavLink {
+                id: libraryNavItem
                 label: "Library"
-                current: root.section === "library"
                 locked: root.offlineLocked
                 lockedTip: "Leave Teleparty to access library"
                 onClicked: root.libraryClicked()
             }
         }
+    }
+
+    // Outside the layout so the indicator never shifts the links.
+    Rectangle {
+        readonly property Item tab: root.section === "home" ? homeNavItem
+                                  : root.section === "search" ? searchNavItem
+                                  : root.section === "bookmarks" ? bookmarksNavItem
+                                  : root.section === "library" ? libraryNavItem : null
+        visible: tab !== null && brandRow.visible
+        opacity: brandRow.opacity
+        z: 3
+        anchors.verticalCenter: brandRow.verticalCenter
+        anchors.verticalCenterOffset: 10
+        x: brandRow.x + navRow.x + (tab ? tab.x : 0) + 4
+        width: tab ? Math.max(0, tab.width - 8) : 0
+        height: 2
+        color: "#8275F0"
+
+        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     }
 
     // ---- Right: now playing, dev tools, window controls ----
@@ -511,14 +506,14 @@ Item {
             implicitHeight: 24
             implicitWidth: nowPlayingRow.implicitWidth + 18
             color: (window && window.partyServerMismatch)
-                   ? (nowPlayingMouse.containsMouse ? "#70D97706" : "#55B45309")
+                   ? Theme.alpha(Theme.warning, nowPlayingMouse.containsMouse ? 0.25 : 0.15)
                    : (root.nowPlayingNeedsMedia
-                      ? (nowPlayingMouse.containsMouse ? "#70A9212B" : "#55A9212B")
-                      : (nowPlayingMouse.containsMouse ? "#405865F2" : Theme.accentSoft))
+                      ? Theme.alpha(Theme.danger, nowPlayingMouse.containsMouse ? 0.25 : 0.15)
+                      : (nowPlayingMouse.containsMouse ? Theme.alpha(Theme.accent, 0.25) : Theme.accentSoft))
             border.width: 1
             border.color: (window && window.partyServerMismatch)
-                          ? "#FFF59E0B"
-                          : (root.nowPlayingNeedsMedia ? "#FFFF6573" : Theme.accentRing)
+                          ? Theme.warning
+                          : (root.nowPlayingNeedsMedia ? Theme.danger : Theme.accentRing)
 
             Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -531,7 +526,7 @@ Item {
                     visible: !!(window && window.partyServerMismatch)
                     name: "alert"
                     size: 13
-                    color: "#FBBF24"
+                    color: Theme.warning
                     Layout.alignment: Qt.AlignVCenter
                 }
 
@@ -554,8 +549,8 @@ Item {
                         return root.nowPlayingNeedsMedia ? "Add local file" : "Now Playing"
                     }
                     color: (window && window.partyServerMismatch)
-                           ? "#FFFDE68A"
-                           : (root.nowPlayingNeedsMedia ? "#FFFF9AA2" : Theme.text)
+                           ? Theme.warning
+                           : (root.nowPlayingNeedsMedia ? Theme.danger : Theme.text)
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
                     Layout.alignment: Qt.AlignVCenter
@@ -594,14 +589,15 @@ Item {
             implicitHeight: 24
             implicitWidth: telepartyRow.implicitWidth + 18
             color: {
-                if (telepartyButton.st === "joined") return telepartyMouse.containsMouse ? "#4046D369" : "#2646D369"
-                if (telepartyButton.st !== "idle") return telepartyMouse.containsMouse ? "#40F5B83D" : "#26F5B83D"
-                return (telepartyMouse.containsMouse || telepartyMenu.opened) ? "#33FFFFFF" : "#1FFFFFFF"
+                const hovered = telepartyMouse.containsMouse || telepartyMenu.opened
+                if (telepartyButton.st === "idle") return hovered ? Theme.secondaryHover : Theme.secondary
+                const tint = telepartyButton.st === "joined" ? Theme.success : Theme.warning
+                return Theme.alpha(tint, hovered ? 0.25 : 0.15)
             }
             border.width: 1
             border.color: {
-                if (telepartyButton.st === "joined") return "#6646D369"
-                if (telepartyButton.st !== "idle") return "#66F5B83D"
+                if (telepartyButton.st === "joined") return Theme.alpha(Theme.success, 0.4)
+                if (telepartyButton.st !== "idle") return Theme.alpha(Theme.warning, 0.4)
                 return Theme.border
             }
 
@@ -681,7 +677,7 @@ Item {
                 name: "download"
                 size: 18
                 strokeWidth: 2.0
-                color: (dlMouse.containsMouse || root.downloadsOpen) ? "#FFFFFF" : "#C5C3C0"
+                color: (dlMouse.containsMouse || root.downloadsOpen) ? "#FFFFFF" : Theme.textDim
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
 
@@ -693,9 +689,9 @@ Item {
                 anchors.topMargin: -3
                 implicitWidth: Math.max(14, dlBadgeText.implicitWidth + 6)
                 implicitHeight: 14
-                color: Theme.accent
+                color: Theme.primary
                 border.width: 1
-                border.color: "#171d25"
+                border.color: Theme.bg
 
                 Text {
                     id: dlBadgeText
@@ -715,9 +711,9 @@ Item {
                 anchors.topMargin: 1
                 width: 7
                 height: 7
-                color: "#FF4D5E"
+                color: Theme.danger
                 border.width: 1
-                border.color: "#171d25"
+                border.color: Theme.bg
             }
 
             MouseArea {
@@ -759,7 +755,7 @@ Item {
                     Rectangle {
                         width: 3
                         height: 3
-                        color: (moreMouse.containsMouse || updateMenu.opened) ? "#FFFFFF" : "#B4B4BF"
+                        color: (moreMouse.containsMouse || updateMenu.opened) ? "#FFFFFF" : Theme.textDim
                     }
                 }
             }
@@ -775,7 +771,7 @@ Item {
                 height: 9
                 color: Theme.accent
                 border.width: 1
-                border.color: "#0A0A0D"
+                border.color: Theme.bg
             }
 
             MouseArea {
@@ -821,7 +817,7 @@ Item {
                 anchors.centerIn: parent
                 width: 10
                 height: 1
-                color: minMouse.containsMouse ? "#FFFFFF" : "#B4B4BF"
+                color: minMouse.containsMouse ? "#FFFFFF" : Theme.textDim
             }
 
             MouseArea {
@@ -851,7 +847,7 @@ Item {
                     anchors.fill: parent
                     color: "transparent"
                     border.width: 1
-                    border.color: maxMouse.containsMouse ? "#FFFFFF" : "#B4B4BF"
+                    border.color: maxMouse.containsMouse ? "#FFFFFF" : Theme.textDim
                 }
 
                 // Maximized state: two overlapping squares (back square drawn as an L)
@@ -861,19 +857,19 @@ Item {
 
                     Rectangle {
                         x: 2; y: 0; width: 8; height: 1
-                        color: maxMouse.containsMouse ? "#FFFFFF" : "#B4B4BF"
+                        color: maxMouse.containsMouse ? "#FFFFFF" : Theme.textDim
                     }
 
                     Rectangle {
                         x: 9; y: 0; width: 1; height: 8
-                        color: maxMouse.containsMouse ? "#FFFFFF" : "#B4B4BF"
+                        color: maxMouse.containsMouse ? "#FFFFFF" : Theme.textDim
                     }
 
                     Rectangle {
                         x: 0; y: 2; width: 8; height: 8
                         color: "transparent"
                         border.width: 1
-                        border.color: maxMouse.containsMouse ? "#FFFFFF" : "#B4B4BF"
+                        border.color: maxMouse.containsMouse ? "#FFFFFF" : Theme.textDim
                     }
                 }
             }
@@ -890,7 +886,7 @@ Item {
         Rectangle {
             Layout.preferredWidth: 46
             Layout.fillHeight: true
-            color: closeMouse.containsPress ? "#B91C1C" : (closeMouse.containsMouse ? "#E81123" : "transparent")
+            color: closeMouse.containsPress ? Theme.dangerPressed : (closeMouse.containsMouse ? Theme.dangerHover : "transparent")
 
             Item {
                 anchors.centerIn: parent
@@ -903,7 +899,7 @@ Item {
                     height: 1.2
                     rotation: 45
                     antialiasing: true
-                    color: closeMouse.containsMouse ? "#FFFFFF" : "#B4B4BF"
+                    color: closeMouse.containsMouse ? "#FFFFFF" : Theme.textDim
                 }
 
                 Rectangle {
@@ -912,7 +908,7 @@ Item {
                     height: 1.2
                     rotation: -45
                     antialiasing: true
-                    color: closeMouse.containsMouse ? "#FFFFFF" : "#B4B4BF"
+                    color: closeMouse.containsMouse ? "#FFFFFF" : Theme.textDim
                 }
             }
 

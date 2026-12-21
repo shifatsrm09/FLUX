@@ -130,7 +130,7 @@ Popup {
                     color: Theme.text
                     font.pixelSize: 13
                     selectedTextColor: "#FFFFFF"
-                    selectionColor: Theme.accent
+                    selectionColor: Theme.primary
                     background: null
                     verticalAlignment: TextInput.AlignVCenter
 
@@ -245,7 +245,7 @@ Popup {
                     color: Theme.text
                     font.pixelSize: 13
                     selectedTextColor: "#FFFFFF"
-                    selectionColor: Theme.accent
+                    selectionColor: Theme.primary
                     background: null
                     verticalAlignment: TextInput.AlignVCenter
 

@@ -91,7 +91,7 @@ Item {
                         anchors.centerIn: parent
                         width: Math.round(parent.width * 2.2)
                         height: width
-                        color: root.effectiveIsEpisode ? "#105865F2" : "#12FFFFFF"
+                        color: root.effectiveIsEpisode ? Theme.alpha(Theme.accent, 0.06) : "#12FFFFFF"
                         z: -1
                     }
 

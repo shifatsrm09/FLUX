@@ -57,7 +57,7 @@ Menu {
 
         contentItem: Text {
             text: entry.text
-            color: entry.enabled ? (entry.highlighted ? "#FFFFFF" : (entry.tint !== Theme.text ? entry.tint : "#DCDEDF")) : "#67707B"
+            color: entry.enabled ? (entry.highlighted ? "#FFFFFF" : (entry.tint !== Theme.text ? entry.tint : Theme.textDim)) : Theme.borderHi
             font.pixelSize: 13
             font.weight: Font.Normal
             font.family: Theme.fontFamily
@@ -67,7 +67,7 @@ Menu {
 
         background: Rectangle {
             radius: 0
-            color: entry.highlighted ? "#212B3B" : "transparent"
+            color: entry.highlighted ? Theme.surfaceHover : "transparent"
         }
     }
 
@@ -79,15 +79,15 @@ Menu {
             anchors.centerIn: parent
             width: parent.width
             height: 1
-            color: "#67707B"
+            color: Theme.borderHi
         }
     }
 
     background: Rectangle {
         implicitWidth: 238
-        color: "#3D4450"
+        color: Theme.bgRaised
         border.width: 1
-        border.color: "#171D25"
+        border.color: Theme.borderHi
     }
 
     Entry {

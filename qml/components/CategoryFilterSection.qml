@@ -204,9 +204,9 @@ Item {
 
             width: root.colWidth
             height: root.rowHeight
-            color: itemMouse.containsMouse ? Theme.surfaceHi : Theme.surface
+            color: itemMouse.containsMouse ? Theme.surfaceHi : Theme.searchSurface
             border.width: 1
-            border.color: itemMouse.containsMouse ? Theme.borderHi : Theme.border
+            border.color: itemMouse.containsMouse ? Theme.borderHi : Theme.searchBorder
 
             Behavior on color { ColorAnimation { duration: 120 } }
             Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -220,7 +220,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: item.modelData.name
-                    color: item.isSelected ? Theme.text : Theme.textDim
+                    color: item.isSelected ? Theme.textDim : Theme.textMute
                     font.pixelSize: 13
                     elide: Text.ElideRight
                 }
@@ -230,8 +230,8 @@ Item {
                     visible: item.isSelected
                     text: "\u2713"
                     color: Theme.accentHover
-                    font.pixelSize: 16
-                    font.weight: Font.Bold
+                    font.pixelSize: 14
+                    font.weight: Font.Medium
                 }
             }
 
@@ -275,9 +275,9 @@ Item {
                 id: categoriesToggleBtn
                 implicitHeight: 36
                 implicitWidth: catBtnInner.implicitWidth + 32
-                color: catBtnMouse.containsMouse ? Theme.surfaceHi : (root.isExpanded ? Theme.surfaceTop : Theme.surface)
+                color: catBtnMouse.containsMouse ? Theme.surfaceHover : (root.isExpanded ? Theme.surfaceHi : Theme.surface)
                 border.width: 1
-                border.color: catBtnMouse.containsMouse ? Theme.accent : (root.isExpanded ? Theme.accentRing : Theme.border)
+                border.color: catBtnMouse.containsMouse ? Theme.accent : (root.isExpanded ? Theme.borderHi : Theme.border)
 
                 Behavior on color { ColorAnimation { duration: 120 } }
                 Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -291,7 +291,7 @@ Item {
                         text: (root.searchManager && !root.searchManager.isAllSelected)
                               ? ("Categories (" + root.searchManager.selectedCount + ")")
                               : "Categories"
-                        color: catBtnMouse.containsMouse ? "#FFFFFF" : Theme.text
+                        color: catBtnMouse.containsMouse ? Theme.text : Theme.searchHeading
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
                     }
@@ -346,11 +346,11 @@ Item {
 
                     width: root.colWidth
                     height: root.rowHeight
-                    color: allStandaloneMouse.containsMouse ? Theme.surfaceHi : Theme.surface
+                    color: allStandaloneMouse.containsMouse ? Theme.surfaceHi : Theme.searchSurface
                     border.width: 1
                     border.color: allStandaloneMouse.containsMouse
                                   ? Theme.borderHi
-                                  : (isSelected ? Theme.accentRing : Theme.border)
+                                  : (isSelected ? Theme.borderHi : Theme.searchBorder)
 
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -364,7 +364,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: "All Categories"
-                            color: allStandaloneCard.isSelected ? Theme.text : Theme.textDim
+                            color: allStandaloneCard.isSelected ? Theme.textDim : Theme.textMute
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
                             elide: Text.ElideRight
@@ -375,8 +375,8 @@ Item {
                             visible: allStandaloneCard.isSelected
                             text: "\u2713"
                             color: Theme.accentHover
-                            font.pixelSize: 16
-                            font.weight: Font.Bold
+                            font.pixelSize: 14
+                            font.weight: Font.Medium
                         }
                     }
 
@@ -432,9 +432,9 @@ Item {
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: groupColumn.modelData.title
-                                    color: Theme.text
+                                    color: Theme.searchHeading
                                     font.pixelSize: 14
-                                    font.weight: Font.Bold
+                                    font.weight: Font.DemiBold
                                     elide: Text.ElideRight
                                 }
                             }

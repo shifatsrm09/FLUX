@@ -26,7 +26,7 @@ Item {
     property string query: ""
 
     readonly property bool searching: root.query.trim().length > 0
-    readonly property real pageMargin: Math.max(32, Math.round((root.width - 1240) / 2))
+    readonly property real pageMargin: 32
 
     // Ask the app to play a file (a file:// URL)
     signal playRequested(string url, string title)
@@ -395,9 +395,9 @@ Item {
         ListView {
             id: libraryListView
 
-            readonly property int targetCardW: 172
+            readonly property int targetCardW: 160
             readonly property int columns: Math.max(2, Math.floor((width + 14) / (targetCardW + 14)))
-            readonly property real cardW: Math.floor((width - (columns - 1) * 14) / columns)
+            readonly property real cardW: Math.max(1, Math.floor((width - (columns - 1) * 14) / columns))
             readonly property real cardH: Math.round(cardW * 1.5)
 
             Layout.fillWidth: true
@@ -568,9 +568,9 @@ Item {
 
         background: Rectangle {
             implicitWidth: 238
-            color: "#3D4450"
+            color: Theme.bgRaised
             border.width: 1
-            border.color: "#171D25"
+            border.color: Theme.borderHi
         }
 
         component BgEntry: MenuItem {
@@ -584,7 +584,7 @@ Item {
 
             contentItem: Text {
                 text: bEntry.text
-                color: bEntry.enabled ? (bEntry.highlighted ? "#FFFFFF" : (bEntry.tint !== Theme.text ? bEntry.tint : "#DCDEDF")) : "#67707B"
+                color: bEntry.enabled ? (bEntry.highlighted ? "#FFFFFF" : (bEntry.tint !== Theme.text ? bEntry.tint : Theme.textDim)) : Theme.borderHi
                 font.pixelSize: 13
                 font.weight: Font.Normal
                 font.family: Theme.fontFamily
@@ -594,7 +594,7 @@ Item {
 
             background: Rectangle {
                 radius: 0
-                color: bEntry.highlighted ? "#212B3B" : "transparent"
+                color: bEntry.highlighted ? Theme.surfaceHover : "transparent"
             }
         }
 
@@ -625,7 +625,7 @@ Item {
                 anchors.centerIn: parent
                 width: parent.width
                 height: 1
-                color: "#67707B"
+                color: Theme.borderHi
             }
         }
 
@@ -912,9 +912,9 @@ Item {
                 Rectangle {
                     implicitWidth: 52
                     implicitHeight: 52
-                    color: "#26F23F43"
+                    color: Theme.alpha(Theme.danger, 0.15)
                     border.width: 1
-                    border.color: "#66F23F43"
+                    border.color: Theme.alpha(Theme.danger, 0.4)
 
                     FluxIcon {
                         anchors.centerIn: parent
@@ -984,7 +984,7 @@ Item {
         anchors.bottomMargin: 32
         implicitHeight: 38
         implicitWidth: toastText.implicitWidth + 32
-        color: "#F01E1F22"
+        color: Theme.overlay
         border.width: 1
         border.color: Theme.borderHi
         z: 100

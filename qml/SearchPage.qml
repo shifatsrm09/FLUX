@@ -15,16 +15,6 @@ Item {
 
     signal playMediaRequested(var url, var title, var altUrl)
 
-    function watchedTimeLabel(milliseconds) {
-        var totalSeconds = Math.floor(milliseconds / 1000)
-        var totalMinutes = Math.floor(milliseconds / 60000)
-        var hours = Math.floor(totalMinutes / 60)
-        var minutes = totalMinutes % 60
-        if (hours > 0) return "Watched " + hours + "h " + minutes + "m"
-        if (totalMinutes === 0) return "Watched " + totalSeconds + " sec"
-        return "Watched " + totalMinutes + " min"
-    }
-
     // Downloads: a single file goes to Individuals, a folder (pack) goes to Series
     function startDownload(url, title, isPack) {
         if (!fluxDownloads) return
@@ -61,8 +51,7 @@ Item {
     readonly property bool showResults: root.showSearch
     readonly property bool showBrowser: root.browsing
 
-    readonly property bool navSolid: showPackages || root.showSearch || root.browsing || root.bookmarksOpen || homeFlick.contentY > 24
-    readonly property real pageMargin: Math.max(32, Math.round((root.width - 1240) / 2))
+    readonly property real pageMargin: 32
 
     onShowSearchChanged: {
         if (showSearch) {
@@ -76,13 +65,14 @@ Item {
 
         property bool active: false
 
-        readonly property int cols: Math.max(2, Math.floor((width + 14) / (172 + 14)))
-        readonly property real cellW: Math.floor((width - (cols - 1) * 14) / cols)
+        readonly property int cols: Math.max(2, Math.floor((width + 14) / (160 + 14)))
+        readonly property real cellW: Math.max(1, Math.floor((width - (cols - 1) * 14) / cols))
 
         spacing: 14
 
         Repeater {
-            model: 12
+            // Keep the tile count independent of the Flow's implicit size.
+            model: skel.active ? 12 : 0
 
             delegate: Rectangle {
                 width: skel.cellW
@@ -134,10 +124,13 @@ Item {
                             + 48
 
             readonly property real availableWidth: Math.max(300, width - root.pageMargin * 2)
-            readonly property int targetCardW: 172
-            readonly property int cols: Math.max(2, Math.floor((availableWidth + 14) / (targetCardW + 14)))
-            readonly property real cardW: Math.floor((availableWidth - (cols - 1) * 14) / cols)
-            readonly property real cardH: Math.round(cardW * 1.5)
+            readonly property int targetCardW: 160
+            // Each poster has a 7px inset. Adjacent tiles already leave a 14px gap.
+            readonly property int posterInset: 7
+            readonly property real posterRowWidth: availableWidth + 2 * posterInset
+            readonly property int posterColumns: Math.max(2, Math.floor(posterRowWidth / targetCardW))
+            readonly property real posterWidth: Math.floor(posterRowWidth / posterColumns)
+            readonly property real posterHeight: Math.round(posterWidth * 1.5)
             readonly property real continueOffset: continueSection.visible ? continueSection.height : 0
 
             // ---- Continue Watching -------------------------------------------------------
@@ -146,7 +139,7 @@ Item {
 
                 y: 0
                 width: homeColumn.width
-                height: continueList.count > 0 ? (root.topInset + 16 + continueHeader.height + 6 + continueList.height + 24) : 0
+                height: continueList.count > 0 ? continueList.y + continueList.height + 4 : 0
                 visible: continueList.count > 0
 
                 RowLayout {
@@ -171,7 +164,7 @@ Item {
                         iconSize: 18
                         implicitWidth: 36
                         implicitHeight: 36
-                        filled: true
+                        background: null
                         tip: "Scroll left"
                         tipAbove: false
                         visible: continueList.contentWidth > continueList.width
@@ -184,7 +177,7 @@ Item {
                         iconSize: 18
                         implicitWidth: 36
                         implicitHeight: 36
-                        filled: true
+                        background: null
                         tip: "Scroll right"
                         tipAbove: false
                         visible: continueList.contentWidth > continueList.width
@@ -196,10 +189,10 @@ Item {
                 ListView {
                     id: continueList
 
-                    x: root.pageMargin - 7
+                    x: root.pageMargin - homeColumn.posterInset
                     y: continueHeader.y + continueHeader.height + 6
-                    width: parent.width - root.pageMargin * 2 + 14
-                    height: homeColumn.cardH
+                    width: homeColumn.posterRowWidth
+                    height: homeColumn.posterHeight
                     orientation: ListView.Horizontal
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
@@ -228,8 +221,8 @@ Item {
                         required property var modelData
                         required property int index
 
-                        width: homeColumn.cardW
-                        height: homeColumn.cardH
+                        width: homeColumn.posterWidth
+                        height: homeColumn.posterHeight
                         title: modelData.title
                         playUrl: modelData.url
                         posterUrl: modelData.posterUrl || ""
@@ -237,7 +230,7 @@ Item {
                         progress: modelData.fraction
                         watched: modelData.watched === true
                         showRemove: modelData.isFolder !== true
-                        extraInfo: (modelData.positionMs > 0) ? root.watchedTimeLabel(modelData.positionMs) : (modelData.watched === true ? "Completed" : "")
+                        titleOnly: true
                         introDelay: Math.min(index, 8) * 45
 
                         onPlayRequested: function(url, itemTitle) {
@@ -272,13 +265,14 @@ Item {
                     font.bold: true
                 }
                 Row {
-                    spacing: 14
+                    x: -homeColumn.posterInset
+                    spacing: 0
                     Repeater {
                         model: packageContents.covers
                         delegate: SearchResultCard {
                             required property var modelData
-                            width: homeColumn.cardW
-                            height: homeColumn.cardH
+                            width: homeColumn.posterWidth
+                            height: homeColumn.posterHeight
                             title: modelData.title
                             posterUrl: modelData.poster
                             isFolder: true
@@ -311,9 +305,9 @@ Item {
                 }
 
                 readonly property real availableWidth: homeColumn.availableWidth
-                readonly property int trendingCols: homeColumn.cols
-                readonly property real trendingCardW: homeColumn.cardW
-                readonly property real trendingCardH: homeColumn.cardH
+                readonly property int trendingCols: homeColumn.posterColumns
+                readonly property real trendingCardW: homeColumn.posterWidth
+                readonly property real trendingCardH: homeColumn.posterHeight
 
                 ColumnLayout {
                     id: trendingLayout
@@ -400,17 +394,22 @@ Item {
                     // Skeleton loader while fetching
                     Grid {
                         Layout.fillWidth: true
+                        Layout.leftMargin: -homeColumn.posterInset
+                        Layout.rightMargin: -homeColumn.posterInset
                         columns: trendingSection.trendingCols
-                        columnSpacing: 14
-                        rowSpacing: 14
+                        spacing: 0
                         visible: (fluxSearch && fluxSearch.isTrendingLoading && (!fluxSearch.trending || fluxSearch.trending.length === 0))
 
                         Repeater {
                             model: trendingSection.trendingCols * 2
-                            delegate: Rectangle {
+                            delegate: Item {
                                 width: trendingSection.trendingCardW
                                 height: trendingSection.trendingCardH
-                                color: Theme.surface
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.margins: homeColumn.posterInset
+                                    color: Theme.surface
+                                }
 
                                 SequentialAnimation on opacity {
                                     loops: Animation.Infinite
@@ -425,9 +424,10 @@ Item {
                     Grid {
                         id: trendingGrid
                         Layout.fillWidth: true
+                        Layout.leftMargin: -homeColumn.posterInset
+                        Layout.rightMargin: -homeColumn.posterInset
                         columns: trendingSection.trendingCols
-                        columnSpacing: 14
-                        rowSpacing: 14
+                        spacing: 0
                         visible: !(fluxSearch && fluxSearch.isTrendingLoading && (!fluxSearch.trending || fluxSearch.trending.length === 0))
 
                         Repeater {
@@ -545,9 +545,9 @@ Item {
                 }
 
                 readonly property real availableWidth: homeColumn.availableWidth
-                readonly property int picksCols: homeColumn.cols
-                readonly property real picksCardW: homeColumn.cardW
-                readonly property real picksCardH: homeColumn.cardH
+                readonly property int picksCols: homeColumn.posterColumns
+                readonly property real picksCardW: homeColumn.posterWidth
+                readonly property real picksCardH: homeColumn.posterHeight
 
                 readonly property var rawTopPicks: TopPicksData.topPicks
 
@@ -678,9 +678,11 @@ Item {
                     Grid {
                         id: topPicksGrid
                         Layout.fillWidth: true
+                        Layout.leftMargin: -homeColumn.posterInset
+                        Layout.rightMargin: -homeColumn.posterInset
                         columns: topPicksSection.picksCols
-                        columnSpacing: 14
-                        rowSpacing: 14
+                        columnSpacing: 0
+                        rowSpacing: 0
 
                         Repeater {
                             model: {
@@ -708,7 +710,7 @@ Item {
                                 libraryName: chosenServer === 3 ? "CIRCLE FTP" : (chosenServer === 2 ? "ICC FTP" : (chosenServer === 1 ? "DHAKA FLIX" : "UNAVAILABLE"))
                                 progress: 0
                                 showRemove: false
-                                extraInfo: modelData.extraInfo || "Top Pick"
+                                titleOnly: true
                                 introDelay: Math.min(index, 12) * 30
 
                                 onPlayRequested: function(targetUrl, itemTitle) {
@@ -827,7 +829,8 @@ Item {
             anchors.top: packageHeader.bottom
             anchors.topMargin: 16
             anchors.bottom: parent.bottom
-            width: parent.width
+            x: -homeColumn.posterInset
+            width: homeColumn.posterRowWidth
             clip: true
             contentWidth: width
             contentHeight: packageContents.implicitHeight + 32
@@ -836,9 +839,9 @@ Item {
             PackageSection {
                 id: packageContents
                 width: packageFlick.width
-                columns: homeColumn.cols
-                cardWidth: homeColumn.cardW
-                cardHeight: homeColumn.cardH
+                columns: homeColumn.posterColumns
+                cardWidth: homeColumn.posterWidth
+                cardHeight: homeColumn.posterHeight
                 scrollPosition: packageFlick.contentY
                 onNavigated: function(position) {
                     packageFlick.cancelFlick()
@@ -903,11 +906,11 @@ Item {
                     return null
                 }
 
-                // Active sliding pill
+                // Active server
                 Rectangle {
                     height: 34
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.accent
+                    color: Theme.primary
                     visible: searchServerSelector.currentActiveSegment !== null
                     x: searchServerSelector.currentActiveSegment ? (searchSegmentsRow.x + searchServerSelector.currentActiveSegment.x) : 0
                     width: searchServerSelector.currentActiveSegment ? searchServerSelector.currentActiveSegment.width : 0
@@ -931,7 +934,7 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            color: "#1AFFFFFF"
+                            color: "#0FFFFFFF"
                             visible: sseg1Mouse.containsMouse && searchServerSelector.activeServerIndex !== 1
                         }
 
@@ -952,9 +955,9 @@ Item {
                             Text {
                                 text: searchServerSelector.isWide ? "Server 1 (Dhaka Flix)" : "Server 1"
                                 color: searchServerSelector.activeServerIndex === 1 ? "#FFFFFF"
-                                     : (sseg1Mouse.containsMouse ? "#FFFFFF" : Theme.textDim)
+                                     : (sseg1Mouse.containsMouse ? Theme.searchHeading : Theme.textMute)
                                 font.pixelSize: 13
-                                font.weight: searchServerSelector.activeServerIndex === 1 ? Font.Bold : Font.Normal
+                                font.weight: searchServerSelector.activeServerIndex === 1 ? Font.DemiBold : Font.Normal
                                 anchors.verticalCenter: parent.verticalCenter
                                 Behavior on color { ColorAnimation { duration: 120 } }
                             }
@@ -995,7 +998,7 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            color: "#1AFFFFFF"
+                            color: "#0FFFFFFF"
                             visible: sseg2Mouse.containsMouse && searchServerSelector.activeServerIndex !== 2
                         }
 
@@ -1016,9 +1019,9 @@ Item {
                             Text {
                                 text: searchServerSelector.isWide ? "Server 2 (ICC FTP)" : "Server 2"
                                 color: searchServerSelector.activeServerIndex === 2 ? "#FFFFFF"
-                                     : (sseg2Mouse.containsMouse ? "#FFFFFF" : Theme.textDim)
+                                     : (sseg2Mouse.containsMouse ? Theme.searchHeading : Theme.textMute)
                                 font.pixelSize: 13
-                                font.weight: searchServerSelector.activeServerIndex === 2 ? Font.Bold : Font.Normal
+                                font.weight: searchServerSelector.activeServerIndex === 2 ? Font.DemiBold : Font.Normal
                                 anchors.verticalCenter: parent.verticalCenter
                                 Behavior on color { ColorAnimation { duration: 120 } }
                             }
@@ -1059,7 +1062,7 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            color: "#1AFFFFFF"
+                            color: "#0FFFFFFF"
                             visible: sseg3Mouse.containsMouse && searchServerSelector.activeServerIndex !== 3
                         }
 
@@ -1080,9 +1083,9 @@ Item {
                             Text {
                                 text: searchServerSelector.isWide ? "Server 3 (Circle FTP)" : "Server 3"
                                 color: searchServerSelector.activeServerIndex === 3 ? "#FFFFFF"
-                                     : (sseg3Mouse.containsMouse ? "#FFFFFF" : Theme.textDim)
+                                     : (sseg3Mouse.containsMouse ? Theme.searchHeading : Theme.textMute)
                                 font.pixelSize: 13
-                                font.weight: searchServerSelector.activeServerIndex === 3 ? Font.Bold : Font.Normal
+                                font.weight: searchServerSelector.activeServerIndex === 3 ? Font.DemiBold : Font.Normal
                                 anchors.verticalCenter: parent.verticalCenter
                                 Behavior on color { ColorAnimation { duration: 120 } }
                             }
@@ -1123,7 +1126,7 @@ Item {
                 implicitWidth: noServersRow.implicitWidth + 28
                 color: "#2E1A1D"
                 border.width: 1
-                border.color: "#FF4D5E"
+                border.color: Theme.danger
 
                 RowLayout {
                     id: noServersRow
@@ -1133,7 +1136,7 @@ Item {
                     FluxIcon {
                         name: "alert"
                         size: 14
-                        color: "#FF4D5E"
+                        color: Theme.danger
                         Layout.alignment: Qt.AlignVCenter
                     }
 
@@ -1234,7 +1237,7 @@ Item {
                                 font.pixelSize: 13
                                 color: Theme.text
                                 selectedTextColor: "#FFFFFF"
-                                selectionColor: Theme.accent
+                                selectionColor: Theme.primary
                                 background: null
 
                                 TapHandler {
@@ -1362,9 +1365,9 @@ Item {
                         }
 
                         background: Rectangle {
-                            color: "#181d26"
+                            color: Theme.bgRaised
                             border.width: 1
-                            border.color: "#303947"
+                            border.color: Theme.border
                         }
 
                         contentItem: Flickable {
@@ -1496,9 +1499,9 @@ Item {
             Text {
                 Layout.alignment: Qt.AlignHCenter
                 text: "Search on " + ((fluxUser && fluxUser.activeServer === 1) ? "Server 1 (Dhaka Flix)" : ((fluxUser && fluxUser.activeServer === 3) ? "Server 3 (Circle FTP)" : "Server 2 (ICC FTP)"))
-                color: Theme.text
+                color: Theme.searchHeading
                 font.pixelSize: 20
-                font.weight: Font.Bold
+                font.weight: Font.DemiBold
             }
 
             Text {
@@ -1506,7 +1509,7 @@ Item {
                 text: (fluxUser && fluxUser.activeServer === 2)
                       ? "Enter a title to discover movies & shows."
                       : "Select categories above or enter a title to discover movies & shows."
-                color: Theme.textDim
+                color: Theme.textMute
                 font.pixelSize: 14
             }
         }
@@ -1626,9 +1629,9 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 72
                 implicitHeight: 72
-                color: "#26FF5D5D"
+                color: Theme.alpha(Theme.danger, 0.15)
                 border.width: 1
-                border.color: "#66FF5D5D"
+                border.color: Theme.alpha(Theme.danger, 0.4)
 
                 FluxIcon {
                     anchors.centerIn: parent
@@ -1666,9 +1669,9 @@ Item {
             boundsBehavior: Flickable.StopAtBounds
             cacheBuffer: 800
 
-            readonly property int targetCardW: 172
+            readonly property int targetCardW: 160
             readonly property int columns: Math.max(2, Math.floor((width + 14) / (targetCardW + 14)))
-            readonly property real cardW: Math.floor((width - (columns - 1) * 14) / columns)
+            readonly property real cardW: Math.max(1, Math.floor((width - (columns - 1) * 14) / columns))
             readonly property real cardH: Math.round(cardW * 1.5)
 
             property int lastRevision: -1
@@ -1895,7 +1898,7 @@ Item {
         GridView {
             id: bookmarksGrid
 
-            readonly property int targetCardW: 172
+            readonly property int targetCardW: 160
             readonly property int columns: Math.max(2, Math.floor(width / targetCardW))
 
             Layout.fillWidth: true
@@ -1903,7 +1906,7 @@ Item {
             visible: !!fluxBookmarks && fluxBookmarks.count > 0
             clip: true
             model: fluxBookmarks
-            cellWidth: Math.floor(width / columns)
+            cellWidth: Math.max(1, Math.floor(width / columns))
             cellHeight: Math.round(cellWidth * 1.5)
             boundsBehavior: Flickable.StopAtBounds
             cacheBuffer: 800
@@ -2060,9 +2063,9 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: 72
                 implicitHeight: 72
-                color: "#26FF5D5D"
+                color: Theme.alpha(Theme.danger, 0.15)
                 border.width: 1
-                border.color: "#66FF5D5D"
+                border.color: Theme.alpha(Theme.danger, 0.4)
 
                 FluxIcon {
                     anchors.centerIn: parent
@@ -2137,7 +2140,7 @@ Item {
         GridView {
             id: browserGrid
 
-            readonly property int targetCardW: 172
+            readonly property int targetCardW: 160
             readonly property int columns: Math.max(2, Math.floor(width / targetCardW))
 
             Layout.fillWidth: true
@@ -2145,7 +2148,7 @@ Item {
             visible: !!fluxBrowser && !fluxBrowser.isLoading && !fluxBrowser.hasError && fluxBrowser.itemCount > 0
             clip: true
             model: fluxBrowser
-            cellWidth: Math.floor(width / columns)
+            cellWidth: Math.max(1, Math.floor(width / columns))
             cellHeight: Math.round(cellWidth * 1.5)
             boundsBehavior: Flickable.StopAtBounds
             cacheBuffer: 800

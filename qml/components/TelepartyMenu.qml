@@ -18,16 +18,16 @@ Popup {
     // Briefly true after the code was copied
     property bool copied: false
 
-    // Steam Dark Theme Palette matching FLUX Settings
-    readonly property color cSidebarBg: "#171a21"
-    readonly property color cContentBg: "#1b1e24"
-    readonly property color cBorder: "#2a2f3a"
-    readonly property color cCardBg: "#21252d"
-    readonly property color cCardBorder: "#2e3440"
-    readonly property color cSteamBlue: "#1a9fff"
-    readonly property color cTextWhite: "#F2F3F5"
-    readonly property color cTextDim: "#949BA4"
-    readonly property color cTextMute: "#80848E"
+    // Shared FLUX palette
+    readonly property color cSidebarBg: Theme.bg
+    readonly property color cContentBg: Theme.bg
+    readonly property color cBorder: Theme.border
+    readonly property color cCardBg: Theme.surface
+    readonly property color cCardBorder: Theme.border
+    readonly property color cAccent: Theme.accent
+    readonly property color cTextWhite: Theme.text
+    readonly property color cTextDim: Theme.textDim
+    readonly property color cTextMute: Theme.textMute
 
     width: 300
     padding: 0
@@ -103,14 +103,14 @@ Popup {
         implicitHeight: 34
         radius: 0
         border.width: btnRoot.isGhost ? (btnMouse.containsMouse ? 1 : 0) : 1
-        border.color: btnRoot.isDanger ? (btnMouse.containsMouse ? "#FF6B7A" : "#F23F43")
-                    : btnRoot.isAccent ? (btnMouse.containsMouse ? "#29a8ff" : menu.cSteamBlue)
-                    : (btnMouse.containsMouse ? "#4e5666" : "#3a4150")
+        border.color: btnRoot.isDanger ? (btnMouse.containsMouse ? Theme.danger : Theme.danger)
+                    : btnRoot.isAccent ? (btnMouse.containsMouse ? Theme.accentHover : menu.cAccent)
+                    : (btnMouse.containsMouse ? Theme.borderHover : Theme.borderHi)
 
-        color: btnRoot.isDanger ? (btnMouse.pressed ? "#A81E22" : btnMouse.containsMouse ? "#C72E32" : "#991D21")
-             : btnRoot.isAccent ? (btnMouse.pressed ? "#1177cc" : btnMouse.containsMouse ? "#29a8ff" : menu.cSteamBlue)
-             : btnRoot.isGhost ? (btnMouse.pressed ? "#171a21" : btnMouse.containsMouse ? "#242933" : "transparent")
-             : (btnMouse.pressed ? "#1a2029" : btnMouse.containsMouse ? "#2e3542" : "#242933")
+        color: btnRoot.isDanger ? (btnMouse.pressed ? Theme.dangerPressed : btnMouse.containsMouse ? Theme.dangerHover : Theme.dangerFill)
+             : btnRoot.isAccent ? (btnMouse.pressed ? Theme.primaryPressed : btnMouse.containsMouse ? Theme.primaryHover : Theme.primary)
+             : btnRoot.isGhost ? (btnMouse.pressed ? Theme.bg : btnMouse.containsMouse ? Theme.secondary : "transparent")
+             : (btnMouse.pressed ? Theme.secondaryPressed : btnMouse.containsMouse ? Theme.secondaryHover : Theme.secondary)
 
         Behavior on color { ColorAnimation { duration: 100 } }
         Behavior on border.color { ColorAnimation { duration: 100 } }
@@ -160,7 +160,7 @@ Popup {
 
                 Text {
                     text: "TELEPARTY"
-                    color: menu.cSteamBlue
+                    color: menu.cAccent
                     font.family: "Segoe UI"
                     font.pixelSize: 13
                     font.weight: Font.Bold
@@ -328,9 +328,9 @@ Popup {
                                     width: 24
                                     height: 24
                                     radius: 0
-                                    color: forgetMouse.containsMouse ? "#2e3542" : "transparent"
+                                    color: forgetMouse.containsMouse ? Theme.secondaryHover : "transparent"
                                     border.width: forgetMouse.containsMouse ? 1 : 0
-                                    border.color: "#3a4150"
+                                    border.color: Theme.borderHi
 
                                     FluxIcon {
                                         anchors.centerIn: parent
@@ -394,7 +394,7 @@ Popup {
                     radius: 0
                     color: menu.cSidebarBg
                     border.width: 1
-                    border.color: codeField.activeFocus ? menu.cSteamBlue : menu.cCardBorder
+                    border.color: codeField.activeFocus ? menu.cAccent : menu.cCardBorder
 
                     Behavior on border.color { ColorAnimation { duration: 120 } }
 
@@ -475,7 +475,7 @@ Popup {
                                 required property string modelData
 
                                 radius: 0
-                                color: chipMouse.containsMouse ? "#2e3542" : menu.cCardBg
+                                color: chipMouse.containsMouse ? Theme.secondaryHover : menu.cCardBg
                                 border.width: 1
                                 border.color: menu.cCardBorder
                                 implicitHeight: 22
@@ -625,7 +625,7 @@ Popup {
                     visible: !!fluxSync && fluxSync.localMode && fluxSync.localStatusText.length > 0
                     text: fluxSync ? fluxSync.localStatusText : ""
                     color: fluxSync && fluxSync.localVerificationState === "WaitingForLocalSelection"
-                           ? "#FFFF9AA2" : menu.cTextDim
+                           ? Theme.danger : menu.cTextDim
                     font.family: "Segoe UI"
                     font.pixelSize: 11
                     wrapMode: Text.Wrap

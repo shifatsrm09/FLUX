@@ -5,32 +5,45 @@
 // Imported everywhere as:  import "Theme.js" as Theme   (or "components/Theme.js")
 // ============================================================================
 
-// ---- Brand (Discord Blurple) ------------------------------------------------
-var accent        = "#5865F2"
-var accentHover   = "#4752C4"
-var accentPressed = "#3C45A5"
-var accentSoft    = "#265865F2"   // 15% blurple wash
-var accentRing    = "#805865F2"   // 50% blurple for borders
+// Black canvas, with progressively lighter surfaces for controls and menus.
+var bg           = "#000000"
+var bgRaised     = "#09090B"
+var surface      = "#101013"
+var surfaceHi    = "#1B1B20"
+var surfaceHover = "#24242B"
+var surfaceTop   = "#2E2E37"
+var border       = "#29292F"
+var borderHi     = "#52525F"
+var borderHover  = "#777787"
+var overlay      = "#F208080A"
 
-// ---- Surfaces (Discord Dark Theme) ------------------------------------------
-var bg         = "#1E1F22"        // Discord window base / titlebar
-var bgRaised   = "#2B2D31"        // Discord sidebar / panels
-var surface    = "#313338"        // Discord main content / cards
-var surfaceHi  = "#383A40"        // Discord card hover / active item
-var surfaceHover = "#383A40"      // Surface hover token
-var surfaceTop = "#404249"        // Discord elevated badges / popups
-var border     = "#2B2D31"        // Discord subtle panel border
-var borderHi   = "#4E5058"        // Discord active / focused border
+var text         = "#F7F7FA"
+var textDim      = "#BDBDC8"
+var textMute     = "#9898A6"
 
-// ---- Text (Discord Typography) ----------------------------------------------
-var text     = "#F2F3F5"          // Discord header & primary text
-var textDim  = "#949BA4"          // Discord secondary & channel text
-var textMute = "#80848E"          // Discord muted & placeholder text
+// Brighter accents for text and focus, deeper fills behind white labels.
+var accent        = "#A29AFF"
+var accentHover   = "#C1BBFF"
+var accentSoft    = "#269B90FF"
+var accentRing    = "#B39B90FF"
+var primary       = "#5949D8"
+var primaryHover  = "#6857E2"
+var primaryPressed = "#4535B4"
+var secondary     = "#1C1C22"
+var secondaryHover = "#2B2B34"
+var secondaryPressed = "#131317"
 
-// ---- Status (Discord Status Colors) -----------------------------------------
-var success = "#23A55A"          // Discord online green
-var warning = "#F0B232"          // Discord idle yellow
-var danger  = "#F23F43"          // Discord DND / error red
+var success       = "#50D89A"
+var warning       = "#FFC463"
+var danger        = "#FF7686"
+var dangerFill    = "#B52540"
+var dangerHover   = "#CB304B"
+var dangerPressed = "#941C33"
+
+// Search uses softer borders and headings across the dense filter grid.
+var searchSurface = "#0D0D10"
+var searchBorder = "#1C1C22"
+var searchHeading = "#D3D2DE"
 
 // ---- Typography --------------------------------------------------------------
 var fontFamily = "Segoe UI"

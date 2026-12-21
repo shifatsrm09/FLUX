@@ -33,18 +33,18 @@ Popup {
     // Active category in left sidebar
     property string currentTab: "server"
 
-    // Steam Dark Theme Palette
-    readonly property color cSidebarBg: "#171a21"       // Steam deep dark navy sidebar
-    readonly property color cContentBg: "#1b1e24"       // Steam main content background
-    readonly property color cBorder: "#2a2f3a"          // Subtle slate border
-    readonly property color cCardBg: "#21252d"          // Steam settings card background
-    readonly property color cCardBorder: "#2e3440"      // Card outline
-    readonly property color cItemHover: "#1e232b"       // Sidebar hover
-    readonly property color cItemActive: "#282c35"      // Sidebar active pill
-    readonly property color cSteamBlue: "#1a9fff"       // Steam vibrant blue accent
-    readonly property color cTextWhite: "#F2F3F5"       // Primary text
-    readonly property color cTextDim: "#949BA4"         // Secondary text
-    readonly property color cTextMute: "#80848E"        // Helper / label text
+    // Shared FLUX palette
+    readonly property color cSidebarBg: Theme.bg
+    readonly property color cContentBg: Theme.bg
+    readonly property color cBorder: Theme.border
+    readonly property color cCardBg: Theme.surface
+    readonly property color cCardBorder: Theme.border
+    readonly property color cItemHover: Theme.surfaceHi
+    readonly property color cItemActive: Theme.accentSoft
+    readonly property color cAccent: Theme.accent
+    readonly property color cTextWhite: Theme.text
+    readonly property color cTextDim: Theme.textDim
+    readonly property color cTextMute: Theme.textMute
 
     function saveVlsubKey() {
         var key = vlsubApiKeyInput.text.trim()
@@ -375,7 +375,7 @@ Popup {
 
         Rectangle {
             anchors.fill: parent
-            color: stRoot.checked ? panel.cSteamBlue : "#3e4450"
+            color: stRoot.checked ? Theme.primary : Theme.borderHi
 
             Behavior on color { ColorAnimation { duration: 160 } }
 
@@ -408,11 +408,11 @@ Popup {
 
         implicitWidth: Math.max(88, btnRow.implicitWidth + 24)
         implicitHeight: 32
-        color: btnMouse.pressed ? (isAccent ? "#1177cc" : "#1a2029")
-             : btnMouse.containsMouse ? (isAccent ? "#29a8ff" : "#2e3542")
-             : (isAccent ? panel.cSteamBlue : "#242933")
+        color: btnMouse.pressed ? (isAccent ? Theme.primaryPressed : Theme.secondaryPressed)
+             : btnMouse.containsMouse ? (isAccent ? Theme.primaryHover : Theme.secondaryHover)
+             : (isAccent ? Theme.primary : Theme.secondary)
         border.width: 1
-        border.color: isAccent ? panel.cSteamBlue : "#3a4150"
+        border.color: isAccent ? panel.cAccent : Theme.borderHi
 
         Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -510,7 +510,7 @@ Popup {
                         anchors.leftMargin: 20
                         anchors.verticalCenter: parent.verticalCenter
                         text: "FLUX SETTINGS"
-                        color: panel.cSteamBlue
+                        color: panel.cAccent
                         font.pixelSize: 13
                         font.weight: Font.Bold
                         font.letterSpacing: 1.1
@@ -563,7 +563,7 @@ Popup {
                                     name: modelData.icon
                                     size: 16
                                     color: isSelected ? "#FFFFFF"
-                                         : navMouse.containsMouse ? "#c7d5e0"
+                                         : navMouse.containsMouse ? Theme.textDim
                                          : panel.cTextMute
                                     Layout.alignment: Qt.AlignVCenter
                                 }
@@ -571,7 +571,7 @@ Popup {
                                 Text {
                                     text: modelData.label
                                     color: isSelected ? "#FFFFFF"
-                                         : navMouse.containsMouse ? "#c7d5e0"
+                                         : navMouse.containsMouse ? Theme.textDim
                                          : panel.cTextDim
                                     font.pixelSize: 13
                                     font.weight: isSelected ? Font.DemiBold : Font.Normal
@@ -601,7 +601,7 @@ Popup {
                         anchors.leftMargin: 20
                         anchors.verticalCenter: parent.verticalCenter
                         text: "FLUX v" + Qt.application.version
-                        color: "#545d6b"
+                        color: Theme.textMute
                         font.pixelSize: 11
                         font.weight: Font.Medium
                     }
@@ -655,8 +655,8 @@ Popup {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 32
                         height: 32
-                        color: closeMouse.pressed ? "#171a21"
-                             : closeMouse.containsMouse ? "#2c323d"
+                        color: closeMouse.pressed ? Theme.bg
+                             : closeMouse.containsMouse ? Theme.surfaceHover
                              : "transparent"
 
                         FluxIcon {
@@ -747,9 +747,9 @@ Popup {
                                         Rectangle {
                                             id: srvBtn
                                             anchors.fill: parent
-                                            color: srvMouse.containsMouse || srvDropdownPopup.visible ? "#282e3a" : "#171a21"
+                                            color: srvMouse.containsMouse || srvDropdownPopup.visible ? Theme.surfaceHover : Theme.bg
                                             border.width: 1
-                                            border.color: srvDropdownPopup.visible ? panel.cSteamBlue : "#384152"
+                                            border.color: srvDropdownPopup.visible ? panel.cAccent : Theme.borderHi
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -773,7 +773,7 @@ Popup {
                                                 FluxIcon {
                                                     name: "chevronDown"
                                                     size: 12
-                                                    color: panel.cSteamBlue
+                                                    color: panel.cAccent
                                                     rotation: srvDropdownPopup.visible ? 180 : 0
                                                     Behavior on rotation { NumberAnimation { duration: 150 } }
                                                 }
@@ -815,9 +815,9 @@ Popup {
                                             }
 
                                             background: Rectangle {
-                                                color: "#171a21"
+                                                color: Theme.bg
                                                 border.width: 1
-                                                border.color: "#384152"
+                                                border.color: Theme.borderHi
                                             }
 
                                             contentItem: ColumnLayout {
@@ -828,7 +828,7 @@ Popup {
                                                     visible: fluxUser ? (fluxUser.server1Enabled && fluxUser.server1Available) : true
                                                     Layout.fillWidth: true
                                                     implicitHeight: 32
-                                                    color: opt1Mouse.containsMouse ? "#282e3a" : (fluxUser && fluxUser.activeServer === 1 ? "#1f2633" : "transparent")
+                                                    color: opt1Mouse.containsMouse ? Theme.surfaceHover : (fluxUser && fluxUser.activeServer === 1 ? Theme.surfaceHover : "transparent")
 
                                                     RowLayout {
                                                         anchors.fill: parent
@@ -838,7 +838,7 @@ Popup {
 
                                                         Text {
                                                             text: (fluxUser && fluxUser.activeServer === 1) ? "\u2713" : ""
-                                                            color: panel.cSteamBlue
+                                                            color: panel.cAccent
                                                             font.pixelSize: 12
                                                             font.weight: Font.Bold
                                                             Layout.preferredWidth: 12
@@ -871,7 +871,7 @@ Popup {
                                                     visible: fluxUser ? (fluxUser.server2Enabled && fluxUser.server2Available) : true
                                                     Layout.fillWidth: true
                                                     implicitHeight: 32
-                                                    color: opt2Mouse.containsMouse ? "#282e3a" : (fluxUser && fluxUser.activeServer === 2 ? "#1f2633" : "transparent")
+                                                    color: opt2Mouse.containsMouse ? Theme.surfaceHover : (fluxUser && fluxUser.activeServer === 2 ? Theme.surfaceHover : "transparent")
 
                                                     RowLayout {
                                                         anchors.fill: parent
@@ -881,7 +881,7 @@ Popup {
 
                                                         Text {
                                                             text: (fluxUser && fluxUser.activeServer === 2) ? "\u2713" : ""
-                                                            color: panel.cSteamBlue
+                                                            color: panel.cAccent
                                                             font.pixelSize: 12
                                                             font.weight: Font.Bold
                                                             Layout.preferredWidth: 12
@@ -914,7 +914,7 @@ Popup {
                                                     visible: fluxUser ? (fluxUser.server3Enabled && fluxUser.server3Available) : true
                                                     Layout.fillWidth: true
                                                     implicitHeight: 32
-                                                    color: opt3Mouse.containsMouse ? "#282e3a" : (fluxUser && fluxUser.activeServer === 3 ? "#1f2633" : "transparent")
+                                                    color: opt3Mouse.containsMouse ? Theme.surfaceHover : (fluxUser && fluxUser.activeServer === 3 ? Theme.surfaceHover : "transparent")
 
                                                     RowLayout {
                                                         anchors.fill: parent
@@ -924,7 +924,7 @@ Popup {
 
                                                         Text {
                                                             text: (fluxUser && fluxUser.activeServer === 3) ? "\u2713" : ""
-                                                            color: panel.cSteamBlue
+                                                            color: panel.cAccent
                                                             font.pixelSize: 12
                                                             font.weight: Font.Bold
                                                             Layout.preferredWidth: 12
@@ -969,21 +969,21 @@ Popup {
 
                                         RowLayout {
                                             spacing: 8
-                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 1) ? panel.cSteamBlue : panel.cTextMute }
+                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 1) ? panel.cAccent : panel.cTextMute }
                                             Text { text: "Server 1: Dhaka Flix"; color: panel.cTextWhite; font.pixelSize: 12; font.weight: Font.DemiBold }
                                             Text { text: "http://172.16.50.14/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 11 }
                                         }
 
                                         RowLayout {
                                             spacing: 8
-                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 2) ? panel.cSteamBlue : panel.cTextMute }
+                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 2) ? panel.cAccent : panel.cTextMute }
                                             Text { text: "Server 2: ICC Flix"; color: panel.cTextWhite; font.pixelSize: 12; font.weight: Font.DemiBold }
                                             Text { text: "http://10.16.100.244/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 11 }
                                         }
 
                                         RowLayout {
                                             spacing: 8
-                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 3) ? panel.cSteamBlue : panel.cTextMute }
+                                            Rectangle { width: 6; height: 6; color: (fluxUser && fluxUser.activeServer === 3) ? panel.cAccent : panel.cTextMute }
                                             Text { text: "Server 3: Circle FTP"; color: panel.cTextWhite; font.pixelSize: 12; font.weight: Font.DemiBold }
                                             Text { text: "http://new.circleftp.net/"; color: panel.cTextMute; font.family: Theme.monoFamily; font.pixelSize: 11 }
                                         }
@@ -1251,9 +1251,9 @@ Popup {
                                         Rectangle {
                                             Layout.fillWidth: true
                                             implicitHeight: 32
-                                            color: "#171a21"
+                                            color: Theme.bg
                                             border.width: 1
-                                            border.color: panel.errorText !== "" ? Theme.danger : "#2f3644"
+                                            border.color: panel.errorText !== "" ? Theme.danger : Theme.borderHi
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -1581,9 +1581,9 @@ Popup {
                                         delegate: Rectangle {
                                             width: targetList.width
                                             height: 36
-                                            color: "#171a21"
+                                            color: Theme.bg
                                             border.width: 1
-                                            border.color: "#2a303c"
+                                            border.color: Theme.borderHi
 
                                             RowLayout {
                                                 anchors.fill: parent
@@ -1594,7 +1594,7 @@ Popup {
                                                 FluxIcon {
                                                     name: "folder"
                                                     size: 14
-                                                    color: panel.cSteamBlue
+                                                    color: panel.cAccent
                                                 }
 
                                                 Text {
@@ -1609,7 +1609,7 @@ Popup {
                                                 Rectangle {
                                                     width: 26
                                                     height: 26
-                                                    color: delMouse.containsMouse ? "#3b2025" : "transparent"
+                                                    color: delMouse.containsMouse ? Theme.alpha(Theme.danger, 0.15) : "transparent"
 
                                                     FluxIcon {
                                                         anchors.centerIn: parent
@@ -1663,7 +1663,7 @@ Popup {
 
                                         Text {
                                             text: "Storage used: " + (fluxCache ? fluxCache.sizeText : "0 B")
-                                            color: panel.cSteamBlue
+                                            color: panel.cAccent
                                             font.pixelSize: 12
                                             font.weight: Font.DemiBold
                                         }
@@ -1839,9 +1839,9 @@ Popup {
                                             Rectangle {
                                                 width: 130
                                                 height: 32
-                                                color: "#171a21"
+                                                color: Theme.bg
                                                 border.width: 1
-                                                border.color: panel.devPinErrorText !== "" ? Theme.danger : "#384152"
+                                                border.color: panel.devPinErrorText !== "" ? Theme.danger : Theme.borderHi
 
                                                 TextInput {
                                                     id: devPinInput
@@ -1945,9 +1945,9 @@ Popup {
                                                 Rectangle {
                                                     width: 180
                                                     height: 32
-                                                    color: "#171a21"
+                                                    color: Theme.bg
                                                     border.width: 1
-                                                    border.color: "#384152"
+                                                    border.color: Theme.borderHi
 
                                                     TextInput {
                                                         id: customCodeInput
@@ -2035,13 +2035,13 @@ Popup {
                                         placeholderText: "Paste API key"
                                         color: panel.cTextWhite
                                         placeholderTextColor: panel.cTextMute
-                                        selectionColor: panel.cSteamBlue
+                                        selectionColor: Theme.primary
                                         selectedTextColor: "#FFFFFF"
                                         font.pixelSize: 13
                                         background: Rectangle {
-                                            color: "#171a21"
+                                            color: Theme.bg
                                             border.width: 1
-                                            border.color: vlsubApiKeyInput.activeFocus ? panel.cSteamBlue : "#384152"
+                                            border.color: vlsubApiKeyInput.activeFocus ? panel.cAccent : Theme.borderHi
                                         }
                                         onAccepted: panel.saveVlsubKey()
                                     }
@@ -2129,7 +2129,7 @@ Popup {
 
                                         Text {
                                             text: "Version " + Qt.application.version + " (Windows x64)"
-                                            color: panel.cSteamBlue
+                                            color: panel.cAccent
                                             font.pixelSize: 12
                                             font.weight: Font.DemiBold
                                         }

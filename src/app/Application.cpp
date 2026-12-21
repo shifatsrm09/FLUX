@@ -243,8 +243,6 @@ bool Application::initialize(QQmlApplicationEngine &engine, bool startedFromBoot
     rootContext->setContextProperty("fluxSnap", WindowsSnapHelper::instance());
     rootContext->setContextProperty("fluxSystem", m_system.get());
 
-    // 5. Startup update check is driven immediately by the Discord-style StartupPopup window
-
     FLUX_LOG_INFO("Application", "Core services registered with QML engine");
     return true;
 }

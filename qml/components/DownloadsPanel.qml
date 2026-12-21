@@ -24,18 +24,18 @@ Popup {
     readonly property int historyCount: (fluxDownloads && fluxDownloads.history) ? fluxDownloads.history.length : 0
     readonly property bool hasItems: activeCount > 0 || historyCount > 0
 
-    // Steam Dark Theme Palette matching FLUX Settings
-    readonly property color cSidebarBg: "#171a21"
-    readonly property color cContentBg: "#1b1e24"
-    readonly property color cBorder: "#2a2f3a"
-    readonly property color cCardBg: "#21252d"
-    readonly property color cCardBorder: "#2e3440"
-    readonly property color cSteamBlue: "#1a9fff"
-    readonly property color cTextWhite: "#F2F3F5"
-    readonly property color cTextDim: "#949BA4"
-    readonly property color cTextMute: "#80848E"
-    readonly property color cButtonBg: "#242933"
-    readonly property color cButtonBorder: "#3a4150"
+    // Shared FLUX palette
+    readonly property color cSidebarBg: Theme.bg
+    readonly property color cContentBg: Theme.bg
+    readonly property color cBorder: Theme.border
+    readonly property color cCardBg: Theme.surface
+    readonly property color cCardBorder: Theme.border
+    readonly property color cAccent: Theme.accent
+    readonly property color cTextWhite: Theme.text
+    readonly property color cTextDim: Theme.textDim
+    readonly property color cTextMute: Theme.textMute
+    readonly property color cButtonBg: Theme.secondary
+    readonly property color cButtonBorder: Theme.borderHi
 
     parent: Overlay.overlay
     x: parent ? Math.max(16, parent.width - width - edgeMargin) : 0
@@ -80,11 +80,11 @@ Popup {
         implicitWidth: Math.max(64, sbLayout.implicitWidth + 16)
         radius: 0
         border.width: sbRoot.isGhost ? (sbMouse.containsMouse ? 1 : 0) : 1
-        border.color: sbRoot.isAccent ? (sbMouse.containsMouse ? "#29a8ff" : panel.cSteamBlue)
-                    : (sbMouse.containsMouse ? "#4e5666" : panel.cButtonBorder)
-        color: sbRoot.isAccent ? (sbMouse.pressed ? "#1177cc" : sbMouse.containsMouse ? "#29a8ff" : panel.cSteamBlue)
-             : sbRoot.isGhost ? (sbMouse.pressed ? "#171a21" : sbMouse.containsMouse ? "#242933" : "transparent")
-             : (sbMouse.pressed ? "#1a2029" : sbMouse.containsMouse ? "#2e3542" : panel.cButtonBg)
+        border.color: sbRoot.isAccent ? (sbMouse.containsMouse ? Theme.accentHover : panel.cAccent)
+                    : (sbMouse.containsMouse ? Theme.borderHover : panel.cButtonBorder)
+        color: sbRoot.isAccent ? (sbMouse.pressed ? Theme.primaryPressed : sbMouse.containsMouse ? Theme.primaryHover : Theme.primary)
+             : sbRoot.isGhost ? (sbMouse.pressed ? Theme.bg : sbMouse.containsMouse ? Theme.secondary : "transparent")
+             : (sbMouse.pressed ? Theme.secondaryPressed : sbMouse.containsMouse ? Theme.secondaryHover : panel.cButtonBg)
 
         Behavior on color { ColorAnimation { duration: 100 } }
         Behavior on border.color { ColorAnimation { duration: 100 } }
@@ -132,8 +132,8 @@ Popup {
         implicitHeight: 28
         radius: 0
         border.width: 1
-        border.color: sibMouse.containsMouse ? "#4e5666" : panel.cButtonBorder
-        color: sibMouse.pressed ? "#1a2029" : sibMouse.containsMouse ? "#2e3542" : panel.cButtonBg
+        border.color: sibMouse.containsMouse ? Theme.borderHover : panel.cButtonBorder
+        color: sibMouse.pressed ? Theme.secondaryPressed : sibMouse.containsMouse ? Theme.secondaryHover : panel.cButtonBg
 
         Behavior on color { ColorAnimation { duration: 100 } }
         Behavior on border.color { ColorAnimation { duration: 100 } }
@@ -174,7 +174,7 @@ Popup {
             FluxIcon {
                 name: "download"
                 size: 18
-                color: panel.cSteamBlue
+                color: panel.cAccent
                 Layout.alignment: Qt.AlignVCenter
             }
 
@@ -192,7 +192,7 @@ Popup {
                 implicitWidth: Math.max(18, countLabel.implicitWidth + 8)
                 implicitHeight: 18
                 radius: 0
-                color: panel.cSteamBlue
+                color: panel.cAccent
                 Layout.alignment: Qt.AlignVCenter
 
                 Text {
@@ -353,7 +353,7 @@ Popup {
                                         anchors.centerIn: parent
                                         name: row.kind === "pack" ? "folder" : "download"
                                         size: 16
-                                        color: panel.cSteamBlue
+                                        color: panel.cAccent
                                     }
                                 }
 
@@ -410,7 +410,7 @@ Popup {
                                             width: row.status === "scanning" ? 0 : parent.width * Math.max(0, Math.min(1, row.progress))
                                             height: parent.height
                                             radius: 0
-                                            color: row.status === "paused" ? panel.cTextDim : panel.cSteamBlue
+                                            color: row.status === "paused" ? panel.cTextDim : Theme.primary
 
                                             Behavior on width { NumberAnimation { duration: 180 } }
                                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -422,7 +422,7 @@ Popup {
                                             width: parent.width * 0.3
                                             height: parent.height
                                             radius: 0
-                                            color: panel.cSteamBlue
+                                            color: Theme.primary
 
                                             SequentialAnimation on x {
                                                 running: row.status === "scanning" && row.isActive
@@ -484,7 +484,7 @@ Popup {
                             anchors.leftMargin: 16
                             anchors.verticalCenter: parent.verticalCenter
                             text: "Downloads & History"
-                            color: panel.cSteamBlue
+                            color: panel.cAccent
                             font.family: "Segoe UI"
                             font.pixelSize: 11
                             font.weight: Font.Bold
@@ -545,16 +545,16 @@ Popup {
                                     implicitWidth: 36
                                     implicitHeight: 36
                                     radius: 0
-                                    color: histItem.isDone ? "#163326" : panel.cSidebarBg
+                                    color: histItem.isDone ? Theme.alpha(Theme.success, 0.13) : panel.cSidebarBg
                                     border.width: 1
-                                    border.color: histItem.isDone ? "#23A55A" : panel.cCardBorder
+                                    border.color: histItem.isDone ? Theme.success : panel.cCardBorder
                                     Layout.alignment: Qt.AlignVCenter
 
                                     FluxIcon {
                                         anchors.centerIn: parent
                                         name: histItem.isPack ? "folder" : (histItem.isDone ? "check" : "download")
                                         size: 16
-                                        color: histItem.isDone ? "#23A55A" : panel.cTextDim
+                                        color: histItem.isDone ? Theme.success : panel.cTextDim
                                     }
                                 }
 
@@ -597,7 +597,7 @@ Popup {
                                     SquareIconButton {
                                         iconName: "play"
                                         iconSize: 13
-                                        iconColor: histItem.isDone ? "#23A55A" : panel.cTextWhite
+                                        iconColor: histItem.isDone ? Theme.success : panel.cTextWhite
                                         implicitWidth: 28
                                         implicitHeight: 28
                                         tip: histItem.isDone ? (histItem.isPack ? "Open folder in Library" : "Play") : "Resume download"
