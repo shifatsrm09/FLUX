@@ -1062,216 +1062,62 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: "Search"
-                color: Theme.text
-                font.pixelSize: 26
+                color: "#FFFFFF"
+                font.pixelSize: 22
                 font.weight: Font.Bold
             }
 
-            Rectangle {
+            Row {
                 id: searchServerSelector
-
-                readonly property int activeServerIndex: fluxUser ? fluxUser.activeServer : 1
-                readonly property bool isWide: root.width >= 750
                 readonly property int enabledCount: fluxUser ? fluxUser.enabledServerCount : 3
-
                 visible: enabledCount > 0
-                implicitHeight: 42
-                implicitWidth: searchSegmentsRow.width
-                color: "transparent"
 
-                readonly property var currentActiveSegment: {
-                    if (activeServerIndex === 1 && sseg1.visible) return sseg1
-                    if (activeServerIndex === 2 && sseg2.visible) return sseg2
-                    if (activeServerIndex === 3 && sseg3.visible) return sseg3
-                    if (sseg1.visible) return sseg1
-                    if (sseg2.visible) return sseg2
-                    if (sseg3.visible) return sseg3
-                    return null
-                }
-
-                // Active server
-                Rectangle {
-                    height: 3
-                    anchors.bottom: searchSegmentsRow.bottom
-                    color: Theme.primary
-                    visible: searchServerSelector.currentActiveSegment !== null
-                    x: searchServerSelector.currentActiveSegment ? (searchSegmentsRow.x + searchServerSelector.currentActiveSegment.x) : 0
-                    width: searchServerSelector.currentActiveSegment ? searchServerSelector.currentActiveSegment.width : 0
-
-                    Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                    Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                }
-
-                Row {
-                    id: searchSegmentsRow
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-
-                    // Server 1: Dhaka Flix
-                    Item {
-                        id: sseg1
-                        visible: fluxUser ? (fluxUser.server1Enabled && fluxUser.server1Available) : true
-                        height: 34
-                        width: visible ? (sseg1Row.implicitWidth + 24) : 0
-
-                        Rectangle {
-                            anchors.fill: parent
-                            color: "#0FFFFFFF"
-                            visible: sseg1Mouse.containsMouse && searchServerSelector.activeServerIndex !== 1
+                Repeater {
+                    model: ["Dhaka Flix", "ICC FTP", "Circle FTP"]
+                    delegate: ItemDelegate {
+                        id: serverOption
+                        required property int index
+                        required property string modelData
+                        readonly property int server: index + 1
+                        visible: !fluxUser || (fluxUser["server" + server + "Enabled"]
+                                              && fluxUser["server" + server + "Available"])
+                        highlighted: server === (fluxUser ? fluxUser.activeServer : 1)
+                        width: 118
+                        height: 46
+                        padding: 0
+                        hoverEnabled: true
+                        text: modelData
+                        background: Rectangle {
+                            color: serverOption.highlighted ? "#252525"
+                                 : serverOption.hovered || serverOption.visualFocus ? "#1D1D1D" : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
                         }
-
-                        Row {
-                            id: sseg1Row
-                            anchors.centerIn: parent
-                            spacing: 6
-
-
-                            Text {
-                                text: searchServerSelector.isWide ? "Dhaka Flix" : "Server 1"
-                                color: searchServerSelector.activeServerIndex === 1 ? "#FFFFFF"
-                                     : (sseg1Mouse.containsMouse ? Theme.searchHeading : Theme.textMute)
-                                font.pixelSize: 13
-                                font.weight: searchServerSelector.activeServerIndex === 1 ? Font.DemiBold : Font.Normal
-                                anchors.verticalCenter: parent.verticalCenter
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                            }
+                        contentItem: Text {
+                            text: serverOption.text
+                            horizontalAlignment: Text.AlignHCenter
+                            verticalAlignment: Text.AlignVCenter
+                            font.pixelSize: 15
+                            font.weight: serverOption.highlighted ? Font.DemiBold : Font.Normal
+                            color: serverOption.highlighted || serverOption.hovered || serverOption.visualFocus
+                                   ? "#FFFFFF" : "#CCCCCC"
+                            font.underline: serverOption.visualFocus
                         }
-
-                        MouseArea {
-                            id: sseg1Mouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (fluxUser && fluxUser.activeServer !== 1) {
-                                    if (fluxSearch) fluxSearch.clearSuggestions()
-                                    categoryFilter.isExpanded = false
-                                    var textQuery = topSearchInput.text.trim()
-                                    fluxUser.activeServer = 1
-                                    if (fluxBrowser && fluxBrowser.active) fluxBrowser.close()
-                                    if (textQuery.length > 0 && fluxSearch && fluxSearch.query !== textQuery) {
-                                        fluxSearch.search(textQuery)
-                                    }
-                                }
-                            }
-                        }
-
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
                         FluxToolTip {
-                            visible: sseg1Mouse.containsMouse
+                            visible: serverOption.hovered
                             delay: 400
-                            text: "Server 1 (Dhaka Flix) \u2014 BDIX directory indexer"
+                            text: "Server " + serverOption.server + " (" + serverOption.text + ") — "
+                                  + (serverOption.server === 1 ? "BDIX directory indexer" : "Direct high-speed streaming")
                         }
-                    }
-
-                    // Server 2: ICC FTP
-                    Item {
-                        id: sseg2
-                        visible: fluxUser ? (fluxUser.server2Enabled && fluxUser.server2Available) : true
-                        height: 34
-                        width: visible ? (sseg2Row.implicitWidth + 24) : 0
-
-                        Rectangle {
-                            anchors.fill: parent
-                            color: "#0FFFFFFF"
-                            visible: sseg2Mouse.containsMouse && searchServerSelector.activeServerIndex !== 2
-                        }
-
-                        Row {
-                            id: sseg2Row
-                            anchors.centerIn: parent
-                            spacing: 6
-
-
-                            Text {
-                                text: searchServerSelector.isWide ? "ICC FTP" : "Server 2"
-                                color: searchServerSelector.activeServerIndex === 2 ? "#FFFFFF"
-                                     : (sseg2Mouse.containsMouse ? Theme.searchHeading : Theme.textMute)
-                                font.pixelSize: 13
-                                font.weight: searchServerSelector.activeServerIndex === 2 ? Font.DemiBold : Font.Normal
-                                anchors.verticalCenter: parent.verticalCenter
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                            }
-                        }
-
-                        MouseArea {
-                            id: sseg2Mouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (fluxUser && fluxUser.activeServer !== 2) {
-                                    if (fluxSearch) fluxSearch.clearSuggestions()
-                                    categoryFilter.isExpanded = false
-                                    var textQuery = topSearchInput.text.trim()
-                                    fluxUser.activeServer = 2
-                                    if (fluxBrowser && fluxBrowser.active) fluxBrowser.close()
-                                    if (textQuery.length > 0 && fluxSearch && fluxSearch.query !== textQuery) {
-                                        fluxSearch.search(textQuery)
-                                    }
-                                }
-                            }
-                        }
-
-                        FluxToolTip {
-                            visible: sseg2Mouse.containsMouse
-                            delay: 400
-                            text: "Server 2 (ICC FTP) \u2014 Direct high-speed streaming"
-                        }
-                    }
-
-                    // Server 3: Circle FTP
-                    Item {
-                        id: sseg3
-                        visible: fluxUser ? (fluxUser.server3Enabled && fluxUser.server3Available) : true
-                        height: 34
-                        width: visible ? (sseg3Row.implicitWidth + 24) : 0
-
-                        Rectangle {
-                            anchors.fill: parent
-                            color: "#0FFFFFFF"
-                            visible: sseg3Mouse.containsMouse && searchServerSelector.activeServerIndex !== 3
-                        }
-
-                        Row {
-                            id: sseg3Row
-                            anchors.centerIn: parent
-                            spacing: 6
-
-
-                            Text {
-                                text: searchServerSelector.isWide ? "Circle FTP" : "Server 3"
-                                color: searchServerSelector.activeServerIndex === 3 ? "#FFFFFF"
-                                     : (sseg3Mouse.containsMouse ? Theme.searchHeading : Theme.textMute)
-                                font.pixelSize: 13
-                                font.weight: searchServerSelector.activeServerIndex === 3 ? Font.DemiBold : Font.Normal
-                                anchors.verticalCenter: parent.verticalCenter
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                            }
-                        }
-
-                        MouseArea {
-                            id: sseg3Mouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (fluxUser && fluxUser.activeServer !== 3) {
-                                    if (fluxSearch) fluxSearch.clearSuggestions()
-                                    categoryFilter.isExpanded = false
-                                    var textQuery = topSearchInput.text.trim()
-                                    fluxUser.activeServer = 3
-                                    if (fluxBrowser && fluxBrowser.active) fluxBrowser.close()
-                                    if (textQuery.length > 0 && fluxSearch && fluxSearch.query !== textQuery) {
-                                        fluxSearch.search(textQuery)
-                                    }
-                                }
-                            }
-                        }
-
-                        FluxToolTip {
-                            visible: sseg3Mouse.containsMouse
-                            delay: 400
-                            text: "Server 3 (Circle FTP) \u2014 Direct high-speed streaming"
+                        onClicked: {
+                            if (!fluxUser || highlighted) return
+                            if (fluxSearch) fluxSearch.clearSuggestions()
+                            categoryFilter.isExpanded = false
+                            var textQuery = topSearchInput.text.trim()
+                            fluxUser.activeServer = server
+                            if (fluxBrowser && fluxBrowser.active) fluxBrowser.close()
+                            if (textQuery.length > 0 && fluxSearch && fluxSearch.query !== textQuery)
+                                fluxSearch.search(textQuery)
                         }
                     }
                 }
@@ -1282,9 +1128,7 @@ Item {
                 visible: searchServerSelector.enabledCount === 0
                 implicitHeight: 38
                 implicitWidth: noServersRow.implicitWidth + 28
-                color: "#2E1A1D"
-                border.width: 1
-                border.color: Theme.danger
+                color: "transparent"
 
                 RowLayout {
                     id: noServersRow
@@ -1327,11 +1171,8 @@ Item {
                     Rectangle {
                         id: searchInputBox
                         anchors.fill: parent
-                        color: Theme.surface
-                        border.width: 1
-                        border.color: topSearchInput.activeFocus ? Theme.accent : Theme.border
-
-                        Behavior on border.color { ColorAnimation { duration: 180 } }
+                        color: topSearchInput.activeFocus ? "#252525" : "#121212"
+                        Behavior on color { ColorAnimation { duration: 120 } }
 
                         property bool suppressSuggestions: false
 
@@ -1359,7 +1200,7 @@ Item {
                             FluxIcon {
                                 name: "search"
                                 size: 18
-                                color: topSearchInput.activeFocus ? Theme.accent : Theme.textMute
+                                color: topSearchInput.activeFocus ? "#FFFFFF" : Theme.textMute
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
@@ -1501,9 +1342,9 @@ Item {
                         x: 0
                         y: searchInputBox.height + 4
                         width: searchInputBox.width
-                        implicitHeight: Math.min(300, suggestCol.implicitHeight + 12)
+                        implicitHeight: Math.min(300, suggestCol.implicitHeight)
                         height: implicitHeight
-                        padding: 6
+                        padding: 0
                         modal: false
                         focus: false
                         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
@@ -1516,11 +1357,7 @@ Item {
                             NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 100; easing.type: Easing.InQuad }
                         }
 
-                        background: Rectangle {
-                            color: Theme.bgRaised
-                            border.width: 1
-                            border.color: Theme.border
-                        }
+                        background: Rectangle { color: "#F5121212" }
 
                         contentItem: Flickable {
                             id: suggestFlick
@@ -1533,36 +1370,26 @@ Item {
                             Column {
                                 id: suggestCol
                                 width: suggestFlick.width
-                                spacing: 2
+                                spacing: 0
 
                                 Repeater {
                                     model: (fluxUser && fluxUser.activeServer === 3 && fluxSearch) ? fluxSearch.suggestions : []
                                     delegate: Rectangle {
                                         id: sugDelegate
                                         width: suggestCol.width
-                                        height: 34
-                                        color: sugMouse.containsMouse ? "#26FFFFFF" : "transparent"
+                                        height: 46
+                                        color: sugMouse.containsMouse ? "#1D1D1D" : "transparent"
+                                        Behavior on color { ColorAnimation { duration: 120 } }
 
-                                        RowLayout {
+                                        Text {
                                             anchors.fill: parent
-                                            anchors.leftMargin: 12
-                                            anchors.rightMargin: 12
-                                            spacing: 10
-
-                                            FluxIcon {
-                                                name: "search"
-                                                size: 14
-                                                color: sugMouse.containsMouse ? Theme.accent : Theme.textMute
-                                            }
-
-                                            Text {
-                                                text: modelData
-                                                color: sugMouse.containsMouse ? "#FFFFFF" : Theme.text
-                                                font.pixelSize: 13
-                                                font.weight: sugMouse.containsMouse ? Font.DemiBold : Font.Normal
-                                                elide: Text.ElideRight
-                                                Layout.fillWidth: true
-                                            }
+                                            leftPadding: 14
+                                            rightPadding: 16
+                                            verticalAlignment: Text.AlignVCenter
+                                            text: modelData
+                                            color: sugMouse.containsMouse ? "#FFFFFF" : "#CCCCCC"
+                                            font.pixelSize: 15
+                                            elide: Text.ElideMiddle
                                         }
 
                                         MouseArea {
@@ -1593,6 +1420,11 @@ Item {
 
                 FluxButton {
                     id: topSearchSubmitBtn
+                    background: Rectangle {
+                        color: topSearchSubmitBtn.down ? Theme.primaryPressed
+                             : topSearchSubmitBtn.hovered ? Theme.primaryHover : "#5B4FD6"
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
                     text: "Search"
                     implicitWidth: 112
                     implicitHeight: 50
@@ -1804,42 +1636,23 @@ Item {
                     anchors.bottomMargin: 8
                     spacing: 10
 
-                    Rectangle {
-                        width: 32
-                        height: 32
-                        color: Theme.accentMuted
-
-                        FluxIcon {
-                            anchors.centerIn: parent
-                            name: rowInfo.icon || "folder"
-                            size: (rowInfo.icon === "folder") ? 18 : 16
-                            color: Theme.accent
-                        }
+                    FluxIcon {
+                        name: rowInfo.icon || "folder"
+                        size: 18
+                        color: "#CCCCCC"
                     }
 
                     Text {
                         text: rowInfo.title || ""
-                        color: Theme.text
-                        font.pixelSize: 18
-                        font.weight: Font.Bold
-                        font.letterSpacing: -0.2
+                        color: "#FFFFFF"
+                        font.pixelSize: 17
+                        font.weight: Font.DemiBold
                     }
 
-                    Rectangle {
-                        height: 22
-                        implicitWidth: countBadgeText.implicitWidth + 16
-                        color: Theme.surfaceHi
-                        border.width: 1
-                        border.color: Theme.border
-
-                        Text {
-                            id: countBadgeText
-                            anchors.centerIn: parent
-                            text: rowInfo.countText || ""
-                            color: Theme.textDim
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                        }
+                    Text {
+                        text: rowInfo.countText || ""
+                        color: Theme.textMute
+                        font.pixelSize: 12
                     }
 
                     Item { Layout.fillWidth: true }

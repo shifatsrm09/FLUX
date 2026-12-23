@@ -189,32 +189,37 @@ Item {
             height: visible ? 40 : 0
             visible: root.collapsible
 
-            Row {
-                spacing: 8
-
-                Text {
-                    text: "Categories"
-                    font.pixelSize: 16
-                    font.weight: Font.DemiBold
-                    color: toggleHover.hovered ? Theme.accentHover : Theme.text
+            Button {
+                id: categoryToggle
+                text: "Categories"
+                padding: 0
+                implicitHeight: 40
+                hoverEnabled: true
+                background: null
+                contentItem: Row {
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: categoryToggle.text
+                        font.pixelSize: 17
+                        font.weight: Font.DemiBold
+                        font.underline: categoryToggle.visualFocus
+                        color: "#FFFFFF"
+                    }
+                    FluxIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: root.groupsOpen ? "chevronUp" : "chevronDown"
+                        color: categoryToggle.hovered ? "#FFFFFF" : "#CCCCCC"
+                        size: 16
+                    }
                 }
-
-                FluxIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: root.groupsOpen ? "chevronUp" : "chevronDown"
-                    color: Theme.textDim
-                    size: 16
-                }
-
-                HoverHandler {
-                    id: toggleHover
-                    cursorShape: Qt.PointingHandCursor
-                }
-                TapHandler { onTapped: root.isExpanded = !root.isExpanded }
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                onClicked: root.isExpanded = !root.isExpanded
             }
 
             Text {
                 Layout.fillWidth: true
+                Layout.leftMargin: 8
                 text: !root.searchManager || root.searchManager.isAllSelected
                       ? "All selected" : root.searchManager.selectedCount + " selected"
                 color: Theme.textMute
@@ -222,18 +227,28 @@ Item {
             }
 
             FluxButton {
+                id: toggleAllButton
                 visible: root.groupsOpen
                 text: root.searchManager && root.searchManager.isAllSelected ? "Clear all" : "Select all"
                 variant: "ghost"
                 leftPadding: 10
                 rightPadding: 10
                 implicitHeight: 32
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 3
+                    width: toggleAllButton.contentItem.implicitWidth
+                    height: 2
+                    color: "#5B4FD6"
+                }
                 onClicked: {
                     if (!root.searchManager) return
                     root.searchManager.toggleAll()
                     root.selectionChanged()
                 }
             }
+
         }
 
         Flickable {
@@ -253,81 +268,85 @@ Item {
                 y: 8
                 width: filters.width - (filters.contentHeight > root.maxFilterHeight ? 14 : 0)
                 columns: width >= 780 ? 3 : (width >= 510 ? 2 : 1)
-                columnSpacing: 12
-                rowSpacing: 12
+                columnSpacing: 20
+                rowSpacing: 20
 
                 Repeater {
                     model: root.categoryGroups
 
-                    delegate: Rectangle {
+                    delegate: Item {
                         id: group
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        Layout.fillHeight: true
-                        implicitHeight: entries.implicitHeight + 20
-                        color: Theme.searchSurface
+                        Layout.alignment: Qt.AlignTop
+                        implicitHeight: entries.implicitHeight
 
                         Column {
                             id: entries
-                            x: 8
-                            y: 10
-                            width: parent.width - 16
+                            width: parent.width
+                            spacing: 2
 
                             Text {
-                                leftPadding: 10
-                                height: 32
+                                leftPadding: 14
+                                height: 40
                                 text: group.modelData.title
                                 color: Theme.text
-                                font.pixelSize: 14
+                                font.pixelSize: 17
                                 font.weight: Font.DemiBold
                                 verticalAlignment: Text.AlignVCenter
                             }
 
                             Repeater {
                                 model: group.modelData.items
-                                delegate: Rectangle {
+                                delegate: ItemDelegate {
                                     id: option
                                     required property var modelData
-                                    readonly property bool selected: !root.searchManager ||
+                                    highlighted: !root.searchManager ||
                                         root.searchManager.selectedCategoryIds.indexOf(modelData.id) !== -1
                                     width: entries.width
-                                    height: 32
-                                    color: hover.hovered ? Theme.surfaceHi : "transparent"
-                                    Behavior on color { ColorAnimation { duration: 100 } }
-
-                                    Text {
-                                        anchors.fill: parent
-                                        leftPadding: 10
-                                        rightPadding: 34
+                                    height: 46
+                                    padding: 0
+                                    hoverEnabled: true
+                                    text: modelData.name
+                                    background: Rectangle {
+                                        color: option.highlighted ? "#252525"
+                                             : option.hovered || option.visualFocus ? "#1D1D1D" : "transparent"
+                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                    }
+                                    contentItem: Text {
+                                        id: optionLabel
+                                        leftPadding: 14
+                                        rightPadding: option.highlighted ? 48 : 16
                                         verticalAlignment: Text.AlignVCenter
-                                        text: option.modelData.name
+                                        text: option.text
                                         elide: Text.ElideRight
-                                        font.pixelSize: 13
-                                        color: hover.hovered ? Theme.text : (option.selected ? Theme.textDim : Theme.textMute)
+                                        font.pixelSize: 15
+                                        font.weight: Font.Normal
+                                        font.underline: option.visualFocus
+                                        color: option.hovered || option.visualFocus ? "#E0E0E0"
+                                               : option.highlighted ? "#CCCCCC" : "#A5A5A5"
+                                        Behavior on color { ColorAnimation { duration: 120 } }
                                     }
 
                                     FluxIcon {
                                         anchors.right: parent.right
-                                        anchors.rightMargin: 10
+                                        anchors.rightMargin: 16
                                         anchors.verticalCenter: parent.verticalCenter
                                         name: "check"
-                                        size: 15
-                                        color: Theme.accent
-                                        opacity: option.selected ? 1 : (hover.hovered ? 0.35 : 0)
-                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                        size: 16
+                                        color: "#DDDDDD"
+                                        visible: option.highlighted
                                     }
-
-                                    HoverHandler {
-                                        id: hover
-                                        cursorShape: Qt.PointingHandCursor
+                                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                    FluxToolTip {
+                                        visible: option.hovered && optionLabel.truncated
+                                        text: option.text
                                     }
-                                    TapHandler {
-                                        onTapped: {
-                                            if (!root.searchManager) return
-                                            root.searchManager.toggleCategory(option.modelData.id)
-                                            root.selectionChanged()
-                                        }
+                                    onClicked: {
+                                        if (!root.searchManager) return
+                                        root.searchManager.toggleCategory(modelData.id)
+                                        root.selectionChanged()
                                     }
                                 }
                             }
