@@ -76,6 +76,7 @@ namespace Flux {
 class TrayEventFilter : public QAbstractNativeEventFilter {
 public:
     explicit TrayEventFilter(SystemManager *manager) : m_manager(manager) {}
+    bool touchpadWheel = false;
 
     bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result) override {
         Q_UNUSED(result);
@@ -84,7 +85,14 @@ public:
             MSG *msg = reinterpret_cast<MSG *>(message);
             if (!msg) return false;
 
-            if (msg->message == WM_FLUX_TRAY_MSG) {
+            if (msg->message == WM_MOUSEWHEEL) {
+                // Qt can deliver precision touchpad scrolling as an ordinary mouse wheel.
+#if WINVER >= 0x0603
+                INPUT_MESSAGE_SOURCE source{};
+                touchpadWheel = GetCurrentInputMessageSource(&source)
+                             && source.deviceType == IMDT_TOUCHPAD;
+#endif
+            } else if (msg->message == WM_FLUX_TRAY_MSG && !m_manager->isMultiInstance()) {
                 UINT uMsg = LOWORD(msg->lParam);
                 switch (uMsg) {
                 case WM_LBUTTONUP:
@@ -116,12 +124,18 @@ private:
     SystemManager *m_manager;
 };
 
+bool SystemManager::isTouchpadWheel() const {
+    return m_eventFilter && m_eventFilter->touchpadWheel;
+}
+
 SystemManager::SystemManager(UserStore *userStore, bool startedFromBoot, bool isMultiInstance, QObject *parent)
     : QObject(parent)
     , m_userStore(userStore)
     , m_startedFromBoot(startedFromBoot)
     , m_isMultiInstance(isMultiInstance)
 {
+    m_eventFilter = std::make_unique<TrayEventFilter>(this);
+    QCoreApplication::instance()->installNativeEventFilter(m_eventFilter.get());
     if (m_isMultiInstance) {
         // Multi-instance: quit when window is closed, never install tray icon, never touch autostart
         QGuiApplication::setQuitOnLastWindowClosed(true);
@@ -130,9 +144,6 @@ SystemManager::SystemManager(UserStore *userStore, bool startedFromBoot, bool is
 
     // Ensure Qt does not quit when the window is hidden to tray
     QGuiApplication::setQuitOnLastWindowClosed(false);
-
-    m_eventFilter = std::make_unique<TrayEventFilter>(this);
-    QCoreApplication::instance()->installNativeEventFilter(m_eventFilter.get());
 
 #ifdef Q_OS_WIN
     m_taskbarCreatedMsg = RegisterWindowMessageW(L"TaskbarCreated");

@@ -40,6 +40,7 @@ public:
     Q_INVOKABLE void hideWindow();
     Q_INVOKABLE void exitApp();
     Q_INVOKABLE void launchSecondInstance();
+    Q_INVOKABLE bool isTouchpadWheel() const;
 
     void showContextMenu();
     void reinstallTray();

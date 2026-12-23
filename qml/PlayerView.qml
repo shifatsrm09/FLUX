@@ -406,11 +406,13 @@ Rectangle {
     MouseArea {
         id: playerMouseArea
         anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         hoverEnabled: true
         cursorShape: root.showControls ? Qt.ArrowCursor : Qt.BlankCursor
         // Popup.CloseOnPressOutside closes the menu on press, before onClicked runs.
         // Remember its state so that same outside click doesn't also toggle playback.
         property bool menuWasOpenAtPress: false
+        property double lastTouchpadScroll: 0
         property bool wasActiveAtPress: true
         property bool wasActivationClick: false
         property real anchorX: -1
@@ -445,7 +447,7 @@ Rectangle {
             anchorX = mouse.x
             anchorY = mouse.y
             root.wakeControls()
-            if (menuWasOpenAtPress || !root.player) return
+            if (mouse.button !== Qt.LeftButton || menuWasOpenAtPress || !root.player) return
 
             // If this click was to focus/activate FLUX from another monitor/window,
             // only wake controls and gain focus — do NOT toggle playback!
@@ -464,6 +466,14 @@ Rectangle {
         }
 
         onDoubleClicked: function(mouse) {
+            // Windows maps two-finger taps to secondary clicks.
+            if (mouse.button === Qt.RightButton) {
+                if (!menuWasOpenAtPress && !wasActivationClick && root.player) {
+                    root.wakeControls()
+                    root.player.togglePlay()
+                }
+                return
+            }
             if (!menuWasOpenAtPress) {
                 var topDeadzone = root.height * 0.15
                 var bottomDeadzone = root.height * 0.85
@@ -481,8 +491,20 @@ Rectangle {
                 wheel.accepted = true
                 return
             }
-            // 120 units (one mouse notch) = 5%; smooth touchpads accumulate
-            root.wheelAcc += wheel.angleDelta.y
+            // Some touchpad drivers expose only fine-grained wheel deltas.
+            var delta = wheel.angleDelta.y
+            var pixels = wheel.pixelDelta ? wheel.pixelDelta.y : 0
+            if (!delta) delta = pixels
+            if (!delta) return
+            var now = Date.now()
+            // A fast swipe can also produce whole notches within the same gesture.
+            if ((fluxSystem && fluxSystem.isTouchpadWheel()) || pixels || delta % 120 !== 0
+                    || now - lastTouchpadScroll < 150) {
+                lastTouchpadScroll = now
+                delta = -delta
+            }
+            if (root.wheelAcc * delta < 0) root.wheelAcc = 0
+            root.wheelAcc += delta
             var steps = Math.trunc(root.wheelAcc / 24)
             if (steps !== 0) {
                 root.wheelAcc -= steps * 24

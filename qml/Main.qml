@@ -81,7 +81,9 @@ ApplicationWindow {
         }
     }
 
+    property bool closedToTray: false
     onVisibilityChanged: {
+        if (window.visibility !== Window.Hidden) window.closedToTray = false
         if (window.visibility === Window.FullScreen) {
             isFullscreen = true
         } else if (isFullscreen) {
@@ -765,6 +767,15 @@ ApplicationWindow {
         }
     }
 
+    // A stream still opening when Close was pressed can start after the first pause.
+    Connections {
+        target: fluxPlayer
+        function onStateChanged() {
+            if (window.closedToTray && fluxPlayer.state === "Playing")
+                fluxPlayer.pause()
+        }
+    }
+
     onClosing: function(close) {
         saveWindowState()
         if (fluxSystem && fluxSystem.isExiting) {
@@ -772,6 +783,7 @@ ApplicationWindow {
         }
         if (fluxSystem && fluxSystem.closeToTray) {
             close.accepted = false
+            window.closedToTray = true
             if (fluxPlayer) {
                 fluxPlayer.pause()
             }
