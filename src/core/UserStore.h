@@ -20,9 +20,10 @@ class VLCPlayer;
 
 // Persistent user data:
 //  - settings (QSettings INI in the user's app-data folder)
-//  - watch history: per-URL resume position, watched flag, "Continue Watching"
+//  - watch history: per-URL resume position, "Continue Watching"
 class UserStore : public QObject {
     Q_OBJECT
+    friend class DeviceSync;
 
     // Bumps whenever history changes; QML bindings read it to refresh progress badges
     Q_PROPERTY(int revision READ revision NOTIFY historyChanged)
@@ -130,7 +131,6 @@ public:
     Q_INVOKABLE QVariantMap progressFor(const QString &url) const;
     Q_INVOKABLE qint64 resumePositionFor(const QString &url) const;
     Q_INVOKABLE void removeFromHistory(const QString &url);
-    Q_INVOKABLE void markWatched(const QString &url, bool watched);
     Q_INVOKABLE void clearHistory();
 
     bool autoFetchPosters() const;
@@ -156,6 +156,7 @@ public:
 
 signals:
     void historyChanged();
+    void syncRequested();
     void serverEnabledChanged();
     void autoplayNextChanged();
     void mediaTitleNormalizationChanged();
@@ -185,7 +186,6 @@ private:
         qint64 positionMs = 0;
         qint64 durationMs = 0;
         qint64 lastPlayed = 0;  // ms since epoch
-        bool watched = false;
     };
 
     static QString keyFor(const QString &url);
@@ -231,6 +231,7 @@ private:
 
     QHash<QString, HistoryEntry> m_history;
     QString m_currentKey;
+    bool m_syncedWhilePaused = false;
     QString m_currentPlaybackKey;
     QString m_partyKey;
     HistoryEntry m_partyEntry;

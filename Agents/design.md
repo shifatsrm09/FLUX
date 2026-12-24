@@ -9,11 +9,10 @@ Place rows directly on a shared dark surface. Align labels along one left edge. 
 | State | Row background | Label | Weight |
 | --- | --- | --- | --- |
 | Default | Transparent | `#CCCCCC` | Normal |
-| Watched | Transparent | `#909090` | Normal |
 | Hover | `#1D1D1D` | `#FFFFFF` | Normal |
 | Selected or playing | `#252525` | `#FFFFFF` | DemiBold |
 
-Selection takes priority over hover. Hover takes priority over watched styling. Keep the highlight when the pointer leaves. Animate background color over 120 ms without moving or scaling the row.
+Selection takes priority over hover. Keep the highlight when the pointer leaves. Animate background color over 120 ms without moving or scaling the row.
 
 - Use full-width, square-edged rows with zero spacing. Omit outlines, dividers, shadows, and individual card backgrounds.
 - Use 56 px rows and 16 px labels for episodes and seasons. In compact audio and subtitle menus, use 46 px rows and 15 px labels. Settings navigation uses 52 px rows.

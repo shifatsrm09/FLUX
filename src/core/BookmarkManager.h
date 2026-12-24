@@ -18,6 +18,7 @@ class UserStore;
 // display it unchanged. Newest bookmark first. Saved to bookmarks.json next to the settings.
 class BookmarkManager : public QAbstractListModel {
     Q_OBJECT
+    friend class DeviceSync;
 
     Q_PROPERTY(int count READ count NOTIFY countChanged)
     // Bumps on every change; QML bindings read it to refresh "is bookmarked" state

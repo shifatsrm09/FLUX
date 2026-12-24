@@ -33,7 +33,6 @@ static constexpr const char *kDeveloperPin = "6767";
 
 namespace {
 constexpr qint64 kMinResumeMs = 1000;
-constexpr double kWatchedFraction = 0.93;    // past 93% counts as watched
 constexpr int kMaxHistoryEntries = 300;
 constexpr int kMaxContinueEntries = 24;
 
@@ -384,6 +383,7 @@ void UserStore::onPlayerStateChanged() {
     const QString st = m_player->state();
 
     if (st == QLatin1String("Playing")) {
+        m_syncedWhilePaused = false;
         if (!m_tickTimer.isActive()) m_tickTimer.start();
         return;
     }
@@ -392,7 +392,6 @@ void UserStore::onPlayerStateChanged() {
         m_tickTimer.stop();
         auto it = m_history.find(m_currentKey);
         if (it != m_history.end() && keyFor(m_player->url()) == m_currentPlaybackKey) {
-            it->watched = true;
             it->positionMs = 0;
             it->lastPlayed = QDateTime::currentMSecsSinceEpoch();
             ++m_revision;
@@ -413,6 +412,10 @@ void UserStore::onPlayerStateChanged() {
 
 void UserStore::checkpoint(bool notify, bool allowZeroPosition) {
     if (!m_player || m_currentKey.isEmpty()) return;
+    if (m_player->state() == QLatin1String("Ended")) return;
+    // An idle player's old clock must not overwrite newer progress from another PC.
+    if (allowZeroPosition) m_syncedWhilePaused = false;
+    if (m_syncedWhilePaused) return;
     // Only record progress for the file this entry actually belongs to
     if (keyFor(m_player->url()) != m_currentPlaybackKey) return;
 
@@ -428,13 +431,7 @@ void UserStore::checkpoint(bool notify, bool allowZeroPosition) {
     if (dur > 0) e.durationMs = dur;
     e.lastPlayed = QDateTime::currentMSecsSinceEpoch();
 
-    if (dur > 0 && pos >= static_cast<qint64>(static_cast<double>(dur) * kWatchedFraction)) {
-        e.watched = true;
-        e.positionMs = pos;
-    } else {
-        e.positionMs = pos;
-        if (pos >= kMinResumeMs || allowZeroPosition) e.watched = false; // replaying or seeking back
-    }
+    e.positionMs = e.durationMs > 0 && pos >= e.durationMs ? 0 : pos;
 
     m_dirty = true;
     scheduleSave();
@@ -451,6 +448,7 @@ void UserStore::noteStart(const QString &url, const QString &title, const QStrin
 
     // Capture the previous file's final position before switching to the new one
     checkpoint(false);
+    if (!m_currentKey.isEmpty() && key != m_currentKey) emit syncRequested();
 
     HistoryEntry &e = m_history[key];
     e.url = url;
@@ -461,10 +459,10 @@ void UserStore::noteStart(const QString &url, const QString &title, const QStrin
     }
     if (e.title.isEmpty()) e.title = title;
     e.lastPlayed = QDateTime::currentMSecsSinceEpoch();
-    e.watched = false;
     if (e.positionMs < 0) e.positionMs = 0;
 
     m_currentKey = key;
+    m_syncedWhilePaused = false;
     m_currentPlaybackKey = keyFor(playbackUrl.isEmpty() ? url : playbackUrl);
     if (!playbackUrl.isEmpty() && playbackUrl != url) {
         const QString p = posterFor(url, title);
@@ -495,7 +493,6 @@ void UserStore::notePartyMedia(const QString &url, const QString &title, qint64 
     m_partyEntry.positionMs = std::max<qint64>(0, positionMs);
     m_partyEntry.durationMs = durationMs > 0 ? durationMs : 3600000;
     m_partyEntry.lastPlayed = QDateTime::currentMSecsSinceEpoch();
-    m_partyEntry.watched = false;
 
     // Do NOT overwrite m_history or reset the user's personal positionMs.
     // Joining a Teleparty must never reset or corrupt the user's existing watch history.
@@ -524,11 +521,10 @@ QVariantMap UserStore::progressFor(const QString &url) const {
         const HistoryEntry &e = it.value();
         const double fraction = (e.durationMs > 0 && e.positionMs > 0)
                                 ? std::clamp(static_cast<double>(e.positionMs) / static_cast<double>(e.durationMs), 0.0, 1.0)
-                                : (e.watched ? 1.0 : 0.0);
+                                : 0.0;
         map["positionMs"] = e.positionMs;
         map["durationMs"] = e.durationMs;
         map["fraction"] = fraction;
-        map["watched"] = e.watched;
         map["lastPlayed"] = e.lastPlayed;
         return map;
     }
@@ -540,7 +536,6 @@ QVariantMap UserStore::progressFor(const QString &url) const {
         map["positionMs"] = m_partyEntry.positionMs;
         map["durationMs"] = m_partyEntry.durationMs;
         map["fraction"] = fraction;
-        map["watched"] = false;
         map["lastPlayed"] = m_partyEntry.lastPlayed;
         return map;
     }
@@ -573,6 +568,7 @@ QVariantList UserStore::continueWatching() const {
     for (auto it = m_history.constBegin(); it != m_history.constEnd(); ++it) {
         const HistoryEntry &e = it.value();
         if (e.url.isEmpty()) continue;
+        if (e.durationMs > 0 && (e.positionMs <= 0 || e.positionMs >= e.durationMs)) continue;
         if (!m_partyKey.isEmpty() && keyFor(e.url) == m_partyKey) {
             partyInHistory = true;
         }
@@ -602,10 +598,9 @@ QVariantList UserStore::continueWatching() const {
         m["posterUrl"] = posterFor(e->url, e->title);
         m["positionMs"] = e->positionMs;
         m["durationMs"] = e->durationMs;
-        m["watched"] = e->watched;
         m["fraction"] = (e->durationMs > 0 && e->positionMs > 0)
                         ? std::clamp(static_cast<double>(e->positionMs) / static_cast<double>(e->durationMs), 0.0, 1.0)
-                        : (e->watched ? 1.0 : 0.0);
+                        : 0.0;
         m["lastPlayed"] = e->lastPlayed;
         m["isFolder"] = false;
         list.append(m);
@@ -623,6 +618,7 @@ void UserStore::removeFromHistory(const QString &url) {
         clearPartyMedia();
     }
     if (m_history.remove(key)) {
+        emit syncRequested();
         m_dirty = true;
         scheduleSave();
         ++m_revision;
@@ -630,19 +626,9 @@ void UserStore::removeFromHistory(const QString &url) {
     }
 }
 
-void UserStore::markWatched(const QString &url, bool watched) {
-    auto it = m_history.find(keyFor(url));
-    if (it == m_history.end()) return;
-    it->watched = watched;
-    if (watched && it->durationMs > 0) it->positionMs = it->durationMs;
-    m_dirty = true;
-    scheduleSave();
-    ++m_revision;
-    emit historyChanged();
-}
-
 void UserStore::clearHistory() {
     m_history.clear();
+    emit syncRequested();
     m_dirty = true;
     scheduleSave();
     ++m_revision;
@@ -1660,7 +1646,6 @@ void UserStore::loadHistory() {
         e.positionMs = static_cast<qint64>(o.value("positionMs").toDouble());
         e.durationMs = static_cast<qint64>(o.value("durationMs").toDouble());
         e.lastPlayed = static_cast<qint64>(o.value("lastPlayed").toDouble());
-        e.watched = o.value("watched").toBool();
         m_history.insert(keyFor(e.url), e);
     }
 }
@@ -1695,7 +1680,6 @@ void UserStore::writeHistory() {
         o["positionMs"] = static_cast<double>(e.positionMs);
         o["durationMs"] = static_cast<double>(e.durationMs);
         o["lastPlayed"] = static_cast<double>(e.lastPlayed);
-        o["watched"] = e.watched;
         arr.append(o);
     }
 

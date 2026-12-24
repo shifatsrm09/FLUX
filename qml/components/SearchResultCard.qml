@@ -26,7 +26,6 @@ Item {
 
     // Watch state
     property real progress: 0          // 0..1, shows a progress bar when > 0
-    property bool watched: false
     property bool showRemove: false    // Continue Watching menu action
     property string extraInfo: ""      // e.g. "23 min left"
 
@@ -322,7 +321,7 @@ Item {
             }
         }
 
-        // Quality / watched badges (top-left, shifted right of the bookmark marker)
+        // Quality badges (top-left, shifted right of the bookmark marker)
         RowLayout {
             anchors.left: parent.left
             anchors.top: parent.top
@@ -343,11 +342,6 @@ Item {
                 labelColor: Theme.warning
             }
 
-            Badge {
-                visible: root.watched
-                label: "\u2713 WATCHED"
-                labelColor: Theme.success
-            }
         }
 
         // Extension (top-right) / folder tag / live "playing" chip

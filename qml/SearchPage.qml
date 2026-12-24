@@ -406,7 +406,6 @@ Item {
                         posterUrl: modelData.posterUrl || ""
                         isFolder: modelData.isFolder === true
                         progress: modelData.fraction
-                        watched: modelData.watched === true
                         showRemove: modelData.isFolder !== true
                         titleOnly: true
                         introDelay: Math.min(index, 8) * 45
@@ -1690,7 +1689,6 @@ Item {
                             posterUrl: modelData.posterUrl || ""
                             isPlaying: (!!fluxPlayer && fluxPlayer.url === modelData.playUrl && fluxPlayer.isPlaying)
                             progress: (prog.fraction !== undefined) ? prog.fraction : 0
-                            watched: (prog.watched === true)
                             introDelay: -1
 
                             onPlayRequested: function(url, itemTitle) {
@@ -1829,7 +1827,6 @@ Item {
                 posterUrl: model.posterUrl || ""
                 isPlaying: (!!fluxPlayer && fluxPlayer.url === model.playUrl && fluxPlayer.isPlaying)
                 progress: (prog.fraction !== undefined) ? prog.fraction : 0
-                watched: (prog.watched === true)
                 introDelay: (index % 4) * 40
 
                 onDownloadRequested: function(url, itemTitle, isPack) { root.startDownload(url, itemTitle, isPack) }
@@ -2071,7 +2068,6 @@ Item {
                 posterUrl: model.posterUrl || ""
                 isPlaying: (!!fluxPlayer && fluxPlayer.url === model.playUrl && fluxPlayer.isPlaying)
                 progress: (prog.fraction !== undefined) ? prog.fraction : 0
-                watched: (prog.watched === true)
                 introDelay: (index % 4) * 40
 
                 onPlayRequested: function(url, itemTitle) {

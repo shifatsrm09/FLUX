@@ -498,7 +498,6 @@ Item {
                             }
                             isPlaying: (isVideo && !!fluxPlayer && fluxPlayer.url === modelData.url && fluxPlayer.isPlaying)
                             progress: (prog.fraction !== undefined) ? prog.fraction : 0
-                            watched: (prog.watched === true)
                             introDelay: (index % 4) * 40
 
                             isLibraryItem: true

@@ -101,7 +101,17 @@ qt_add_executable(FLUX WIN32
 if(WIN32)
     set_source_files_properties(resources/flux.rc PROPERTIES
         COMPILE_DEFINITIONS "FLUX_MAJOR=${PROJECT_VERSION_MAJOR};FLUX_MINOR=${PROJECT_VERSION_MINOR};FLUX_PATCH=${PROJECT_VERSION_PATCH}")
-    target_sources(FLUX PRIVATE resources/flux.rc)
+    enable_language(C)
+    set_property(TARGET FLUX PROPERTY C_STANDARD 11)
+    target_sources(FLUX PRIVATE resources/flux.rc
+        src/devices/DeviceSocket.cpp src/devices/DeviceSocket.h
+        src/devices/DeviceSync.cpp src/devices/DeviceSync.h
+        third_party/monocypher/monocypher.c
+        third_party/quirc/quirc.c third_party/quirc/identify.c
+        third_party/quirc/decode.c third_party/quirc/version_db.c
+        third_party/qrcodegen/qrcodegen.cpp)
+    target_link_libraries(FLUX PRIVATE winhttp crypt32)
+    target_compile_definitions(FLUX PRIVATE NOMINMAX)
     set_target_properties(FLUX PROPERTIES
         WIN32_EXECUTABLE TRUE
     )

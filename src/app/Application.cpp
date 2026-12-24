@@ -20,6 +20,9 @@ Application::Application(QObject *parent)
 Application::~Application() {
     FLUX_LOG_INFO("Application", "Shutting down FLUX Application...");
     // Leave any Teleparty session (tells the other members) before the player goes away
+#ifdef Q_OS_WIN
+    m_devices.reset();
+#endif
     m_sync.reset();
     m_teleparty.reset();
     m_system.reset();
@@ -215,7 +218,7 @@ bool Application::initialize(QQmlApplicationEngine &engine, bool startedFromBoot
             }
         });
 
-        // Watch progress (resume / continue watching / watched)
+        // Watch progress (resume / continue watching)
         store->attachPlayer(player);
         connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, store, &UserStore::shutdown);
     }
@@ -227,6 +230,14 @@ bool Application::initialize(QQmlApplicationEngine &engine, bool startedFromBoot
     // 4. Inject global contextual objects into QML
     QQmlContext *rootContext = engine.rootContext();
     rootContext->setContextProperty("fluxApp", this);
+#ifdef Q_OS_WIN
+    // Only the primary instance owns the per-user sync journal.
+    if (!isMultiInstance)
+        m_devices = std::make_unique<DeviceSync>(m_userStore.get(), m_bookmarks.get(), m_player.get(), this);
+    rootContext->setContextProperty("fluxDevices", m_devices.get());
+#else
+    rootContext->setContextProperty("fluxDevices", static_cast<QObject *>(nullptr));
+#endif
     rootContext->setContextProperty("fluxPlayer", m_player.get());
     rootContext->setContextProperty("testMediaModel", m_testMedia.get());
     rootContext->setContextProperty("fluxSearch", m_searchManager.get());

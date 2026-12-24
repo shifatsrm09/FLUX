@@ -113,6 +113,13 @@ Item {
             ctx.stroke()
             break
 
+        case "copy":
+            poly(ctx, [7, 15, 4, 15, 4, 3, 15, 3, 15, 6], false)
+            ctx.stroke()
+            poly(ctx, [9, 9, 20, 9, 20, 21, 9, 21], true)
+            ctx.stroke()
+            break
+
         case "check":
             poly(ctx, [4.5, 12.5, 9.5, 17.5, 19.5, 6.5], false)
             ctx.stroke()

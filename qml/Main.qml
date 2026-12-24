@@ -81,6 +81,8 @@ ApplicationWindow {
         }
     }
 
+    readonly property bool syncForeground: visible && visibility !== Window.Minimized
+    onSyncForegroundChanged: if (fluxDevices) fluxDevices.setForeground(syncForeground)
     property bool closedToTray: false
     onVisibilityChanged: {
         if (window.visibility !== Window.Hidden) window.closedToTray = false
@@ -353,7 +355,12 @@ ApplicationWindow {
             if (resumeMs <= 0 && currentAltUrl && currentAltUrl.length > 0 && fluxUser) {
                 resumeMs = fluxUser.resumePositionFor(currentAltUrl)
             }
-            var resumeProgress = (resumeMs > 0 && fluxUser) ? fluxUser.progressFor(sourceUrl) : ({})
+            var mirrorUrl = ""
+            if (resumeMs <= 0 && fluxUser && fluxDevices && fluxDevices.linked) {
+                mirrorUrl = fluxDevices.matchingHistoryUrl(sourceUrl, title)
+                if (mirrorUrl) resumeMs = fluxUser.resumePositionFor(mirrorUrl)
+            }
+            var resumeProgress = (resumeMs > 0 && fluxUser) ? fluxUser.progressFor(mirrorUrl || sourceUrl) : ({})
             if ((!resumeProgress || !resumeProgress.fraction) && resumeMs > 0 && directUrl && directUrl !== sourceUrl && fluxUser) {
                 resumeProgress = fluxUser.progressFor(directUrl)
             }
@@ -808,6 +815,8 @@ ApplicationWindow {
         }
     }
     onCurrentPageChanged: {
+        if (fluxDevices && currentPage === "search" && fluxPlayer && fluxPlayer.url.length)
+            fluxDevices.syncNow()
         if (fluxSync) fluxSync.watching = (currentPage === "player")
         if (currentPage === "player") stage.forceActiveFocus()
     }
@@ -1210,6 +1219,7 @@ ApplicationWindow {
     }
 
     Component.onCompleted: {
+        if (fluxDevices) fluxDevices.setForeground(syncForeground)
         if (typeof fluxStartupPopup === "undefined" || !fluxStartupPopup || fluxStartupPopup.doneEmitted) {
             window.completeStartup()
         }

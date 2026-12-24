@@ -509,6 +509,7 @@ Rectangle {
                         { id: "playback",  label: "Playback",           icon: "film" },
                         { id: "storage",   label: "Library & Storage",  icon: "storage" },
                         { id: "system",    label: "System",             icon: "settings" },
+                        { id: "devices",   label: "Sync Devices",       icon: "refresh" },
                         { id: "developer", label: "Developer",          icon: "shield" },
                         { id: "vlsub",     label: "VLSUB",              icon: "subtitles" },
                         { id: "about",     label: "About",              icon: "info" }
@@ -612,6 +613,7 @@ Rectangle {
                                 case "playback":  return "Playback"
                                 case "storage":   return "Library & Storage"
                                 case "system":    return "System & Startup"
+                                case "devices":   return "Sync Devices"
                                 case "developer": return "Developer Options"
                                 case "vlsub":     return "VLSUB"
                                 case "about":     return "About FLUX"
@@ -1693,6 +1695,241 @@ Rectangle {
                                         }
                                     }
                                 }
+                            }
+                        }
+
+                        ColumnLayout {
+                            id: syncPage
+                            visible: panel.currentTab === "devices"
+                            Layout.fillWidth: true
+                            spacing: 0
+                            property string removing: ""
+                            readonly property bool busy: !!fluxDevices && fluxDevices.busy
+                            readonly property bool linked: !!fluxDevices && fluxDevices.linked
+                            readonly property bool comparing: !!fluxDevices && fluxDevices.check.length > 0
+                            onVisibleChanged: if (!visible) {
+                                removing = ""
+                                joinCode.clear()
+                                if (busy && fluxDevices) fluxDevices.cancelPair()
+                            }
+
+                            SettingsRow {
+                                visible: !!fluxDevices && !syncPage.busy
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 16
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: syncPage.linked ? "Link another device" : "Start a new sync group"
+                                        font.pixelSize: 15
+                                        color: panel.cTextDim
+                                    }
+                                    SettingsButton {
+                                        visible: syncPage.linked
+                                        text: "Sync now"
+                                        iconName: "refresh"
+                                        onClicked: fluxDevices.syncNow()
+                                    }
+                                    SettingsButton {
+                                        text: "Start"
+                                        primaryAction: true
+                                        onClicked: fluxDevices.link("")
+                                    }
+                                }
+                            }
+
+                            SettingsRow {
+                                visible: !!fluxDevices && !syncPage.linked && !syncPage.busy
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 10
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: "Join with a code from another device"
+                                        wrapMode: Text.WordWrap
+                                        font.pixelSize: 15
+                                        color: panel.cTextDim
+                                    }
+                                    TextField {
+                                        id: joinCode
+                                        Layout.preferredWidth: 156
+                                        implicitHeight: 38
+                                        maximumLength: 10
+                                        validator: RegularExpressionValidator { regularExpression: /[0-9]{0,10}/ }
+                                        placeholderText: "10-digit code"
+                                        placeholderTextColor: panel.cTextMute
+                                        horizontalAlignment: TextInput.AlignHCenter
+                                        color: panel.cTextWhite
+                                        font.pixelSize: 15
+                                        selectByMouse: true
+                                        background: Rectangle {
+                                            color: joinCode.activeFocus ? panel.cItemActive : panel.cSidebarBg
+                                        }
+                                        onAccepted: if (text.length === 10) join.clickJoin()
+                                    }
+                                    SettingsButton {
+                                        text: "Paste QR"
+                                        onClicked: fluxDevices.pasteQr()
+                                    }
+                                    SettingsButton {
+                                        id: join
+                                        text: "Join"
+                                        enabled: joinCode.text.length === 10
+                                        opacity: enabled ? 1 : 0.45
+                                        primaryAction: true
+                                        function clickJoin() {
+                                            fluxDevices.link(joinCode.text)
+                                            joinCode.clear()
+                                        }
+                                        onClicked: clickJoin()
+                                    }
+                                }
+                            }
+
+                            SettingsRow {
+                                visible: syncPage.busy
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 20
+                                    Image {
+                                        visible: !!fluxDevices && !syncPage.comparing && fluxDevices.qr.length > 0
+                                        source: visible ? fluxDevices.qr : ""
+                                        Layout.preferredWidth: syncPage.width >= 700 ? 259 : 222
+                                        Layout.preferredHeight: Layout.preferredWidth
+                                        smooth: false
+                                    }
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 8
+                                        RowLayout {
+                                            visible: pairValue.text.length > 0
+                                            spacing: 6
+                                            Text {
+                                                id: pairValue
+                                                text: !fluxDevices ? "" : syncPage.comparing ? fluxDevices.check
+                                                      : fluxDevices.hosting && fluxDevices.qr.length ? fluxDevices.code : ""
+                                                font.family: Theme.monoFamily
+                                                font.pixelSize: 22
+                                                font.weight: Font.DemiBold
+                                                color: panel.cTextWhite
+                                            }
+                                            ToolButton {
+                                                id: copyPin
+                                                visible: !syncPage.comparing && pairValue.text.length === 10
+                                                implicitWidth: 34
+                                                implicitHeight: 34
+                                                Accessible.name: "Copy pairing code"
+                                                ToolTip.visible: hovered
+                                                ToolTip.text: copied.running ? "Copied" : "Copy code"
+                                                background: Rectangle {
+                                                    color: copyPin.hovered ? panel.cItemHover : "transparent"
+                                                }
+                                                FluxIcon {
+                                                    anchors.centerIn: parent
+                                                    name: copied.running ? "check" : "copy"
+                                                    size: 19
+                                                    color: copyPin.hovered || copied.running ? panel.cTextWhite : panel.cTextDim
+                                                }
+                                                Timer { id: copied; interval: 1500 }
+                                                onVisibleChanged: if (!visible) copied.stop()
+                                                onClicked: {
+                                                    fluxDevices.copyCode()
+                                                    copied.restart()
+                                                }
+                                            }
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: syncPage.comparing ? "If these characters differ, cancel immediately."
+                                                  : fluxDevices && fluxDevices.hosting
+                                                  ? "Scan with iPhone Camera and tap Open, or enter the code in Sync Devices."
+                                                  : "Waiting for the other device…"
+                                            font.pixelSize: 13
+                                            color: panel.cTextDim
+                                            wrapMode: Text.WordWrap
+                                        }
+                                    }
+                                    SettingsButton {
+                                        visible: syncPage.comparing && !!fluxDevices && fluxDevices.canConfirm
+                                        primaryAction: true
+                                        text: "Codes match"
+                                        onClicked: fluxDevices.approve()
+                                    }
+                                    SettingsButton {
+                                        text: "Cancel"
+                                        onClicked: fluxDevices.cancelPair()
+                                    }
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.leftMargin: 16
+                                Layout.rightMargin: 16
+                                Layout.bottomMargin: visible ? 12 : 0
+                                text: fluxDevices ? fluxDevices.status : "Open the main FLUX window to manage sync."
+                                visible: text.length > 0 && text !== "Sync is off" && text !== "Pairing cancelled."
+                                color: panel.cTextDim
+                                font.pixelSize: 13
+                                wrapMode: Text.Wrap
+                            }
+
+                            SectionHeading { visible: syncPage.linked; text: "Linked devices" }
+                            Repeater {
+                                model: syncPage.linked ? fluxDevices.devices : []
+                                delegate: SettingsRow {
+                                    id: device
+                                    required property var modelData
+                                    readonly property bool self: !!fluxDevices && modelData.id === fluxDevices.deviceId
+                                    readonly property bool confirming: syncPage.removing === modelData.id
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 10
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            Text {
+                                                text: (device.self ? "This PC" : "Device") + " · " + device.modelData.id.slice(0,8).toUpperCase()
+                                                font.pixelSize: 15
+                                                color: panel.cTextWhite
+                                            }
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: device.confirming
+                                                      ? (fluxDevices.devices.length === 1 ? "Remove the last device and delete cloud data? Local data stays." : "Disconnect this PC? Existing local copies stay.")
+                                                      : "Linked " + Qt.formatDateTime(new Date(device.modelData.added), "dd MMM yyyy")
+                                                font.pixelSize: 13
+                                                color: panel.cTextMute
+                                                wrapMode: Text.WordWrap
+                                            }
+                                        }
+                                        SettingsButton {
+                                            visible: device.confirming
+                                            text: "Cancel"
+                                            onClicked: syncPage.removing = ""
+                                        }
+                                        SettingsButton {
+                                            visible: !syncPage.busy
+                                            text: device.confirming ? "Confirm" : "Unlink"
+                                            onClicked: {
+                                                if (device.confirming) {
+                                                    fluxDevices.unlinkDevice(device.modelData.id)
+                                                    syncPage.removing = ""
+                                                } else syncPage.removing = device.modelData.id
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Text {
+                                Layout.topMargin: 18
+                                Layout.leftMargin: 16
+                                Layout.rightMargin: 16
+                                Layout.fillWidth: true
+                                color: panel.cTextMute
+                                font.pixelSize: 13
+                                wrapMode: Text.WordWrap
+                                text: "Media records are encrypted on your PC before upload. Downloads and local file paths stay on this device. Keep at least one linked device to retain access."
                             }
                         }
 

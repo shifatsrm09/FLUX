@@ -309,7 +309,6 @@ Item {
 
                     readonly property bool isCurrent: modelData.isCurrent === true
                     readonly property string displayTitle: Formatter.display(fluxUser, modelData.name, modelData.url, false, root.seasonName)
-                    readonly property var prog: (fluxUser && modelData.url) ? fluxUser.progressFor(modelData.url) : ({})
 
                     width: epList.width
                     height: 56
@@ -325,7 +324,7 @@ Item {
                         font.pixelSize: 16
                         font.weight: epItem.isCurrent ? Font.DemiBold : Font.Normal
                         color: epItem.isCurrent || epMouse.containsMouse ? "#FFFFFF"
-                               : (epItem.prog.watched ? "#909090" : "#CCCCCC")
+                               : "#CCCCCC"
                         elide: Text.ElideMiddle
                     }
 
