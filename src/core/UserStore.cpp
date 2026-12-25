@@ -36,239 +36,113 @@ constexpr qint64 kMinResumeMs = 1000;
 constexpr int kMaxHistoryEntries = 300;
 constexpr int kMaxContinueEntries = 24;
 
-struct SeriesLocation {
-    QString key;
-    QString url;
-    QString title;
+QString normalizedTitle(QString text) {
+    static const QRegularExpression punctuation(R"([^\p{L}\p{N}]+)");
+    return text.toCaseFolded().remove(punctuation);
+}
+
+QString imdbId(const QString &text) {
+    static const QRegularExpression pattern(R"((?i)(?<![a-z0-9])tt\d{7,10}(?![a-z0-9]))");
+    return pattern.match(text).captured().toLower();
+}
+
+bool metaHubPoster(const QString &address) {
+    return address.startsWith("https://images.metahub.space/poster/", Qt::CaseInsensitive) ||
+           address.startsWith("http://images.metahub.space/poster/", Qt::CaseInsensitive);
+}
+
+struct ArtworkInfo {
+    QString title, year, type, id;
+    bool conflict = false;
+
+    QString key() const {
+        if (conflict) return {};
+        if (!id.isEmpty()) return "imdb:" + id;
+        const QString name = normalizedTitle(title);
+        if (name.isEmpty()) return {};
+        return "art:" + type + ":" + name + ":" + year;
+    }
 };
 
-SeriesLocation seriesLocation(const QString &mediaUrl) {
-    QUrl url(mediaUrl, QUrl::TolerantMode);
-    if (url.scheme() != QLatin1String("http") && url.scheme() != QLatin1String("https"))
-        return {};
-    QStringList parts = url.path(QUrl::FullyDecoded).split('/', Qt::SkipEmptyParts);
-    if (parts.size() < 2) return {};
-
-    const QString episodeName = parts.constLast();
-    static const QRegularExpression episodeRe(
-        QStringLiteral("(?:\\bS\\d{1,2}\\s*E\\d{1,3}\\b|\\b\\d{1,2}x\\d{1,3}\\b)"),
-        QRegularExpression::CaseInsensitiveOption);
-    if (!episodeRe.match(episodeName).hasMatch()) return {};
-
-    parts.removeLast(); // the episode file's parent folder
-    if (parts.size() < 3) return {}; // Avoid treating a category folder as a show's folder.
-
-    static const QRegularExpression seasonRe(
-        QStringLiteral("^(?:season|series|s)[\\s._-]*\\d{1,2}(?:\\b.*)?$|^specials?$|^extras?$"),
-        QRegularExpression::CaseInsensitiveOption);
-    if (parts.size() > 1 && seasonRe.match(parts.constLast()).hasMatch())
-        parts.removeLast();
-    if (parts.isEmpty()) return {};
-
-    const QString folderPath = QLatin1Char('/') + parts.join(QLatin1Char('/')) + QLatin1Char('/');
-    url.setPath(folderPath);
-    const QString folderUrl = url.toString(QUrl::FullyEncoded);
-    return {folderUrl.toCaseFolded(), folderUrl, QUrl::fromPercentEncoding(parts.constLast().toUtf8())};
+ArtworkInfo parseLabel(QString text) {
+    ArtworkInfo result;
+    text = QUrl::fromPercentEncoding(text.toUtf8());
+    result.id = imdbId(text);
+    static const QRegularExpression extension(R"((?i)\.(mkv|mp4|avi|mov|flv|ts|m4v|webm|iso|vob|wmv|mpg|mpeg)$)");
+    static const QRegularExpression idTag(R"((?i)[\[\(\{]?\s*(?:imdb[ :-]*)?tt\d{7,10}[\]\)\}]?)");
+    static const QRegularExpression brackets(R"(\[(?![12]\d{3}\]|(?i:.*?series\b))[^\]]*\])");
+    static const QRegularExpression trim(R"(^[\s()\[\]{}.,:·-]+|[\s()\[\]{}.,:·-]+$)");
+    static const QRegularExpression series(R"((?i)\b(?:(?:tv |web )?(?:mini[ -]*)?series|season\s*\d+|s\d{1,3}(?:\s*[-:]?\s*(?:episode|ep|e)\s*[-:]?\s*\d{1,4})?|(?:episode|ep|e)\s*\d{1,4}|\d{1,2}x\d{1,3})\b)");
+    static const QRegularExpression release(R"((?i)\b(?:(?:480|720|1080|2160)p|4k|uhd|blu[ -]?ray|b[rd]rip|web[ -]?(?:rip|dl)|hdtv|dvdrip|[xh] ?26[45]|hevc|dual audio|multi audio|remastered|extended|complete)\b.*$)");
+    static const QRegularExpression premiere(R"((?i)(?:\bseries[ ,:(]+|\b(?=(?:19|20)\d{2}\s*[-–—]\s*(?:19|20)\d{2}))((?:19|20)\d{2})\b)");
+    static const QRegularExpression date(R"(\b(?:19|20)\d{2}\b)");
+    text.remove(extension).replace('.', ' ').replace('_', ' ').remove(idTag).remove(brackets);
+    text = text.simplified();
+    const auto marker = series.match(text);
+    result.year = premiere.match(text).captured(1);
+    if (marker.hasMatch() || !result.year.isEmpty()) result.type = "series";
+    if (marker.hasMatch()) text.truncate(marker.capturedStart());
+    text.remove(release);
+    auto dates = date.globalMatch(text);
+    qsizetype cut = -1;
+    while (dates.hasNext()) {
+        const auto m = dates.next();
+        if (text.left(m.capturedStart()).remove(trim).isEmpty()) continue; // 1917, 2012
+        cut = m.capturedStart();
+        if (!result.year.isEmpty() && m.captured() == result.year) break;
+    }
+    if (cut >= 0) {
+        if (result.year.isEmpty()) result.year = text.mid(cut, 4);
+        text.truncate(cut);
+    }
+    result.title = text.remove(trim).simplified();
+    return result;
 }
 
-static QString normalizeForTitleMatch(const QString &s) {
-    QString res = s.toLower();
-    static const QRegularExpression nonAlphaNum(QStringLiteral("[^a-z0-9]+"));
-    res.replace(nonAlphaNum, QStringLiteral(" "));
-    return res.trimmed();
+ArtworkInfo artworkInfo(const QString &url, const QString &title, bool folder) {
+    QString path = QUrl(url).path(QUrl::FullyDecoded);
+    if (path.isEmpty()) path = url;
+    auto parts = path.replace('\\', '/').split('/', Qt::SkipEmptyParts);
+    const QString leaf = parts.isEmpty() ? QString() : parts.takeLast();
+    ArtworkInfo info = parseLabel(title.isEmpty() ? leaf : title);
+    static const QRegularExpression tv(R"((?i)\b(?:series|tv shows?|season[ ._-]*\d+|s\d{1,2})\b)");
+    static const QRegularExpression movie(R"((?i)\bmovies?\b)");
+    static const QRegularExpression generic(R"((?i)^(?:movies?|tv shows?|series|downloads|documents|flux|videos?|specials|extras|\d+)$)");
+    const QString parents = parts.join('/');
+    if (tv.match(QString(parents).replace('_', ' ')).hasMatch()) info.type = "series";
+    if (info.type.isEmpty()) info.type = folder && !movie.match(parents).hasMatch() ? "unknown" : "movie";
+    auto merge = [&info](const ArtworkInfo &other) {
+        if (other.title.isEmpty() || generic.match(other.title).hasMatch()) return;
+        if (info.type == "series" && (info.title.isEmpty() || (info.title.size() <= 3 && info.title.toInt() > 0)))
+            info.title = other.title;
+        if (normalizedTitle(info.title) != normalizedTitle(other.title)) return;
+        if (other.type == "series") info.type = other.type;
+        if (!info.year.isEmpty() && !other.year.isEmpty() && info.year != other.year) info.conflict = true;
+        if (!info.id.isEmpty() && !other.id.isEmpty() && info.id != other.id) info.conflict = true;
+        if (info.year.isEmpty()) info.year = other.year;
+        if (info.id.isEmpty()) info.id = other.id;
+    };
+    if (!leaf.isEmpty() && leaf != title) {
+        const auto file = parseLabel(leaf);
+        if (info.id.isEmpty()) info.id = file.id;
+        if (file.type == "series") info.type = "series";
+        merge(file);
+    }
+    for (int depth = 0; depth < 3 && !parts.isEmpty(); ++depth) {
+        const auto parent = parseLabel(parts.takeLast());
+        merge(parent);
+        if (!parent.title.isEmpty()) break;
+    }
+    return info;
 }
 
-static bool isTitleMatch(const QString &target, const QString &candidate) {
-    const QString t = normalizeForTitleMatch(target);
-    const QString c = normalizeForTitleMatch(candidate);
-    if (t.isEmpty() || c.isEmpty()) return false;
-    if (t == c) return true;
-    if (QStringLiteral("the ") + t == c || t == QStringLiteral("the ") + c) return true;
-    return false;
-}
-
-struct CleanMediaResult {
-    QString title;
-    QString year;
-    QString type; // "movie" or "series"
-};
-
-static QString extractNameFromUrl(const QString &url) {
-    QString decoded = QUrl::fromPercentEncoding(url.toUtf8());
-    if (decoded.endsWith(QLatin1Char('/'))) decoded.chop(1);
-    const int slash = decoded.lastIndexOf(QLatin1Char('/'));
-    return slash >= 0 ? decoded.mid(slash + 1) : decoded;
-}
-
-CleanMediaResult cleanMediaTitle(const QString &url, const QString &rawInput, bool isFolderHint) {
-    QString raw = rawInput.trimmed();
-    if (raw.isEmpty() && !url.trimmed().isEmpty()) {
-        raw = extractNameFromUrl(url);
-    }
-    if (raw.isEmpty()) return {};
-
-    SeriesLocation loc;
-    if (!url.trimmed().isEmpty()) {
-        loc = seriesLocation(url);
-    }
-
-    QString s = QUrl::fromPercentEncoding(raw.toUtf8()).trimmed();
-
-    // Strip common video extensions
-    static const QRegularExpression extRe(
-        QStringLiteral("\\.(mkv|mp4|avi|mov|flv|ts|m4v|webm|iso|vob|wmv|mpg|mpeg)$"),
-        QRegularExpression::CaseInsensitiveOption);
-    s.remove(extRe);
-
-    // Strip bracketed content [Dual Audio], [1080p], etc.
-    static const QRegularExpression bracketRe(QStringLiteral("\\[[^\\]]*\\]"));
-    s.remove(bracketRe);
-
-    // Strip trailing release group tags like "-afm72", "-Pahe", "-HDHub", "-mkvC"
-    static const QRegularExpression groupRe(QStringLiteral("\\s*-\\s*[A-Za-z0-9_.]+$"));
-    s.remove(groupRe);
-
-    // Check for TV series folder notation: "Title (TV Series 2019– )", "Title [TV Mini Series 2020]", "Title (2019-2020)", etc.
-    static const QRegularExpression tvFolderRe(
-        QStringLiteral("^(.*?)\\s*[\\(\\[](?:(?:Korean|TV|Mini|Web)[\\s._-]*)*(?:Series)?(?:[\\s._-]*)(19\\d\\d|20\\d\\d)(?:[\\s._-]*[-–—][^\\)\\]]*)?[\\)\\]]"),
-        QRegularExpression::CaseInsensitiveOption);
-    static const QRegularExpression tvFolderNoYearRe(
-        QStringLiteral("^(.*?)\\s*[\\(\\[](?:(?:Korean|TV|Mini|Web)[\\s._-]*)*Series[^\\)\\]]*[\\)\\]]"),
-        QRegularExpression::CaseInsensitiveOption);
-    const QRegularExpressionMatch tvFolderMatch = tvFolderRe.match(s);
-    if (tvFolderMatch.hasMatch()) {
-        QString title = tvFolderMatch.captured(1).trimmed();
-        QString year = tvFolderMatch.captured(2).trimmed();
-        title.replace(QLatin1Char('.'), QLatin1Char(' '));
-        title.replace(QLatin1Char('_'), QLatin1Char(' '));
-        static const QRegularExpression trimCharsRe(QStringLiteral("^[\\s\\(\\)\\[\\]\\-_.,:]+|[\\s\\(\\)\\[\\]\\-_.,:]+$"));
-        title.remove(trimCharsRe);
-        static const QRegularExpression multiSpaceRe(QStringLiteral("\\s+"));
-        title.replace(multiSpaceRe, QStringLiteral(" "));
-        return {title.trimmed(), year, QStringLiteral("series")};
-    }
-    const QRegularExpressionMatch tvNoYearMatch = tvFolderNoYearRe.match(s);
-    if (tvNoYearMatch.hasMatch()) {
-        QString title = tvNoYearMatch.captured(1).trimmed();
-        title.replace(QLatin1Char('.'), QLatin1Char(' '));
-        title.replace(QLatin1Char('_'), QLatin1Char(' '));
-        static const QRegularExpression trimCharsRe(QStringLiteral("^[\\s\\(\\)\\[\\]\\-_.,:]+|[\\s\\(\\)\\[\\]\\-_.,:]+$"));
-        title.remove(trimCharsRe);
-        static const QRegularExpression multiSpaceRe(QStringLiteral("\\s+"));
-        title.replace(multiSpaceRe, QStringLiteral(" "));
-        return {title.trimmed(), QString(), QStringLiteral("series")};
-    }
-
-    // Detect series markers
-    static const QRegularExpression seriesRe(
-        QStringLiteral("\\b(S\\d{1,2}(?:E\\d{1,3})?|\\d{1,2}x\\d{1,3}|Season\\s*\\d{1,2}|Series|Complete)\\b"),
-        QRegularExpression::CaseInsensitiveOption);
-    const QRegularExpressionMatch seriesMatch = seriesRe.match(s);
-    const bool isSeries = isFolderHint
-        ? (seriesMatch.hasMatch() || s.contains(QStringLiteral("Season"), Qt::CaseInsensitive) || s.contains(QStringLiteral("Series"), Qt::CaseInsensitive))
-        : (seriesMatch.hasMatch() || !loc.url.isEmpty());
-
-    // Extract year: search for (YYYY) or standalone 4-digit years
-    QString year;
-    static const QRegularExpression parenYearRe(QStringLiteral("\\((19\\d\\d|20\\d\\d)\\)"));
-    const QRegularExpressionMatch parenMatch = parenYearRe.match(s);
-    if (parenMatch.hasMatch()) {
-        year = parenMatch.captured(1);
-    } else {
-        static const QRegularExpression wordYearRe(QStringLiteral("\\b(19\\d\\d|20\\d\\d)\\b"));
-        auto it = wordYearRe.globalMatch(s);
-        QList<QRegularExpressionMatch> matches;
-        while (it.hasNext()) matches.append(it.next());
-        if (!matches.isEmpty()) {
-            if (matches.size() > 1 && matches.first().captured(1) == QLatin1String("2049")) {
-                year = matches.at(1).captured(1);
-            } else {
-                year = matches.last().captured(1);
-            }
-        }
-    }
-
-    // Replace dots and underscores with spaces
-    s.replace(QLatin1Char('.'), QLatin1Char(' '));
-    s.replace(QLatin1Char('_'), QLatin1Char(' '));
-
-    QString cleanTitle;
-    if (seriesMatch.hasMatch()) {
-        const int idx = seriesMatch.capturedStart();
-        QString titlePart = s.left(idx).trimmed();
-        if (!year.isEmpty()) {
-            const QRegularExpression ymRe(QStringLiteral("\\(?%1\\)?").arg(QRegularExpression::escape(year)));
-            titlePart.remove(ymRe);
-        }
-        cleanTitle = titlePart.trimmed();
-    } else if (parenMatch.hasMatch()) {
-        cleanTitle = s.left(parenMatch.capturedStart()).trimmed();
-    } else if (!year.isEmpty()) {
-        const int yearIdx = s.indexOf(year);
-        if (yearIdx > 0) {
-            cleanTitle = s.left(yearIdx).trimmed();
-        } else {
-            cleanTitle = s;
-        }
-    } else {
-        cleanTitle = s;
-    }
-
-    // Strip common quality tags
-    static const QRegularExpression tagsRe(
-        QStringLiteral("\\b(1080p|720p|2160p|4k|rm4k|uhd|imax|bluray|blu-ray|bdrip|brrip|web-dl|webrip|web|amzn-web|amzn|hdtv|dvdrip|dvd|"
-                       "x264|x265|hevc|h264|h265|avc|10bit|8bit|aac|ac3|dts|ddp5\\.1|dd5\\.1|5\\.1|7\\.1|atmos|truehd|"
-                       "esub|esubs|msub|msubs|sub|subs|dual\\s*audio|multi\\s*audio|hindi|bengali|bangla|english|remux|repack|proper|"
-                       "extended|unrated|directors\\s*cut|criterion|completed)\\b"),
-        QRegularExpression::CaseInsensitiveOption);
-    cleanTitle.remove(tagsRe);
-
-    // Clean up residual punctuation and extra whitespace
-    static const QRegularExpression trimCharsRe(QStringLiteral("^[\\s\\(\\)\\[\\]\\-_.,:]+|[\\s\\(\\)\\[\\]\\-_.,:]+$"));
-    cleanTitle.remove(trimCharsRe);
-    static const QRegularExpression multiSpaceRe(QStringLiteral("\\s+"));
-    cleanTitle.replace(multiSpaceRe, QStringLiteral(" "));
-    cleanTitle = cleanTitle.trimmed();
-
-    // If this is an episode inside a series folder and episode has no year, inherit series title and year from parent series folder
-    if (!loc.url.isEmpty() && !loc.title.isEmpty()) {
-        CleanMediaResult parentRes = cleanMediaTitle(QString(), loc.title, true);
-        if (!parentRes.title.isEmpty()) {
-            if (cleanTitle.isEmpty() || cleanTitle.length() < 2) {
-                cleanTitle = parentRes.title;
-            }
-            if (year.isEmpty() && !parentRes.year.isEmpty()) {
-                year = parentRes.year;
-            }
-        }
-    }
-
-    if (year.isEmpty() && !url.trimmed().isEmpty()) {
-        static const QRegularExpression urlYearRe(QStringLiteral("[/\\\\][^/\\\\]*?\\b(19\\d\\d|20\\d\\d)\\b[^/\\\\]*?[/\\\\]"));
-        auto it = urlYearRe.globalMatch(url);
-        QList<QRegularExpressionMatch> uMatches;
-        while (it.hasNext()) uMatches.append(it.next());
-        if (!uMatches.isEmpty()) {
-            year = uMatches.last().captured(1);
-        }
-    }
-
-    // Disambiguation for Korean series Kingdom (2019)
-    if (cleanTitle.compare(QLatin1String("Kingdom"), Qt::CaseInsensitive) == 0 &&
-        (url.contains(QLatin1String("korean"), Qt::CaseInsensitive) || raw.contains(QLatin1String("korean"), Qt::CaseInsensitive))) {
-        if (year.isEmpty()) year = QStringLiteral("2019");
-        return {cleanTitle, year, QStringLiteral("series")};
-    }
-
-    const QString mediaType = isSeries ? QStringLiteral("series") : QStringLiteral("movie");
-    return {cleanTitle, year, mediaType};
-}
 }
 
 UserStore::UserStore(QObject *parent)
     : QObject(parent)
     , m_settings(QSettings::IniFormat, QSettings::UserScope, QStringLiteral("FLUX"), QStringLiteral("FLUX")) {
 
+    m_coverPool.setMaxThreadCount(2);
     m_posterNam = new QNetworkAccessManager(this);
     m_autoFetchPosters = m_settings.value(QStringLiteral("posters/autoFetch"), true).toBool();
     m_tmdbApiKey = m_settings.value(QStringLiteral("posters/tmdbApiKey"), QString()).toString();
@@ -342,15 +216,6 @@ QString UserStore::posterKey(const QString &url) {
     QString key = QUrl::fromPercentEncoding(url.trimmed().toUtf8());
     while (key.endsWith(QLatin1Char('/'))) key.chop(1);
     return key.toCaseFolded();
-}
-
-QString UserStore::titleKey(const QString &title) {
-    if (title.trimmed().isEmpty()) return QString();
-    QString t = title.trimmed().toCaseFolded();
-    static const QRegularExpression nonAlphanumRx(QStringLiteral("[^a-z0-9]+"));
-    t.replace(nonAlphanumRx, QStringLiteral(" "));
-    t = t.trimmed();
-    return t.isEmpty() ? QString() : (QStringLiteral("title:") + t);
 }
 
 QString UserStore::folderKey(const QString &url) {
@@ -895,6 +760,10 @@ bool UserStore::autoFetchPosters() const {
 void UserStore::setAutoFetchPosters(bool enabled) {
     if (m_autoFetchPosters == enabled) return;
     m_autoFetchPosters = enabled;
+    ++m_artGeneration;
+    m_posterQueue.clear();
+    m_pendingPosterFetches.clear();
+    m_failedPosterFetches.clear();
     setValue(QStringLiteral("posters/autoFetch"), enabled);
     emit autoFetchPostersChanged();
 }
@@ -907,6 +776,7 @@ void UserStore::setTmdbApiKey(const QString &key) {
     const QString trimmed = key.trimmed();
     if (m_tmdbApiKey == trimmed) return;
     m_tmdbApiKey = trimmed;
+    m_failedPosterFetches.clear();
     setValue(QStringLiteral("posters/tmdbApiKey"), trimmed);
     emit tmdbApiKeyChanged();
 }
@@ -1070,7 +940,7 @@ void UserStore::testServerConnection(int server, const QString &customUrl, const
 
 void UserStore::rememberPoster(const QString &url, const QString &posterUrl, const QString &title) {
     const QString poster = posterUrl.trimmed();
-    if (poster.isEmpty()) return;
+    if (poster.isEmpty() || QUrl(poster).isLocalFile()) return;
 
     bool updated = false;
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
@@ -1095,7 +965,10 @@ void UserStore::rememberPoster(const QString &url, const QString &posterUrl, con
         }
     }
 
-    const QString tKey = titleKey(title);
+    // Only share provider art with siblings when the identity is specific.
+    const auto info = title.isEmpty() ? ArtworkInfo{} : artworkInfo(url, title, url.endsWith('/'));
+    const QString tKey = title.isEmpty() || (info.id.isEmpty() && info.year.isEmpty() && !url.isEmpty())
+        ? QString() : info.key();
     if (!tKey.isEmpty()) {
         auto it = m_posters.find(tKey);
         if (it == m_posters.end() || it->url != poster) {
@@ -1130,43 +1003,55 @@ void UserStore::rememberPoster(const QString &url, const QString &posterUrl, con
     emit postersChanged();
 }
 
-QString UserStore::posterFor(const QString &url, const QString &title) const {
-    if (!url.trimmed().isEmpty()) {
-        const auto it = m_posters.constFind(posterKey(url));
-        if (it != m_posters.constEnd() && !it->url.isEmpty()) return it->url;
-
-        const auto fIt = m_posters.constFind(folderKey(url));
-        if (fIt != m_posters.constEnd() && !fIt->url.isEmpty()) return fIt->url;
-
-        const QString mapped = seriesFolderFor(url);
-        if (!mapped.isEmpty() && mapped != url) {
-            const auto mIt = m_posters.constFind(posterKey(mapped));
-            if (mIt != m_posters.constEnd() && !mIt->url.isEmpty()) return mIt->url;
-        }
-
-        const SeriesLocation loc = seriesLocation(url);
-        if (!loc.url.isEmpty()) {
-            const auto sIt = m_posters.constFind(folderKey(loc.url));
-            if (sIt != m_posters.constEnd() && !sIt->url.isEmpty()) return sIt->url;
-            const auto sIt2 = m_posters.constFind(posterKey(loc.url));
-            if (sIt2 != m_posters.constEnd() && !sIt2->url.isEmpty()) return sIt2->url;
-        }
+QString UserStore::posterFor(const QString &url, const QString &title, bool folder, const QString &supplied) const {
+    auto usable = [&](const QString &image) {
+        return !image.isEmpty() && !m_rejectedImages.contains(image) &&
+               (!m_autoFetchPosters || !metaHubPoster(image));
+    };
+    if (usable(supplied)) return supplied;
+    const QString direct = m_posters.value(posterKey(url)).url;
+    if (usable(direct) && !metaHubPoster(supplied)) return direct;
+    const auto source = supplied.isEmpty() ? direct : supplied;
+    if (metaHubPoster(source)) {
+        const auto image = m_posters.value("imdb:" + imdbId(source)).url;
+        if (usable(image)) return image;
+    }
+    const auto mapped = seriesFolderFor(url);
+    if (!mapped.isEmpty()) {
+        const auto image = m_posters.value(posterKey(mapped)).url;
+        if (usable(image)) return image;
     }
 
-    if (!title.trimmed().isEmpty()) {
-        const auto tIt = m_posters.constFind(titleKey(title));
-        if (tIt != m_posters.constEnd() && !tIt->url.isEmpty()) return tIt->url;
+    // Cards re-evaluate on every artwork notification. Parse each label only once.
+    const auto label = (folder ? "f:" : "v:") + url + QChar(0) + title;
+    auto it = m_artKeys.constFind(label);
+    if (it == m_artKeys.constEnd()) {
+        if (m_artKeys.size() >= 3000) m_artKeys.clear();
+        it = m_artKeys.insert(label, artworkInfo(url, title, folder).key());
     }
-
-    if (!url.trimmed().isEmpty()) {
-        const QString name = nameFromUrl(url);
-        if (!name.isEmpty() && name != title) {
-            const auto nIt = m_posters.constFind(titleKey(name));
-            if (nIt != m_posters.constEnd() && !nIt->url.isEmpty()) return nIt->url;
+    const auto key = it.value();
+    const auto image = m_posters.value(key).url;
+    if (usable(image)) return image;
+    // A season or episode may have a provider cover on its show directory.
+    // Never inherit a generic category poster or a different premiere year.
+    if (key.startsWith("art:series:") || key.startsWith("imdb:")) {
+        QUrl parent(url);
+        parent.setQuery(QString());
+        parent.setFragment(QString());
+        auto path = parent.path(QUrl::FullyDecoded).split('/', Qt::SkipEmptyParts);
+        for (int depth = 0; depth < 2 && path.size() > 1; ++depth) {
+            path.removeLast();
+            parent.setPath("/" + path.join('/') + "/");
+            const auto folderUrl = parent.toString(QUrl::FullyEncoded);
+            auto cover = m_posters.value(posterKey(folderUrl)).url;
+            if (!usable(cover)) cover = m_posters.value(posterKey(seriesFolderFor(folderUrl))).url;
+            if (!usable(cover)) continue;
+            auto family = artworkInfo(folderUrl, path.last(), true);
+            if (family.type == "unknown") family.type = "series";
+            if (family.key() == key) return cover;
         }
     }
-
-    return QString();
+    return {};
 }
 
 void UserStore::mapSeriesFolder(const QString &mediaFolderUrl, const QString &webFolderUrl) {
@@ -1270,6 +1155,8 @@ void UserStore::savePosters() {
 }
 
 void UserStore::clearPosters() {
+    ++m_artGeneration;
+    m_rejectedImages.clear();
     m_posters.clear();
     m_seriesFolders.clear();
     m_pendingPosterFetches.clear();
@@ -1281,340 +1168,216 @@ void UserStore::clearPosters() {
     emit postersChanged();
 }
 
-void UserStore::fetchPoster(const QString &url, const QString &title, bool isFolder) {
-    if (!m_autoFetchPosters) return;
-
-    // Fast check: already have it?
-    const QString existing = posterFor(url, title);
-    if (!existing.isEmpty()) return;
-
-    const QString raw = title.trimmed().isEmpty() ? nameFromUrl(url) : title;
-    if (raw.trimmed().isEmpty()) return;
-
-    const QString uKey = posterKey(url);
-    const QString tKey = titleKey(raw);
-
-    // Negative cache check
-    if ((!uKey.isEmpty() && m_failedPosterFetches.contains(uKey)) ||
-        (!tKey.isEmpty() && m_failedPosterFetches.contains(tKey))) {
-        return;
+void UserStore::fetchPoster(const QString &url, const QString &title, bool folder, const QString &supplied) {
+    if (!m_autoFetchPosters || !posterFor(url, title, folder, supplied).isEmpty()) return;
+    auto info = artworkInfo(url, title, folder);
+    const QString source = supplied.isEmpty() ? m_posters.value(posterKey(url)).url : supplied;
+    if (metaHubPoster(source)) {
+        const auto suppliedId = imdbId(source);
+        if (!suppliedId.isEmpty() && info.id.isEmpty()) info.id = suppliedId;
     }
-
-    // In-flight check
-    if ((!uKey.isEmpty() && m_pendingPosterFetches.contains(uKey)) ||
-        (!tKey.isEmpty() && m_pendingPosterFetches.contains(tKey))) {
-        return;
-    }
-
-    CleanMediaResult cleaned = cleanMediaTitle(url, raw, isFolder);
-    if (cleaned.title.trimmed().isEmpty()) {
-        if (!uKey.isEmpty()) m_failedPosterFetches.insert(uKey);
-        if (!tKey.isEmpty()) m_failedPosterFetches.insert(tKey);
-        return;
-    }
-
-    const QString qualifiedTKey = titleKey(cleaned.year.isEmpty() ? cleaned.title : (cleaned.title + QStringLiteral(" ") + cleaned.year));
-    auto it = m_posters.constFind(qualifiedTKey);
-    if (it != m_posters.constEnd() && !it->url.isEmpty()) {
-        const QString foundUrl = it->url;
-        QTimer::singleShot(0, this, [this, url, foundUrl, raw]() {
-            rememberPoster(url, foundUrl, raw);
-        });
-        return;
-    }
-
-    if (m_failedPosterFetches.contains(qualifiedTKey) || m_pendingPosterFetches.contains(qualifiedTKey)) {
-        return;
-    }
-
-    if (!uKey.isEmpty()) m_pendingPosterFetches.insert(uKey);
-    if (!tKey.isEmpty()) m_pendingPosterFetches.insert(tKey);
-    m_pendingPosterFetches.insert(qualifiedTKey);
+    const QString key = info.key();
+    if (key.isEmpty() || m_pendingPosterFetches.contains(key) ||
+        m_failedPosterFetches.value(key) > QDateTime::currentMSecsSinceEpoch()) return;
 
     PosterFetchTask task;
-    task.url = url;
-    task.originalTitle = raw;
-    task.cleanTitle = cleaned.title;
-    task.year = cleaned.year;
-    task.type = cleaned.type;
-
+    task.key = key;
+    task.title = info.title;
+    task.year = info.year;
+    task.type = info.type;
+    task.id = info.id;
+    task.generation = m_artGeneration;
+    task.step = !info.id.isEmpty() ? PosterFetchTask::ById :
+                tmdbApiKey().isEmpty() ? PosterFetchTask::Catalog : PosterFetchTask::Tmdb;
+    m_pendingPosterFetches.insert(key);
     m_posterQueue.append(task);
     processPosterQueue();
 }
 
+void UserStore::findLocalCover(const QString &path, bool folder, const QJSValue &callback) {
+    // Keep the JS callback on the GUI thread while filesystem work runs off it.
+    const auto request = ++m_nextCover;
+    m_coverCallbacks.insert(request, callback);
+    m_coverPool.start([this, path, folder, request] {
+        const QFileInfo file(QDir::fromNativeSeparators(path));
+        QStringList stems;
+        if (!folder) stems << file.dir().filePath(file.completeBaseName());
+        QDir dir(folder ? file.absoluteFilePath() : file.absolutePath());
+        const auto info = artworkInfo(QUrl::fromLocalFile(file.absoluteFilePath()).toString(), file.fileName(), folder);
+        static const QRegularExpression season(R"((?i)^(season|s)[ ._-]*d+)");
+        for (int depth = 0; depth < 3; ++depth) {
+            const auto parent = parseLabel(dir.dirName());
+            const bool same = !info.conflict && !parent.title.isEmpty() &&
+                normalizedTitle(parent.title) == normalizedTitle(info.title) &&
+                (info.year.isEmpty() || parent.year.isEmpty() || info.year == parent.year) &&
+                (info.id.isEmpty() || parent.id.isEmpty() || info.id == parent.id);
+            if (!(folder && depth == 0) && !same && !season.match(dir.dirName()).hasMatch()) break;
+            for (const auto stem : {"poster", "cover", "folder"}) stems << dir.filePath(stem);
+            if (!dir.cdUp()) break;
+        }
+        QString image;
+        for (const auto &stem : stems) {
+            for (const auto ext : {".jpg", ".jpeg", ".png", ".webp"}) {
+                const QFileInfo cover(stem + ext);
+                if (!cover.isFile() || cover.isSymLink()) continue;
+                image = QUrl::fromLocalFile(cover.absoluteFilePath()).toString(QUrl::FullyEncoded);
+                break;
+            }
+            if (!image.isEmpty()) break;
+        }
+        QMetaObject::invokeMethod(this, [this, request, image] {
+            auto callback = m_coverCallbacks.take(request);
+            if (callback.isCallable()) callback.call({QJSValue(image)});
+        }, Qt::QueuedConnection);
+    });
+}
+
+void UserStore::posterFailed(const QString &address) {
+    if (address.isEmpty() || m_rejectedImages.contains(address)) return;
+    m_rejectedImages.insert(address);
+    ++m_posterRevision;
+    emit postersChanged();
+    QTimer::singleShot(60000, this, [this, address] { m_rejectedImages.remove(address); });
+}
+
 void UserStore::processPosterQueue() {
     if (!m_posterNam || !m_autoFetchPosters) return;
-    constexpr int kMaxConcurrent = 4;
-    while (m_activePosterRequests < kMaxConcurrent && !m_posterQueue.isEmpty()) {
-        PosterFetchTask task = m_posterQueue.takeFirst();
+    while (m_activePosterRequests < 4 && !m_posterQueue.isEmpty()) {
+        const auto task = m_posterQueue.takeFirst();
         ++m_activePosterRequests;
         executePosterFetch(task);
     }
 }
 
 void UserStore::executePosterFetch(const PosterFetchTask &task) {
-    if (!m_autoFetchPosters) {
+    using Task = PosterFetchTask;
+    const QString query = QString::fromLatin1(QUrl::toPercentEncoding(task.title));
+    QUrl endpoint;
+    switch (task.step) {
+    case Task::Tmdb: {
+        endpoint = QUrl("https://api.themoviedb.org/3/search/multi");
+        QUrlQuery params;
+        params.addQueryItem("api_key", tmdbApiKey());
+        params.addQueryItem("query", task.title);
+        params.addQueryItem("include_adult", "false");
+        endpoint.setQuery(params);
+        break;
+    }
+    case Task::Catalog:
+    case Task::OtherCatalog: {
+        const QString type = task.type == "unknown" ? (task.step == Task::Catalog ? "series" : "movie") : task.type;
+        endpoint = QUrl(QStringLiteral("https://v3-cinemeta.strem.io/catalog/%1/top/search=%2.json").arg(type, query));
+        break;
+    }
+    case Task::ById:
+        endpoint = QUrl("https://v3.sg.media-imdb.com/suggestion/t/" + task.id + ".json");
+        break;
+    case Task::Suggestion:
+        endpoint = QUrl("https://v3.sg.media-imdb.com/suggestion/" + query.left(1).toLower() + "/" + query + ".json");
+        break;
+    }
+    QNetworkRequest req(endpoint);
+    req.setTransferTimeout(10000);
+    req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("FLUX/" FLUX_VERSION " (Windows)"));
+    auto *reply = m_posterNam->get(req);
+    connect(reply, &QNetworkReply::finished, this, [this, task, reply] {
+        reply->deleteLater();
         --m_activePosterRequests;
+        if (task.generation == m_artGeneration && m_autoFetchPosters)
+            resolvePoster(task, reply->error() == QNetworkReply::NoError ? reply->readAll() : QByteArray());
         processPosterQueue();
-        return;
-    }
-
-    const QString qualifiedTKey = titleKey(task.year.isEmpty() ? task.cleanTitle : (task.cleanTitle + QStringLiteral(" ") + task.year));
-
-    const QString tmdbKey = tmdbApiKey();
-    if (!tmdbKey.isEmpty()) {
-        QUrl url(QStringLiteral("https://api.themoviedb.org/3/search/multi"));
-        QUrlQuery query;
-        query.addQueryItem(QStringLiteral("api_key"), tmdbKey);
-        query.addQueryItem(QStringLiteral("query"), task.cleanTitle);
-        query.addQueryItem(QStringLiteral("include_adult"), QStringLiteral("false"));
-        if (!task.year.isEmpty()) {
-            query.addQueryItem(QStringLiteral("year"), task.year);
-        }
-        url.setQuery(query);
-
-        QNetworkRequest req(url);
-        req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("FLUX/" FLUX_VERSION " (Windows)"));
-
-        QNetworkReply *reply = m_posterNam->get(req);
-        connect(reply, &QNetworkReply::finished, this, [this, reply, task, qualifiedTKey]() {
-            reply->deleteLater();
-            --m_activePosterRequests;
-            if (reply->error() == QNetworkReply::NoError) {
-                handleTmdbResponse(task, reply->readAll());
-            } else {
-                m_failedPosterFetches.insert(posterKey(task.url));
-                if (!task.originalTitle.isEmpty()) m_failedPosterFetches.insert(titleKey(task.originalTitle));
-                m_failedPosterFetches.insert(qualifiedTKey);
-                m_pendingPosterFetches.remove(posterKey(task.url));
-                m_pendingPosterFetches.remove(titleKey(task.originalTitle));
-                m_pendingPosterFetches.remove(qualifiedTKey);
-            }
-            processPosterQueue();
-        });
-    } else {
-        const QString type = task.type.isEmpty() ? QStringLiteral("movie") : task.type;
-        const QString encodedQuery = QUrl::toPercentEncoding(task.cleanTitle);
-        const QString endpoint = QStringLiteral("https://v3-cinemeta.strem.io/catalog/%1/top/search=%2.json")
-                                    .arg(type, encodedQuery);
-
-        const QUrl targetUrl(endpoint);
-        QNetworkRequest req(targetUrl);
-        req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-        req.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FLUX/" FLUX_VERSION));
-
-        QNetworkReply *reply = m_posterNam->get(req);
-        connect(reply, &QNetworkReply::finished, this, [this, reply, task, qualifiedTKey]() {
-            reply->deleteLater();
-            --m_activePosterRequests;
-            if (reply->error() == QNetworkReply::NoError) {
-                handleCinemetaResponse(task, reply->readAll());
-            } else {
-                m_failedPosterFetches.insert(posterKey(task.url));
-                if (!task.originalTitle.isEmpty()) m_failedPosterFetches.insert(titleKey(task.originalTitle));
-                m_failedPosterFetches.insert(qualifiedTKey);
-                m_pendingPosterFetches.remove(posterKey(task.url));
-                m_pendingPosterFetches.remove(titleKey(task.originalTitle));
-                m_pendingPosterFetches.remove(qualifiedTKey);
-            }
-            processPosterQueue();
-        });
-    }
+    });
 }
 
-void UserStore::handleCinemetaResponse(const PosterFetchTask &task, const QByteArray &data) {
-    const QString qualifiedTKey = titleKey(task.year.isEmpty() ? task.cleanTitle : (task.cleanTitle + QStringLiteral(" ") + task.year));
-    QJsonParseError err;
-    const QJsonDocument doc = QJsonDocument::fromJson(data, &err);
-    if (!doc.isObject()) {
-        m_failedPosterFetches.insert(posterKey(task.url));
-        if (!task.originalTitle.isEmpty()) m_failedPosterFetches.insert(titleKey(task.originalTitle));
-        m_failedPosterFetches.insert(qualifiedTKey);
-        m_pendingPosterFetches.remove(posterKey(task.url));
-        m_pendingPosterFetches.remove(titleKey(task.originalTitle));
-        m_pendingPosterFetches.remove(qualifiedTKey);
-        return;
-    }
-
-    const QJsonArray metas = doc.object().value(QStringLiteral("metas")).toArray();
-    if (metas.isEmpty()) {
-        // Retry alternative type (e.g. series instead of movie) once if not yet done
-        if (!task.retriedOtherType) {
-            PosterFetchTask retryTask = task;
-            retryTask.retriedOtherType = true;
-            retryTask.type = (task.type == QLatin1String("movie")) ? QStringLiteral("series") : QStringLiteral("movie");
-            m_posterQueue.prepend(retryTask);
-            return;
-        }
-        m_failedPosterFetches.insert(posterKey(task.url));
-        if (!task.originalTitle.isEmpty()) m_failedPosterFetches.insert(titleKey(task.originalTitle));
-        m_failedPosterFetches.insert(qualifiedTKey);
-        m_pendingPosterFetches.remove(posterKey(task.url));
-        m_pendingPosterFetches.remove(titleKey(task.originalTitle));
-        m_pendingPosterFetches.remove(qualifiedTKey);
-        return;
-    }
-
-    m_pendingPosterFetches.remove(posterKey(task.url));
-    m_pendingPosterFetches.remove(titleKey(task.originalTitle));
-    m_pendingPosterFetches.remove(qualifiedTKey);
-
-    // STRICT CANDIDATE MATCHING
-    // Directive: "no banner is 100 times better than an incorrect banner"
-    struct Candidate {
-        QString id;
-        QString name;
-        QString poster;
-        QString releaseInfo;
-        QString year;
+void UserStore::resolvePoster(PosterFetchTask task, const QByteArray &data) {
+    using Task = PosterFetchTask;
+    auto next = [&](Task::Step step) {
+        task.step = step;
+        m_posterQueue.prepend(task);
     };
-
-    QList<Candidate> titleMatches;
-    for (const QJsonValue &v : metas) {
-        const QJsonObject obj = v.toObject();
-        const QString name = obj.value(QStringLiteral("name")).toString().trimmed();
-        const QString poster = obj.value(QStringLiteral("poster")).toString().trimmed();
-        if (poster.isEmpty() || name.isEmpty()) continue;
-
-        if (isTitleMatch(task.cleanTitle, name)) {
-            Candidate c;
-            c.id = obj.value(QStringLiteral("id")).toString();
-            c.name = name;
-            c.poster = poster;
-            c.releaseInfo = obj.value(QStringLiteral("releaseInfo")).toString().trimmed();
-            c.year = obj.value(QStringLiteral("year")).toVariant().toString().trimmed();
-            titleMatches.append(c);
-        }
-    }
-
-    QString chosenPoster;
-
-    if (!titleMatches.isEmpty()) {
-        if (!task.year.isEmpty()) {
-            // Find candidate that matches the requested year in releaseInfo or year
-            for (const Candidate &c : titleMatches) {
-                if ((!c.releaseInfo.isEmpty() && c.releaseInfo.contains(task.year)) ||
-                    (!c.year.isEmpty() && c.year.contains(task.year))) {
-                    chosenPoster = c.poster;
-                    break;
-                }
-            }
+    auto finish = [&](const QString &image) {
+        m_pendingPosterFetches.remove(task.key);
+        if (!image.isEmpty() && !m_rejectedImages.contains(image)) {
+            m_failedPosterFetches.remove(task.key);
+            rememberPoster(task.key, image);
         } else {
-            // No year provided: only accept if completely unambiguous (exactly 1 title match)
-            if (titleMatches.size() == 1) {
-                chosenPoster = titleMatches.first().poster;
-            }
+            // An offline request must not block the title for the rest of the session.
+            m_failedPosterFetches.insert(task.key, QDateTime::currentMSecsSinceEpoch() + 60000);
         }
-
-        // Disambiguate Kingdom: Korean series tt6611916 (2019-2020)
-        if (chosenPoster.isEmpty() && task.cleanTitle.compare(QLatin1String("Kingdom"), Qt::CaseInsensitive) == 0 &&
-            (task.year == QLatin1String("2019") || task.url.contains(QLatin1String("korean"), Qt::CaseInsensitive) || task.originalTitle.contains(QLatin1String("korean"), Qt::CaseInsensitive))) {
-            for (const Candidate &c : titleMatches) {
-                if (c.id == QLatin1String("tt6611916") || c.releaseInfo.contains(QLatin1String("2019"))) {
-                    chosenPoster = c.poster;
-                    break;
-                }
-            }
-        }
-    }
-
-    if (!chosenPoster.isEmpty()) {
-        // Upgrade IMDb poster resolution to SX500 for crisp card artwork
-        static const QRegularExpression imdbResRe(QStringLiteral("@\\._V1_.*\\.jpg$"));
-        chosenPoster.replace(imdbResRe, QStringLiteral("@._V1_SX500.jpg"));
-
-        rememberPoster(task.url, chosenPoster, task.originalTitle);
-
-        const SeriesLocation loc = seriesLocation(task.url);
-        if (!loc.url.isEmpty()) {
-            rememberPoster(loc.url, chosenPoster, loc.title);
-        }
-
-        if (!task.cleanTitle.isEmpty() && !task.year.isEmpty()) {
-            rememberPoster(QString(), chosenPoster, task.cleanTitle + QStringLiteral(" ") + task.year);
-        }
-    } else {
-        m_failedPosterFetches.insert(posterKey(task.url));
-        if (!task.originalTitle.isEmpty()) m_failedPosterFetches.insert(titleKey(task.originalTitle));
-        m_failedPosterFetches.insert(qualifiedTKey);
-    }
-}
-
-void UserStore::handleTmdbResponse(const PosterFetchTask &task, const QByteArray &data) {
-    const QString qualifiedTKey = titleKey(task.year.isEmpty() ? task.cleanTitle : (task.cleanTitle + QStringLiteral(" ") + task.year));
-    m_pendingPosterFetches.remove(posterKey(task.url));
-    m_pendingPosterFetches.remove(titleKey(task.originalTitle));
-    m_pendingPosterFetches.remove(qualifiedTKey);
-
-    const QJsonDocument doc = QJsonDocument::fromJson(data);
-    if (!doc.isObject()) {
-        m_failedPosterFetches.insert(posterKey(task.url));
-        if (!task.originalTitle.isEmpty()) m_failedPosterFetches.insert(titleKey(task.originalTitle));
-        m_failedPosterFetches.insert(qualifiedTKey);
-        return;
-    }
-
-    const QJsonArray results = doc.object().value(QStringLiteral("results")).toArray();
-    struct Candidate {
-        QString name;
-        QString poster;
-        QString year;
     };
+    const auto json = QJsonDocument::fromJson(data).object();
+    const auto name = normalizedTitle(task.title);
+    if (task.step == Task::Tmdb) {
+        QSet<QString> matches;
+        QString image;
+        for (const auto &value : json["results"].toArray()) {
+            const auto obj = value.toObject();
+            const auto kind = obj["media_type"].toString();
+            const bool tv = kind == "tv";
+            if (!tv && kind != "movie") continue;
+            if (task.type != "unknown" && (task.type == "series") != tv) continue;
+            if (normalizedTitle(obj[tv ? "name" : "title"].toString()) != name) continue;
+            if (!task.year.isEmpty() && obj[tv ? "first_air_date" : "release_date"].toString().left(4) != task.year) continue;
+            matches.insert(kind + ":" + obj["id"].toVariant().toString());
+            const auto path = obj["poster_path"].toString();
+            if (path.startsWith('/')) image = "https://image.tmdb.org/t/p/w500" + path;
+        }
+        if (matches.size() == 1 && !image.isEmpty() && !m_rejectedImages.contains(image)) return finish(image);
+        return next(Task::Catalog);
+    }
 
-    QList<Candidate> titleMatches;
-    for (const QJsonValue &v : results) {
-        const QJsonObject obj = v.toObject();
-        const QString posterPath = obj.value(QStringLiteral("poster_path")).toString().trimmed();
-        if (posterPath.isEmpty()) continue;
-
-        const QString title = obj.contains(QStringLiteral("title"))
-            ? obj.value(QStringLiteral("title")).toString().trimmed()
-            : obj.value(QStringLiteral("name")).toString().trimmed();
-        if (title.isEmpty()) continue;
-
-        if (isTitleMatch(task.cleanTitle, title)) {
-            Candidate c;
-            c.name = title;
-            c.poster = QStringLiteral("https://image.tmdb.org/t/p/w500") + posterPath;
-            const QString dateStr = obj.contains(QStringLiteral("release_date"))
-                ? obj.value(QStringLiteral("release_date")).toString()
-                : obj.value(QStringLiteral("first_air_date")).toString();
-            if (dateStr.length() >= 4) {
-                c.year = dateStr.left(4);
+    const bool catalog = task.step == Task::Catalog || task.step == Task::OtherCatalog;
+    const QString kind = task.type == "unknown" ? (task.step == Task::Catalog ? "series" : "movie") : task.type;
+    const auto rows = json[catalog ? "metas" : "d"];
+    if (catalog && task.type == "unknown" && !rows.isArray()) task.incomplete = true;
+    for (const auto &value : rows.toArray()) {
+        const auto obj = value.toObject();
+        QString id = obj["id"].toString();
+        QString image;
+        if (catalog) {
+            if (normalizedTitle(obj["name"].toString()) != name || obj["type"].toString(kind) != kind) continue;
+            QString year = obj["releaseInfo"].toString().left(4);
+            if (year.isEmpty()) year = obj["year"].toVariant().toString().left(4);
+            if (!task.year.isEmpty() && task.year != year) continue;
+            image = obj["poster"].toString();
+            const auto catalogId = obj["imdb_id"].toString();
+            if (!catalogId.isEmpty()) id = catalogId;
+            if (id.isEmpty()) id = imdbId(image);
+            if (id.isEmpty()) id = image;
+            if (metaHubPoster(image)) image.clear(); // Resolve the exact ID, never a size-specific MetaHub poster.
+        } else {
+            if (task.step == Task::ById) {
+                if (id != task.id) continue;
+            } else {
+                if (normalizedTitle(obj["l"].toString()) != name) continue;
+                const auto qid = obj["qid"].toString();
+                const bool tv = qid == "tvSeries" || qid == "tvMiniSeries";
+                if (!tv && qid != "movie" && qid != "tvMovie" && qid != "short") continue;
+                if (task.type != "unknown" && (task.type == "series") != tv) continue;
+                if (!task.year.isEmpty() && obj["y"].toVariant().toString() != task.year) continue;
             }
-            titleMatches.append(c);
+            image = obj["i"].toObject()["imageUrl"].toString();
+            if (QUrl(image).host() != "m.media-amazon.com") image.clear();
         }
+        if (id.isEmpty() || (!task.id.isEmpty() && task.id != id)) return finish({});
+        task.id = id;
+        if (QUrl(image).host() == "m.media-amazon.com") {
+            QString sized = image;
+            sized.replace("._V1_.jpg", "._V1_QL85_UX500_.jpg");
+            if (!m_rejectedImages.contains(sized)) image = sized;
+        }
+        const QUrl address(image);
+        if (address.scheme() == "https" && !address.host().isEmpty() && !m_rejectedImages.contains(image))
+            task.image = image;
     }
-
-    QString chosenPoster;
-    if (!titleMatches.isEmpty()) {
-        if (!task.year.isEmpty()) {
-            for (const Candidate &c : titleMatches) {
-                if (c.year == task.year) {
-                    chosenPoster = c.poster;
-                    break;
-                }
-            }
-        } else if (titleMatches.size() == 1) {
-            chosenPoster = titleMatches.first().poster;
-        }
-    }
-
-    if (!chosenPoster.isEmpty()) {
-        rememberPoster(task.url, chosenPoster, task.originalTitle);
-        const SeriesLocation loc = seriesLocation(task.url);
-        if (!loc.url.isEmpty()) {
-            rememberPoster(loc.url, chosenPoster, loc.title);
-        }
-        if (!task.cleanTitle.isEmpty() && !task.year.isEmpty()) {
-            rememberPoster(QString(), chosenPoster, task.cleanTitle + QStringLiteral(" ") + task.year);
-        }
-    } else {
-        m_failedPosterFetches.insert(posterKey(task.url));
-        if (!task.originalTitle.isEmpty()) m_failedPosterFetches.insert(titleKey(task.originalTitle));
-        m_failedPosterFetches.insert(qualifiedTKey);
-    }
+    // An untyped directory must be unique across both catalogs.
+    if (task.type == "unknown" && task.step == Task::Catalog) return next(Task::OtherCatalog);
+    if (task.incomplete) return finish({});
+    if (!task.image.isEmpty()) return finish(task.image);
+    if (catalog && !task.id.isEmpty() && imdbId(task.id) == task.id) return next(Task::ById);
+    if (catalog && !task.title.isEmpty() && task.title.front().unicode() < 128 && task.title.front().isLetterOrNumber())
+        return next(Task::Suggestion);
+    finish({});
 }
 
 // ----------------------------------------------------------------------------

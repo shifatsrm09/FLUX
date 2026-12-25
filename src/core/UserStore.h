@@ -8,6 +8,7 @@
 #include <QSettings>
 #include <QString>
 #include <QTimer>
+#include <QThreadPool>
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
@@ -109,7 +110,8 @@ public:
     // results. Items are matched by their play id / address, not by the session token in the URL.
     int posterRevision() const { return m_posterRevision; }
     Q_INVOKABLE void rememberPoster(const QString &url, const QString &posterUrl, const QString &title = QString());
-    Q_INVOKABLE QString posterFor(const QString &url, const QString &title = QString()) const;
+    Q_INVOKABLE QString posterFor(const QString &url, const QString &title = QString(),
+                                  bool folder = false, const QString &supplied = QString()) const;
     Q_INVOKABLE void mapSeriesFolder(const QString &mediaFolderUrl, const QString &webFolderUrl);
     Q_INVOKABLE QString seriesFolderFor(const QString &mediaFolderUrl) const;
 
@@ -138,7 +140,10 @@ public:
     QString tmdbApiKey() const;
     Q_INVOKABLE void setTmdbApiKey(const QString &key);
 
-    Q_INVOKABLE void fetchPoster(const QString &url, const QString &title = QString(), bool isFolder = false);
+    Q_INVOKABLE void fetchPoster(const QString &url, const QString &title = QString(), bool folder = false,
+                                 const QString &supplied = QString());
+    Q_INVOKABLE void findLocalCover(const QString &path, bool folder, const QJSValue &callback);
+    Q_INVOKABLE void posterFailed(const QString &address);
     Q_INVOKABLE void clearPosters();
 
     bool devModeUnlocked() const;
@@ -172,12 +177,10 @@ signals:
 
 private:
     struct PosterFetchTask {
-        QString url;
-        QString originalTitle;
-        QString cleanTitle;
-        QString year;
-        QString type; // "movie" or "series"
-        bool retriedOtherType = false;
+        enum Step { Tmdb, Catalog, OtherCatalog, ById, Suggestion } step = Catalog;
+        QString key, title, year, type, id, image;
+        int generation = 0;
+        bool incomplete = false;
     };
 
     struct HistoryEntry {
@@ -191,15 +194,13 @@ private:
     static QString keyFor(const QString &url);
     static QString nameFromUrl(const QString &url);
     static QString posterKey(const QString &url);
-    static QString titleKey(const QString &title);
     static QString folderKey(const QString &url);
 
     void loadPosters();
     void savePosters();
     void processPosterQueue();
     void executePosterFetch(const PosterFetchTask &task);
-    void handleCinemetaResponse(const PosterFetchTask &task, const QByteArray &data);
-    void handleTmdbResponse(const PosterFetchTask &task, const QByteArray &data);
+    void resolvePoster(PosterFetchTask task, const QByteArray &data);
 
     void loadHistory();
     void scheduleSave();
@@ -214,7 +215,7 @@ private:
         QString url;
         qint64 usedAt = 0;
     };
-    QHash<QString, PosterEntry> m_posters;   // posterKey(item url) or titleKey(title) -> poster image url
+    QHash<QString, PosterEntry> m_posters;   // Exact URL or artwork identity -> poster image url
     QHash<QString, QString> m_seriesFolders; // folderKey(mediaFolderUrl) -> webFolderUrl
     QString m_posterPath;
     QTimer m_posterSaveTimer;
@@ -224,7 +225,10 @@ private:
     QNetworkAccessManager *m_posterNam = nullptr;
     QList<PosterFetchTask> m_posterQueue;
     QSet<QString> m_pendingPosterFetches;
-    QSet<QString> m_failedPosterFetches;
+    QHash<QString, qint64> m_failedPosterFetches;
+    QSet<QString> m_rejectedImages;
+    mutable QHash<QString, QString> m_artKeys;
+    int m_artGeneration = 0;
     int m_activePosterRequests = 0;
     bool m_autoFetchPosters = true;
     QString m_tmdbApiKey;
@@ -251,6 +255,9 @@ private:
     bool m_server3Enabled = true;
     bool m_serverCheckComplete = false;
     bool m_devUnlocked = false;
+    quint64 m_nextCover = 0;
+    QHash<quint64, QJSValue> m_coverCallbacks;
+    QThreadPool m_coverPool;
 };
 
 } // namespace Flux

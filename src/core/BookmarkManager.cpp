@@ -69,7 +69,7 @@ QVariant BookmarkManager::data(const QModelIndex &index, int role) const {
     case PosterUrlRole: {
         if (!e.posterUrl.isEmpty()) return e.posterUrl;
         if (m_userStore) {
-            const QString p = m_userStore->posterFor(e.url, e.title);
+            const QString p = m_userStore->posterFor(e.url, e.title, e.isFolder);
             if (!p.isEmpty()) return p;
         }
         return QString();
@@ -143,7 +143,7 @@ bool BookmarkManager::toggle(const QString &url, const QString &title, bool isFo
 
     QString poster = posterUrl.trimmed();
     if (poster.isEmpty() && m_userStore) {
-        poster = m_userStore->posterFor(url, title);
+        poster = m_userStore->posterFor(url, title, isFolder);
     }
 
     Entry e;
@@ -181,7 +181,7 @@ void BookmarkManager::resolveMissingPosters() {
     for (size_t i = 0; i < m_entries.size(); ++i) {
         Entry &e = m_entries[i];
         if (e.posterUrl.isEmpty() && m_userStore) {
-            const QString p = m_userStore->posterFor(e.url, e.title);
+            const QString p = m_userStore->posterFor(e.url, e.title, e.isFolder);
             if (!p.isEmpty()) {
                 e.posterUrl = p;
                 m_dirty = true;

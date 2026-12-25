@@ -81,23 +81,53 @@ Item {
     readonly property string posterTop: Theme.posterTop(root.title)
     readonly property string posterBottom: Theme.posterBottom(root.title)
 
-    // Resolved poster URL: explicit posterUrl > remembered poster by URL or title
-    readonly property string effectivePosterUrl: {
-        if (root.posterUrl && root.posterUrl.length > 0) return root.posterUrl
-        var rev = fluxUser ? fluxUser.posterRevision : 0
-        return fluxUser ? fluxUser.posterFor(root.playUrl, root.title) : ""
+    readonly property string artworkUrl: isLibraryItem && isFolder && localPath ? localPath : playUrl
+    readonly property string coverPath: isLibraryItem && localPath ? localPath :
+                                        (playUrl.indexOf("file:///") === 0 ? effectiveLocalPath : "")
+    property string scannedPath: ""
+    property string localCover: ""
+    property bool scanningCover: false
+    readonly property string artworkSource: coverPath && scannedPath === coverPath && localCover ? localCover : posterUrl
+    onCoverPathChanged: {
+        scannedPath = ""
+        scanningCover = false
+        Qt.callLater(root.checkFetchPoster)
     }
 
-    onPlayUrlChanged: root.checkFetchPoster()
-    onTitleChanged: root.checkFetchPoster()
+    // Let the store skip failed provider images and share one lookup per work.
+    readonly property string effectivePosterUrl: {
+        var rev = fluxUser ? fluxUser.posterRevision : 0
+        var enabled = fluxUser && fluxUser.autoFetchPosters
+        return fluxUser ? fluxUser.posterFor(artworkUrl, title, isFolder, artworkSource) : artworkSource
+    }
+
+    onPlayUrlChanged: Qt.callLater(root.checkFetchPoster)
+    onTitleChanged: Qt.callLater(root.checkFetchPoster)
+    onIsFolderChanged: Qt.callLater(root.checkFetchPoster)
+    onPosterUrlChanged: Qt.callLater(root.checkFetchPoster)
+    onEffectivePosterUrlChanged: if (!effectivePosterUrl) Qt.callLater(root.checkFetchPoster)
+    Connections {
+        target: fluxUser
+        function onAutoFetchPostersChanged() { Qt.callLater(root.checkFetchPoster) }
+    }
 
     function checkFetchPoster() {
-        if (!fluxUser || root.posterUrl.length > 0) return
-        if (root.playUrl.length === 0 && root.title.length === 0) return
-        var p = fluxUser.posterFor(root.playUrl, root.title)
-        if (p.length === 0) {
-            fluxUser.fetchPoster(root.playUrl, root.title, root.isFolder)
+        if (!fluxUser || (!playUrl && !title)) return
+        const path = coverPath
+        if (path && scannedPath !== path) {
+            scanningCover = true
+            localCover = ""
+            scannedPath = path
+            fluxUser.findLocalCover(path, isFolder, function(image) {
+                if (root && root.coverPath === path) {
+                    root.localCover = image
+                    root.scanningCover = false
+                    root.checkFetchPoster()
+                }
+            })
+            return
         }
+        if (!(path && scanningCover) && !effectivePosterUrl) fluxUser.fetchPoster(artworkUrl, title, isFolder, artworkSource)
     }
 
     // Big outlined mark on the poster: episode number > year > first letter
@@ -215,6 +245,16 @@ Item {
             visible: opacity > 0
             opacity: (root.effectivePosterUrl.length > 0 && status === Image.Ready) ? 1.0 : 0.0
             source: root.effectivePosterUrl
+            onStatusChanged: {
+                if (status !== Image.Error || !fluxUser) return
+                const failed = root.effectivePosterUrl
+                Qt.callLater(function() {
+                    if (fluxUser && failed === root.effectivePosterUrl && posterImage.status === Image.Error) {
+                        fluxUser.posterFailed(failed)
+                        root.checkFetchPoster()
+                    }
+                })
+            }
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true

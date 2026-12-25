@@ -66,6 +66,24 @@ Item {
         return t * t * (3 - 2 * t)
     }
     property var featuredMovie: null
+    property string alternateBackground: ""
+    function requestBackground() {
+        if (!featuredMovie || alternateBackground || !fluxUser || !fluxUser.autoFetchPosters) return
+        const id = featuredMovie.imdbId
+        if (!/^tt[0-9]{7,10}$/.test(id)) return
+        const request = new XMLHttpRequest()
+        request.open("GET", "https://v3-cinemeta.strem.io/meta/movie/" + id + ".json")
+        request.onreadystatechange = function() {
+            if (request.readyState !== XMLHttpRequest.DONE || request.status !== 200) return
+            try {
+                const meta = JSON.parse(request.responseText).meta
+                if (meta && (meta.imdb_id || meta.id) === id && featuredMovie.imdbId === id &&
+                    /^https:/.test(meta.background) && meta.background !== backdrop.source.toString())
+                    root.alternateBackground = meta.background
+            } catch (error) { /* Retain the catalog poster. */ }
+        }
+        request.send()
+    }
 
     Component.onCompleted: {
         const movies = TopPicksData.topPicks
@@ -148,7 +166,8 @@ Item {
         Image {
             id: backdrop
             anchors.fill: parent
-            source: root.featuredMovie ? "https://images.metahub.space/background/medium/" + root.featuredMovie.imdbId + "/img" : ""
+            onStatusChanged: if (status === Image.Error) root.requestBackground()
+            source: root.alternateBackground || (root.featuredMovie ? "https://images.metahub.space/background/medium/" + root.featuredMovie.imdbId + "/img" : "")
             asynchronous: true
             fillMode: Image.PreserveAspectCrop
             verticalAlignment: Image.AlignVCenter
@@ -159,7 +178,20 @@ Item {
             anchors.right: parent.right
             width: parent.width * 0.55
             height: parent.height
-            source: backdrop.status === Image.Error && root.featuredMovie ? root.featuredMovie.posterUrl : ""
+            readonly property string identity: root.featuredMovie ? "imdb:" + root.featuredMovie.imdbId : ""
+            source: {
+                if (!root.featuredMovie || backdrop.status !== Image.Error) return ""
+                const rev = fluxUser ? fluxUser.posterRevision : 0
+                return fluxUser ? fluxUser.posterFor(identity, identity, false, root.featuredMovie.posterUrl)
+                                : root.featuredMovie.posterUrl
+            }
+            onStatusChanged: if (status === Image.Error && fluxUser && root.featuredMovie) {
+                const failed = source.toString()
+                Qt.callLater(function() {
+                    fluxUser.posterFailed(failed)
+                    fluxUser.fetchPoster(identity, identity, false, root.featuredMovie.posterUrl)
+                })
+            }
             asynchronous: true
             fillMode: Image.PreserveAspectCrop
             clip: true

@@ -589,7 +589,7 @@ bool DeviceSync::apply(const Json &row, bool &marks) {
             e.group = obj["group"].toString();
             e.addedAt = obj["added"].toInteger();
             e.rawHref = QUrl(url).path(QUrl::FullyEncoded);
-            e.posterUrl = store->posterFor(e.url, e.title);
+            e.posterUrl = store->posterFor(e.url, e.title, e.isFolder);
             list.push_back(e);
             bookmarks->m_keys.insert(local);
         }
