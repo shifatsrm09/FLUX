@@ -75,7 +75,8 @@ try {
 
     $ProgressState.Step = 4
     Invoke-Tool $nsis @('/V2',"/DAPPDIR=$app","/DOUTDIR=$out","/DBINDIR=$bin","$root\installer\installer.nsi")
-    Copy-Item "$out\FLUX-$version-Setup.exe" "$out\FLUX-Setup.exe"
+    $installer = "$out\FLUX-$version-Setup.exe"
+    if (!(Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Missing $installer" }
     $ProgressState.Step = 5
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::CreateFromDirectory($app,"$out\FLUX-$version-win64-portable.zip")

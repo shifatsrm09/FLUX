@@ -15,7 +15,8 @@ async function loadLatestRelease() {
 
     const release = await response.json();
     const assets = release.assets ?? [];
-    const setup = assets.find((asset) => /-Setup\.exe$/i.test(asset.name));
+    const version = release.tag_name?.replace(/^v/i, "");
+    const setup = assets.find((asset) => asset.name === `FLUX-${version}-Setup.exe`);
     const portable = assets.find((asset) => /-win64-portable\.zip$/i.test(asset.name));
 
     if (setup) {

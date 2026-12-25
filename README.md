@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shifatsrm09/FLUX/releases/latest/download/FLUX-Setup.exe" aria-label="Download FLUX setup installer">
+  <a href="https://github.com/shifatsrm09/FLUX/releases/download/v2.3.0/FLUX-2.3.0-Setup.exe" aria-label="Download FLUX setup installer">
     <img src="resources/download-button.svg" alt="Download FLUX" width="265" height="38">
   </a>
 </p>
@@ -123,9 +123,9 @@ Run `run.bat` to build and launch FLUX locally.
 
 From the repository root, run `build 2.3.1` in Command Prompt or `.\build.bat 2.3.1` in PowerShell. Replace the example with your release version.
 
-If `dist/Release-v2.3.1` already exists, the command stops before changing any files. Otherwise it updates [VERSION.txt](VERSION.txt), refreshes the README badge and desktop download links during configuration, and builds the app and setup splash. Commit the version, README and web changes together.
+If `dist/Release-v2.3.1` already exists, the command stops before changing any files. Otherwise it updates [VERSION.txt](VERSION.txt), refreshes the README badge and desktop download links during configuration, and builds the app and setup splash. Commit the version, README, download button SVG and web changes together.
 
-The release folder contains the versioned installer, an identical `FLUX-Setup.exe`, a portable ZIP and `FLUX-<version>.msix`. The unsigned Microsoft Store package uses a separate build with the GitHub updater disabled. Packaging requires FFmpeg on PATH and the Windows SDK with MakeAppx. If packaging fails, the version remains set and you can retry the same command.
+The release folder contains `FLUX-<version>-Setup.exe`, `FLUX-<version>-win64-portable.zip` and `FLUX-<version>.msix`. The unsigned Microsoft Store package uses a separate build with the GitHub updater disabled. Packaging requires FFmpeg on PATH and the Windows SDK with MakeAppx. If packaging fails, the version remains set and you can retry the same command.
 
 The script uses Qt at `C:\Qt\6.8.0\msvc2022_64`, VLC at `C:\Program Files\VideoLAN\VLC` and NSIS at `tools\nsis\nsis-3.10\Bin\makensis.exe` or on PATH.
 

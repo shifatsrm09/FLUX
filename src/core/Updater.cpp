@@ -227,6 +227,7 @@ void Updater::onCheckFinished(QNetworkReply *reply, bool silent)
     m_assetSize = 0;
     m_assetDigest.clear();
 
+    const QString installer = QStringLiteral("FLUX-%1-Setup.exe").arg(latest.toString());
     const QJsonArray assets = release.value(QStringLiteral("assets")).toArray();
     for (const QJsonValue &value : assets) {
         const QJsonObject asset = value.toObject();
@@ -235,7 +236,7 @@ void Updater::onCheckFinished(QNetworkReply *reply, bool silent)
 
         const bool match = m_portable
             ? (lower.endsWith(QLatin1String(".zip")) && lower.contains(QLatin1String("portable")))
-            : (lower.endsWith(QLatin1String(".exe")) && lower.contains(QLatin1String("setup")));
+            : (name.compare(installer, Qt::CaseInsensitive) == 0);
         if (!match) {
             continue;
         }

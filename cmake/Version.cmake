@@ -26,6 +26,8 @@ endfunction()
 set(_semver "[0-9]+[.][0-9]+[.][0-9]+")
 refresh_release("${_root}/README.md"
     "(FLUX version |shields[.]io/badge/version-)${_semver}" "\\1${FLUX_RELEASE}")
-refresh_release("${_root}/web/index.html"
-    "/FLUX/releases/download/v${_semver}/FLUX-${_semver}-"
-    "/FLUX/releases/download/v${FLUX_RELEASE}/FLUX-${FLUX_RELEASE}-")
+foreach(page IN ITEMS README.md resources/download-button.svg web/index.html)
+    refresh_release("${_root}/${page}"
+        "/FLUX/releases/download/v${_semver}/FLUX-${_semver}-"
+        "/FLUX/releases/download/v${FLUX_RELEASE}/FLUX-${FLUX_RELEASE}-")
+endforeach()
