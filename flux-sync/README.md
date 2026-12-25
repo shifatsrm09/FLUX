@@ -6,7 +6,7 @@ The Windows client lives in `src/devices`. This directory contains the Cloudflar
 
 1. On the first device, open **Settings → Sync Devices → Start**.
 2. On iPhone, scan the QR with Camera and tap the FLUX prompt. Alternatively, enter the 10 digits and choose **Join**. On Windows, you can also copy a screenshot of the QR code and select **Paste QR**. The code expires after five minutes.
-3. Compare all three groups of characters on both screens. If they differ, cancel on both devices. If they match, choose **Codes match** on the joining device, then on the first device.
+3. Compare all three groups of characters on both screens. If they differ, cancel on both devices. When Windows shows the QR, choose **Codes match** once on the joining device. The Windows host sends the invitation automatically. Keep the QR and code private. Anyone with a valid code can join.
 4. Once linked, both devices merge their existing online media records. Repeat from a linked device to add more devices. A group supports ten devices. The eight-character device identifiers in Settings help identify which device to remove.
 
 Only link trusted devices. Any linked device can invite or remove another device. Unlinking revokes server access and keeps existing local copies. It does not rotate the shared key. Removing the final device requests deletion of the group's D1 records. Losing all linked devices loses access to the encrypted group. There is no password or account recovery.

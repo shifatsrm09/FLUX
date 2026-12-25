@@ -31,7 +31,7 @@ public:
     QString code() const { return pin; }
     QString check() const { return fingerprint; }
     QString qr() const { return image; }
-    bool canConfirm() const { return !fingerprint.isEmpty() && !approving && (!owner || guestConfirmed); }
+    bool canConfirm() const { return !owner && !fingerprint.isEmpty() && !approving; }
     bool hosting() const { return owner; }
     bool busy() const { return pairing || creating; }
     bool linked() const { return !room.isEmpty() && !provisional; }
@@ -56,6 +56,7 @@ private:
     void reset();
     void connectEvents();
     void openPair();
+    void sendInvitation();
     void pairMessage(QByteArray);
     void finishPair(QString);
     void stopSocket(QPointer<DeviceSocket> &);
@@ -75,7 +76,7 @@ private:
     int generation = 0, retrySeconds = 2;
     bool foreground = false, owner = false, creating = false, applying = false, sending = false,
          again = false, approving = false;
-    bool provisional = false, guestConfirmed = false;
+    bool provisional = false;
     QPointer<DeviceSocket> events, pairing;
     QNetworkAccessManager net;
     QTimer debounce, retry, reconnect, expiry;

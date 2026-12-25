@@ -1840,9 +1840,9 @@ Rectangle {
                                         }
                                         Text {
                                             Layout.fillWidth: true
-                                            text: syncPage.comparing ? "If these characters differ, cancel immediately."
+                                            text: syncPage.comparing ? (fluxDevices.hosting ? "Check the code on the joining device. Cancel if you didn’t request this." : "Confirm only if both codes match.")
                                                   : fluxDevices && fluxDevices.hosting
-                                                  ? "Scan with iPhone Camera and tap Open, or enter the code in Sync Devices."
+                                                  ? "Scan with iPhone Camera or enter the code in Sync Devices. Keep this code private. Anyone with it can join."
                                                   : "Waiting for the other device…"
                                             font.pixelSize: 13
                                             color: panel.cTextDim

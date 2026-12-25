@@ -88,6 +88,30 @@ QString qrImage(QString pin) {
     img.save(&buf, "PNG");
     return "data:image/png;base64," + QString::fromLatin1(buf.data().toBase64());
 }
+QString failure(QString step, int status, const Json &obj = {}) {
+    QString why;
+    switch (status) {
+    case 0: why = obj["detail"].toString("Could not reach the sync service. Check your connection."); break;
+    case -12002: why = "Connection timed out. Check your network and try again."; break;
+    case -12007: why = "Could not resolve the sync server address."; break;
+    case -12029: case -12030: why = "Connection to the sync server was lost."; break;
+    case -12175: why = "Secure connection failed. Check the system clock and certificates."; break;
+    case 101: why = "The pairing connection closed. Check the other device or start again."; break;
+    case 401: case 403: why = "Access denied by the sync service."; break;
+    case 409: why = step == "Add device" ? "The group already has 10 devices. Unlink one first."
+                                        : "Code expired, already used or unavailable. Start again."; break;
+    case 410: why = "The pairing code expired. Start again."; break;
+    case 429: why = "Too many requests. Wait one minute and try again."; break;
+    default:
+        if (status < 0) return QString("%1 failed (Windows network error %2).").arg(step).arg(-status);
+        why = "The sync service rejected the request. Try again.";
+    }
+    QString code;
+    if (status > 101) code = QString(" (HTTP %1)").arg(status);
+    if (status < 0) code = QString(" (Windows %1)").arg(-status);
+    return step + " failed" + code + ": " + why;
+}
+
 bool validId(QString s) {
     static const QRegularExpression id("^[a-f0-9]{64}$");
     return id.match(s).hasMatch();
@@ -167,6 +191,10 @@ bool DeviceSync::persist() {
 }
 void DeviceSync::post(QString route, Json body, Callback done) {
     QNetworkRequest req(QUrl(QString("https://%1/v1/%2").arg(DeviceSocket::host, route)));
+    // Qt 6.8 can fail on the second request to this endpoint with an
+    // HTTP/2 compression-context error. Keep TLS and use HTTP/1.1 for Sync.
+    req.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
+    req.setHeader(QNetworkRequest::UserAgentHeader, "FLUX Sync/1");
     req.setTransferTimeout(18000);
     req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
     req.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
@@ -178,13 +206,19 @@ void DeviceSync::post(QString route, Json body, Callback done) {
         if (g != generation)
             return;
         int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        auto obj = QJsonDocument::fromJson(reply->readAll()).object();
+        const auto response = reply->readAll();
+        auto obj = QJsonDocument::fromJson(response).object();
+        if (!status) obj["detail"] = reply->errorString();
+        else if (status == 200 && obj.isEmpty()) {
+            status = 0;
+            obj["detail"] = "Invalid response from the sync service.";
+        }
         if (status == 403 && obj.value("revoked").toBool()) {
             reset();
             show("Device unlinked. Local data kept.");
             return;
         }
-        done(status == 200 && obj.isEmpty() ? 0 : status, obj);
+        done(status, obj);
     });
 }
 void DeviceSync::stopSocket(QPointer<DeviceSocket> &s) {
@@ -216,7 +250,7 @@ void DeviceSync::unlinkDevice(QString id) {
         return;
     post("remove", {{"id", id}}, [this, id](int status, Json obj) {
         if (status != 200) {
-            show("Could not unlink. Check your connection.");
+            show(failure("Remove device", status, obj));
             return;
         }
         if (id == deviceId()) {
@@ -292,11 +326,11 @@ void DeviceSync::link(QString input) {
     room = hex(hash("flux:" + token.toLatin1()));
     key = randomBytes(32);
     show("Creating a private group…");
-    post("create", {}, [this](int status, Json) {
+    post("create", {}, [this](int status, Json obj) {
         creating = false;
         if (status != 200) {
             reset();
-            show("Could not create group. Try again later.");
+            show(failure("Create group", status, obj));
             return;
         }
         openPair();
@@ -315,8 +349,7 @@ void DeviceSync::openPair() {
     });
     connect(s, &DeviceSocket::disconnected, this, [this, s](int status) {
         if (pairing == s)
-            finishPair(status == 409 ? "Code unavailable. Request a new code."
-                                     : "Pairing ended. Try again.");
+            finishPair(failure("Pairing connection", status));
     });
     expiry.start(300000);
     show("Connecting devices…");
@@ -325,7 +358,6 @@ void DeviceSync::openPair() {
 void DeviceSync::finishPair(QString message) {
     stopSocket(pairing);
     expiry.stop();
-    guestConfirmed = false;
     if (provisional) {
         provisional = false;
         room.clear();
@@ -366,10 +398,8 @@ void DeviceSync::pairMessage(QByteArray data) {
     }
     if (!shared.isEmpty()) {
         if (owner) {
-            if (!guestConfirmed && data == "confirmed") {
-                guestConfirmed = true;
-                show("The other device confirmed. Check the characters before approving.");
-            }
+            if (!approving && data == "confirmed")
+                sendInvitation();
             return;
         }
         if (!approving) {
@@ -379,7 +409,7 @@ void DeviceSync::pairMessage(QByteArray data) {
         auto obj = unseal(shared, pin.toLatin1(), data);
         auto k = QByteArray::fromHex(obj["key"].toString().toLatin1());
         if (k.size() != 32 || !validId(obj["room"].toString())) {
-            finishPair("Pairing failed.");
+            finishPair("Could not verify the encrypted invitation. Start with a new code.");
             return;
         }
         room = obj["room"].toString();
@@ -408,24 +438,24 @@ void DeviceSync::pairMessage(QByteArray data) {
     shared = hash("FLUX/link/v1" + raw + context);
     fingerprint = hex(hash("compare" + shared)).left(12).toUpper();
     fingerprint.insert(8, " ").insert(4, " ");
-    show(owner ? "Compare the characters and confirm on the other device first."
+    show(owner ? "Confirm once on the joining device. Cancel if the codes differ."
                : "Confirm only if both screens match.");
 }
 void DeviceSync::approve() {
     if (!canConfirm() || !pairing)
         return;
     approving = true;
-    if (!owner) {
-        pairing->sendPayload("confirmed");
-        show("Waiting for confirmation on the first device…");
-        return;
-    }
+    pairing->sendPayload("confirmed");
+    show("Waiting for the invitation…");
+}
+void DeviceSync::sendInvitation() {
+    approving = true;
     show("Linking device…");
     post("add", {{"id", peer}}, [this, s = pairing](int status, Json obj) {
         if (!s || pairing != s)
             return;
         if (status != 200) {
-            finishPair("Could not link. Check the ten-device limit.");
+            finishPair(failure("Add device", status, obj));
             return;
         }
         members = obj["members"].toArray().toVariantList();
@@ -626,8 +656,12 @@ void DeviceSync::syncNow() {
     post("sync", {{"since", cursor}, {"rows", batch}}, [this, batch](int status, Json obj) {
         sending = false;
         if (status != 200 || !obj["rows"].isArray()) {
+            if (status == 200) {
+                status = 0;
+                obj["detail"] = "Missing records in the sync response.";
+            }
             if (!busy())
-                show("Sync unavailable. Changes saved on this PC.");
+                show(failure("Sync", status, obj) + " Changes saved on this PC.");
             if (foreground) {
                 retry.start(status == 429 ? 60000 : retrySeconds * 1000);
                 retrySeconds = qMin(300, retrySeconds * 2);

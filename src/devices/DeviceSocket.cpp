@@ -27,7 +27,7 @@ void DeviceSocket::sendPayload(QByteArray data) {
 }
 
 void DeviceSocket::run() {
-    DWORD status = 0;
+    int status = 0;
     auto session = WinHttpOpen(L"FLUX Sync/1", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                WINHTTP_NO_PROXY_BYPASS, 0);
     if (session)
@@ -44,11 +44,13 @@ void DeviceSocket::run() {
         WinHttpSetOption(req, WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, nullptr, 0) &&
         WinHttpSendRequest(req, headers.toStdWString().c_str(), DWORD(-1), nullptr, 0, 0, 0) &&
         WinHttpReceiveResponse(req, nullptr)) {
-        DWORD len = sizeof(status);
-        WinHttpQueryHeaders(req, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, nullptr, &status,
+        DWORD httpStatus = 0, len = sizeof(httpStatus);
+        WinHttpQueryHeaders(req, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, nullptr, &httpStatus,
                             &len, nullptr);
+        status = int(httpStatus);
         if (status == 101) {
             auto ws = WinHttpWebSocketCompleteUpgrade(req, 0);
+            if (!ws) status = -int(GetLastError());
             if (ws) {
                 {
                     QMutexLocker guard(&lock);
@@ -63,8 +65,11 @@ void DeviceSocket::run() {
                     char buf[2048];
                     DWORD n = 0;
                     WINHTTP_WEB_SOCKET_BUFFER_TYPE type;
-                    if (WinHttpWebSocketReceive(ws, buf, sizeof(buf), &n, &type) != NO_ERROR)
+                    const auto error = WinHttpWebSocketReceive(ws, buf, sizeof(buf), &n, &type);
+                    if (error != NO_ERROR) {
+                        status = -int(error);
                         break;
+                    }
                     if (type == WINHTTP_WEB_SOCKET_CLOSE_BUFFER_TYPE) {
                         USHORT code = 0;
                         WinHttpWebSocketQueryCloseStatus(ws, &code, buf, sizeof(buf), &n);
@@ -83,6 +88,7 @@ void DeviceSocket::run() {
             }
         }
     }
+    if (!status) status = -int(GetLastError());
     cancel();
     if (req)
         WinHttpCloseHandle(req);
@@ -90,6 +96,6 @@ void DeviceSocket::run() {
         WinHttpCloseHandle(server);
     if (session)
         WinHttpCloseHandle(session);
-    emit disconnected(int(status));
+    emit disconnected(status);
 }
 } // namespace Flux
