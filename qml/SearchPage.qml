@@ -65,7 +65,8 @@ Item {
         const t = Math.min(1, Math.max(0, (homeScroll - start) / distance))
         return t * t * (3 - 2 * t)
     }
-    property var featuredMovie: null
+    property int featureIndex: -1
+    readonly property var featuredMovie: featureIndex >= 0 ? TopPicksData.topPicks[featureIndex] : null
     property string alternateBackground: ""
     function requestBackground() {
         if (!featuredMovie || alternateBackground || !fluxUser || !fluxUser.autoFetchPosters) return
@@ -85,22 +86,27 @@ Item {
         request.send()
     }
 
-    Component.onCompleted: {
+    function selectFeature(first, direction) {
         const movies = TopPicksData.topPicks
         if (!movies.length) return
-        const last = fluxUser ? fluxUser.intValue("home/lastFeatured", -1) : -1
-        const first = last < 0 ? Math.floor(Math.random() * movies.length) : (last + 1) % movies.length
-        // Pick once per launch, independent of the shuffled shelf and page navigation.
+        let index = (first + movies.length) % movies.length
         for (let offset = 0; offset < movies.length; ++offset) {
-            const index = (first + offset) % movies.length
-            if (Sources.choose(movies[index], fluxUser).url) {
-                featuredMovie = movies[index]
-                if (fluxUser) fluxUser.setValue("home/lastFeatured", index)
-                return
-            }
+            if (Sources.choose(movies[index], fluxUser).url) break
+            index = (index + direction + movies.length) % movies.length
         }
-        featuredMovie = movies[first]
-        if (fluxUser) fluxUser.setValue("home/lastFeatured", first)
+        // With no servers online, the loop returns to the requested preview.
+        alternateBackground = ""
+        unavailableTip.close()
+        featureIndex = index
+    }
+
+    Component.onCompleted: {
+        const count = TopPicksData.topPicks.length
+        if (!count) return
+        const last = fluxUser ? fluxUser.intValue("home/lastFeatured", -1) : -1
+        selectFeature(last < 0 ? Math.floor(Math.random() * count) : last + 1, 1)
+        // Developer previews must not change the next launch's rotation.
+        if (fluxUser) fluxUser.setValue("home/lastFeatured", featureIndex)
     }
 
     function scrollHomeToTop() {
@@ -320,6 +326,36 @@ Item {
                     }
                     root.playMediaRequested(choice.url, root.featuredMovie.title, choice.backup)
                 }
+            }
+        }
+
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: root.pageMargin
+            y: featureCopy.y + featureCopy.height - height
+            spacing: 4
+            opacity: featureCopy.opacity
+            visible: root.showHome && featureCopy.visible && !!fluxUser && fluxUser.devModeUnlocked
+                     && TopPicksData.topPicks.length > 1
+            IconButton {
+                iconName: "chevronLeft"
+                iconSize: 26
+                implicitWidth: 44
+                implicitHeight: 44
+                background: null
+                tip: "Previous featured movie"
+                Accessible.name: tip
+                onClicked: root.selectFeature(root.featureIndex - 1, -1)
+            }
+            IconButton {
+                iconName: "chevronRight"
+                iconSize: 26
+                implicitWidth: 44
+                implicitHeight: 44
+                background: null
+                tip: "Next featured movie"
+                Accessible.name: tip
+                onClicked: root.selectFeature(root.featureIndex + 1, 1)
             }
         }
 

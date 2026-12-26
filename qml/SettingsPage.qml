@@ -435,6 +435,23 @@ Rectangle {
         }
     }
 
+    // Give descriptions the same measure across tabs. Only the text column
+    // shrinks when the window cannot fit the full row of actions.
+    readonly property int controlOffset: 448
+
+    component ControlRow: RowLayout {
+        Layout.alignment: Qt.AlignLeft
+        Layout.fillWidth: true
+        Layout.maximumWidth: implicitWidth
+        spacing: 16
+    }
+
+    component ControlDescription: ColumnLayout {
+        Layout.fillWidth: true
+        Layout.preferredWidth: panel.controlOffset - parent.spacing
+        Layout.minimumWidth: 0
+    }
+
     component SettingsRow: Rectangle {
         default property alias content: cardLayout.children
         property alias rowSpacing: cardLayout.spacing
@@ -1169,15 +1186,14 @@ Rectangle {
                             SectionHeading { text: "Download Location" }
 
                             SettingsRow {
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
+                                ControlRow {
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
+                                    ControlDescription {
                                         spacing: 6
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Downloads folder"
                                             color: panel.cTextWhite
                                             font.pixelSize: 15
@@ -1209,6 +1225,8 @@ Rectangle {
                                         }
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             visible: panel.errorText !== ""
                                             text: panel.errorText
                                             color: Theme.danger
@@ -1288,15 +1306,14 @@ Rectangle {
                             SectionHeading { text: "Download Options" }
 
                             SettingsRow {
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
+                                ControlRow {
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
+                                    ControlDescription {
                                         spacing: 2
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Display download rates in bits per second"
                                             color: panel.cTextWhite
                                             font.pixelSize: 15
@@ -1304,6 +1321,8 @@ Rectangle {
                                         }
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Show speeds in Mbps rather than MB/s in the download manager."
                                             color: panel.cTextMute
                                             font.pixelSize: 13
@@ -1318,15 +1337,14 @@ Rectangle {
                             }
 
                             SettingsRow {
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
+                                ControlRow {
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
+                                    ControlDescription {
                                         spacing: 2
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Throttle downloads while streaming"
                                             color: panel.cTextWhite
                                             font.pixelSize: 15
@@ -1334,6 +1352,8 @@ Rectangle {
                                         }
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Limit background file transfers so active video playback maintains high bandwidth."
                                             color: panel.cTextMute
                                             font.pixelSize: 13
@@ -1359,12 +1379,11 @@ Rectangle {
                             SectionHeading { text: "Playback Behavior" }
 
                             SettingsRow {
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
+                                ControlRow {
+                                    ControlDescription {
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Media Title Normalization"
                                             color: panel.cTextWhite
                                             font.pixelSize: 15
@@ -1388,15 +1407,14 @@ Rectangle {
                             }
 
                             SettingsRow {
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
+                                ControlRow {
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
+                                    ControlDescription {
                                         spacing: 2
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Autoplay next episode"
                                             color: panel.cTextWhite
                                             font.pixelSize: 15
@@ -1404,6 +1422,8 @@ Rectangle {
                                         }
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Continue with the next available episode in the folder when the current one ends."
                                             color: panel.cTextMute
                                             font.pixelSize: 13
@@ -1422,15 +1442,14 @@ Rectangle {
                             SectionHeading { text: "Dialogue & Subtitle Preference" }
 
                             SettingsRow {
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
+                                ControlRow {
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
+                                    ControlDescription {
                                         spacing: 2
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Prioritize full dialogue tracks over signs"
                                             color: panel.cTextWhite
                                             font.pixelSize: 15
@@ -1438,6 +1457,8 @@ Rectangle {
                                         }
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Automatically prefer main English dialogue subtitles over auxiliary Songs & Signs."
                                             color: panel.cTextMute
                                             font.pixelSize: 13
@@ -1467,14 +1488,14 @@ Rectangle {
                                     Layout.fillWidth: true
                                     spacing: 10
 
-                                    RowLayout {
-                                        Layout.fillWidth: true
+                                    ControlRow {
 
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
+                                        ControlDescription {
                                             spacing: 2
 
                                             Text {
+                                                Layout.fillWidth: true
+                                                wrapMode: Text.WordWrap
                                                 text: "Additional Library Targets"
                                                 color: panel.cTextWhite
                                                 font.pixelSize: 15
@@ -1482,6 +1503,8 @@ Rectangle {
                                             }
 
                                             Text {
+                                                Layout.fillWidth: true
+                                                wrapMode: Text.WordWrap
                                                 text: "Folders on this PC scanned for local offline movies and series."
                                                 color: panel.cTextMute
                                                 font.pixelSize: 13
@@ -1580,15 +1603,14 @@ Rectangle {
                             SectionHeading { text: "Cache & Temporary Files" }
 
                             SettingsRow {
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
+                                ControlRow {
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
+                                    ControlDescription {
                                         spacing: 2
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Stream & Thumbnail Cache"
                                             color: panel.cTextWhite
                                             font.pixelSize: 15
@@ -1596,6 +1618,8 @@ Rectangle {
                                         }
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Storage used: " + (fluxCache ? fluxCache.sizeText : "0 B")
                                             color: panel.cTextWhite
                                             font.pixelSize: 13
@@ -1634,15 +1658,14 @@ Rectangle {
                             SectionHeading { text: "Startup & Window Behavior" }
 
                             SettingsRow {
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
+                                ControlRow {
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
+                                    ControlDescription {
                                         spacing: 2
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Start FLUX when Windows boots up"
                                             color: panel.cTextWhite
                                             font.pixelSize: 15
@@ -1650,6 +1673,8 @@ Rectangle {
                                         }
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Automatically launch FLUX into the system tray when Windows starts."
                                             color: panel.cTextMute
                                             font.pixelSize: 13
@@ -1666,15 +1691,14 @@ Rectangle {
                             }
 
                             SettingsRow {
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
+                                ControlRow {
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
+                                    ControlDescription {
                                         spacing: 2
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Keep FLUX running in tray when closed"
                                             color: panel.cTextWhite
                                             font.pixelSize: 15
@@ -1682,6 +1706,8 @@ Rectangle {
                                         }
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Clicking the close button keeps FLUX running in the Windows notification tray."
                                             color: panel.cTextMute
                                             font.pixelSize: 13
@@ -1715,11 +1741,12 @@ Rectangle {
 
                             SettingsRow {
                                 visible: !!fluxDevices && !syncPage.busy
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
+                                ControlRow {
                                     Text {
                                         Layout.fillWidth: true
+                                        Layout.preferredWidth: panel.controlOffset - 16
+                                        Layout.minimumWidth: 0
+                                        wrapMode: Text.WordWrap
                                         text: syncPage.linked ? "Link another device" : "Start a new sync group"
                                         font.pixelSize: 15
                                         color: panel.cTextDim
@@ -1740,11 +1767,12 @@ Rectangle {
 
                             SettingsRow {
                                 visible: !!fluxDevices && !syncPage.linked && !syncPage.busy
-                                RowLayout {
-                                    Layout.fillWidth: true
+                                ControlRow {
                                     spacing: 10
                                     Text {
                                         Layout.fillWidth: true
+                                        Layout.preferredWidth: panel.controlOffset - joinCode.implicitWidth - 20
+                                        Layout.minimumWidth: 0
                                         text: "Join with a code from another device"
                                         wrapMode: Text.WordWrap
                                         font.pixelSize: 15
@@ -1752,7 +1780,7 @@ Rectangle {
                                     }
                                     TextField {
                                         id: joinCode
-                                        Layout.preferredWidth: 156
+                                        implicitWidth: 156
                                         implicitHeight: 38
                                         maximumLength: 10
                                         validator: RegularExpressionValidator { regularExpression: /[0-9]{0,10}/ }
@@ -1882,12 +1910,12 @@ Rectangle {
                                     required property var modelData
                                     readonly property bool self: !!fluxDevices && modelData.id === fluxDevices.deviceId
                                     readonly property bool confirming: syncPage.removing === modelData.id
-                                    RowLayout {
-                                        Layout.fillWidth: true
+                                    ControlRow {
                                         spacing: 10
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
+                                        ControlDescription {
                                             Text {
+                                                Layout.fillWidth: true
+                                                wrapMode: Text.WordWrap
                                                 text: (device.self ? "This PC" : "Device") + " · " + device.modelData.id.slice(0,8).toUpperCase()
                                                 font.pixelSize: 15
                                                 color: panel.cTextWhite
@@ -1944,15 +1972,14 @@ Rectangle {
                             SectionHeading { text: "Developer Security" }
 
                             SettingsRow {
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 16
+                                ControlRow {
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
+                                    ControlDescription {
                                         spacing: 2
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: "Developer Mode"
                                             color: panel.cTextWhite
                                             font.pixelSize: 15
@@ -1960,6 +1987,8 @@ Rectangle {
                                         }
 
                                         Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
                                             text: (fluxUser && fluxUser.devModeUnlocked)
                                                 ? "Developer mode unlocked. Diagnostic tools and room code overrides active."
                                                 : "Protected mode. Enter 4-digit PIN to access internal diagnostics."
@@ -2002,11 +2031,13 @@ Rectangle {
                                             font.weight: Font.DemiBold
                                         }
 
-                                        RowLayout {
+                                        ControlRow {
                                             spacing: 8
 
                                             Rectangle {
-                                                width: 130
+                                                Layout.preferredWidth: panel.controlOffset - 8
+                                                Layout.fillWidth: true
+                                                Layout.minimumWidth: 120
                                                 height: 32
                                                 color: devPinInput.activeFocus ? panel.cItemActive : panel.cSidebarBg
                                                 border.width: panel.devPinErrorText !== "" ? 1 : 0
@@ -2060,15 +2091,14 @@ Rectangle {
                                 SectionHeading { text: "Teleparty Room Code Overrides" }
 
                                 SettingsRow {
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 16
+                                    ControlRow {
 
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
+                                        ControlDescription {
                                             spacing: 2
 
                                             Text {
+                                                Layout.fillWidth: true
+                                                wrapMode: Text.WordWrap
                                                 text: "Use Personal Custom Room Code"
                                                 color: panel.cTextWhite
                                                 font.pixelSize: 15
@@ -2076,6 +2106,8 @@ Rectangle {
                                             }
 
                                             Text {
+                                                Layout.fillWidth: true
+                                                wrapMode: Text.WordWrap
                                                 text: "Host Teleparty sessions with your fixed vanity code instead of random generation."
                                                 color: panel.cTextMute
                                                 font.pixelSize: 13
@@ -2109,11 +2141,13 @@ Rectangle {
                                                 font.weight: Font.DemiBold
                                             }
 
-                                            RowLayout {
+                                            ControlRow {
                                                 spacing: 8
 
                                                 Rectangle {
-                                                    width: 180
+                                                    Layout.preferredWidth: panel.controlOffset - 8
+                                                    Layout.fillWidth: true
+                                                    Layout.minimumWidth: 120
                                                     height: 32
                                                     color: customCodeInput.activeFocus ? panel.cItemActive : panel.cSidebarBg
 
@@ -2196,35 +2230,26 @@ Rectangle {
                                         Layout.fillWidth: true
                                     }
 
-                                    TextField {
-                                        id: vlsubApiKeyInput
-                                        Layout.fillWidth: true
-                                        implicitHeight: 36
-                                        echoMode: TextInput.Normal
-                                        placeholderText: "Paste API key"
-                                        color: panel.cTextWhite
-                                        placeholderTextColor: panel.cTextMute
-                                        selectionColor: "#505050"
-                                        selectedTextColor: "#FFFFFF"
-                                        font.pixelSize: 15
-                                        background: Rectangle {
-                                            color: vlsubApiKeyInput.activeFocus ? panel.cItemActive : panel.cSidebarBg
-                                        }
-                                        onAccepted: panel.saveVlsubKey()
-                                    }
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: fluxPlayer && fluxPlayer.vlsubApiKeyConfigured
-                                              ? "A key is saved. Enter another above to replace it."
-                                              : "No key saved. VLSub is locked until you add one."
-                                        color: fluxPlayer && fluxPlayer.vlsubApiKeyConfigured ? Theme.accent : panel.cTextMute
-                                        font.pixelSize: 12
-                                    }
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
+                                    ControlRow {
                                         spacing: 8
+                                        TextField {
+                                            Layout.preferredWidth: panel.controlOffset - 8
+                                            Layout.minimumWidth: 120
+                                            id: vlsubApiKeyInput
+                                            Layout.fillWidth: true
+                                            implicitHeight: 36
+                                            echoMode: TextInput.Normal
+                                            placeholderText: "Paste API key"
+                                            color: panel.cTextWhite
+                                            placeholderTextColor: panel.cTextMute
+                                            selectionColor: "#505050"
+                                            selectedTextColor: "#FFFFFF"
+                                            font.pixelSize: 15
+                                            background: Rectangle {
+                                                color: vlsubApiKeyInput.activeFocus ? panel.cItemActive : panel.cSidebarBg
+                                            }
+                                            onAccepted: panel.saveVlsubKey()
+                                        }
 
                                         SettingsButton {
                                             text: "Save API Key"
@@ -2236,7 +2261,15 @@ Rectangle {
                                             text: "Remove Key"
                                             onClicked: panel.removeVlsubKey()
                                         }
-                                        Item { Layout.fillWidth: true }
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: fluxPlayer && fluxPlayer.vlsubApiKeyConfigured
+                                              ? "A key is saved. Enter another above to replace it."
+                                              : "No key saved. VLSub is locked until you add one."
+                                        color: fluxPlayer && fluxPlayer.vlsubApiKeyConfigured ? Theme.accent : panel.cTextMute
+                                        font.pixelSize: 12
                                     }
 
                                     Text {
