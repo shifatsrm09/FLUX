@@ -346,8 +346,8 @@ h1 span { display: block; max-width: 470px; margin-top: 12px; color: var(--secon
 .platform-status.planned > span { border-color: #596071; }
 
 .download-os-label { margin: 14px 0 6px; color: #fff; font: 700 15px/20px Manrope, system-ui, sans-serif; letter-spacing: .02em; }
-.download-stats-bar--single { margin-top: 0; width: fit-content; grid-template-columns: auto; }
-.download-stats-bar--single .download-stats-action { padding: 0 12px; min-width: 230px; }
+.download-stats-bar.other-downloads { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0; }
+.other-downloads .download-stats-action:last-child { border-right: 0; }
 .footer { margin-bottom: clamp(6px, 2svh, 18px); min-height: 18px; color: var(--muted); font: 400 13px/18px Manrope, system-ui, sans-serif; letter-spacing: 0; }
 .footer-right { letter-spacing: 0; }
 .footer-dot { padding: 0 7px; color: #596071; }
@@ -514,9 +514,6 @@ h1 span { display: block; max-width: 470px; margin-top: 12px; color: var(--secon
   .page-shell { min-height: 100svh; padding: 8px 14px; }
   .hero-grid { gap: 10px; }
   .main-content { align-content: center; }
-  .other-downloads { display: grid; grid-template: auto auto / repeat(2, minmax(0, 1fr)); grid-auto-flow: column; gap: 0 8px; }
-  .download-stats-bar--single { width: 100%; }
-  .download-stats-bar--single .download-stats-action { min-width: 0; padding: 0 3px; }
 
   .network-dialog { width: min(560px, 94vw); max-height: 94svh; }
 }
@@ -554,7 +551,7 @@ h1 span { display: block; max-width: 470px; margin-top: 12px; color: var(--secon
   .download-stats-action { text-transform: uppercase; }
 }
 @media (max-width: 679px) {
-  .download-stats-bar:not(.download-stats-bar--single) { grid-template-columns: 31% 38% 31%; }
+  .download-stats-bar:not(.other-downloads) { grid-template-columns: 31% 38% 31%; }
   .download-stats-bar { --button-size: clamp(10px, min(2.75vw, 3svh), 11px); }
   .download-stats-action { font-size: var(--button-size); font-weight: 700; }
   .download-stats-total, .download-stats-total strong { font-size: calc(var(--button-size) - 2px); font-weight: 700; }
@@ -569,7 +566,6 @@ h1 span { display: block; max-width: 470px; margin-top: 12px; color: var(--secon
   h1 { font-size: clamp(32px, 9vw, 38px); }
   h1 span { font-size: 16px; margin-top: 6px; }
   .download-os-label { margin: 12px 0 6px; }
-  .other-downloads { column-gap: 12px; }
   .network-check-trigger { margin-top: 14px; }
   .platforms { margin-top: 16px; }
   .platforms-heading { margin-bottom: 8px; }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0b0d14" />
-    <meta name="description" content="FLUX is a free, open-source streaming app for Windows, Linux, and iOS powered by BDIX. No account. No subscription." />
+    <meta name="description" content="FLUX is a free, open-source streaming app for Windows, Linux, iOS, and Android powered by BDIX. No account. No subscription." />
     <title>FLUX</title>
     <link rel="icon" href="./flux.ico" sizes="any" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,15 +33,11 @@
               <a class="download-stats-action portable" id="portable-badge-link" href="https://github.com/shifatsrm09/FLUX/releases/download/v2.3.0/FLUX-2.3.0-win64-portable.zip" aria-label="Download portable FLUX">Download Portable</a>
               <div class="download-stats-total" aria-label="Total downloads"><span>TOTAL DOWNLOADS</span><strong id="portable-badge-total">—</strong></div>
             </div>
-            <div class="other-downloads">
-              <p class="download-os-label">Download for Linux</p>
-              <div class="download-stats-bar download-stats-bar--single" aria-label="FLUX Linux download">
-                <a class="download-stats-action setup" href="https://github.com/shifatsrm09/FLUX/releases/download/v2.3.0/FLUX-2.3.0-linux-x86_64.tar.gz" aria-label="Download FLUX for Linux">Download FLUX (Linux)</a>
-              </div>
-              <p class="download-os-label">Download for iOS</p>
-              <div class="download-stats-bar download-stats-bar--single">
-                <a class="download-stats-action setup" href="https://github.com/shifatsrm09/FLUX-ios/releases/download/v0.1.0/FLUX.ipa">Download FLUX.ipa</a>
-              </div>
+            <p class="download-os-label" id="other-platforms">Download for other platforms</p>
+            <div class="download-stats-bar other-downloads" role="group" aria-labelledby="other-platforms">
+              <a class="download-stats-action setup" id="linux-download" href="https://github.com/shifatsrm09/FLUX/releases/tag/v2.3.0" aria-label="Download FLUX for Linux">Linux</a>
+              <a class="download-stats-action setup" href="https://github.com/shifatsrm09/FLUX-ios/releases/download/v0.1.0/FLUX.ipa" aria-label="Download FLUX for iOS (IPA)">iOS (IPA)</a>
+              <a class="download-stats-action setup" href="https://github.com/shifatsrm09/FLUX-Android/releases/download/v0.0.1/FLUX-Android.apk" aria-label="Download FLUX for Android (APK)">Android (APK)</a>
             </div>
             <button class="network-check-trigger" id="network-check-open" type="button">
               <svg class="network-check-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 10h3l2-4 4 8 2-4h4" /></svg>
@@ -67,7 +63,7 @@
                   </thead>
                   <tbody>
                     <tr><th scope="row">Windows</th><td><span class="platform-status available"><span aria-hidden="true"></span>Available</span></td></tr>
-                    <tr><th scope="row">Android</th><td><span class="platform-status developing"><span aria-hidden="true"></span>In development</span></td></tr>
+                    <tr><th scope="row">Android</th><td><span class="platform-status available"><span aria-hidden="true"></span>Available (APK)</span></td></tr>
                     <tr><th scope="row">Linux</th><td><span class="platform-status available"><span aria-hidden="true"></span>Available</span></td></tr>
                     <tr><th scope="row">iOS</th><td><span class="platform-status available"><span aria-hidden="true"></span>Available (FLUX.ipa)</span></td></tr>
                   </tbody>
@@ -78,7 +74,7 @@
         </div>
       </div>
 
-      <footer class="footer"><span>No account. No subscription. <a class="privacy-link" href="./privacy_policy/index.html">Privacy Policy</a></span><span class="footer-right">Open source <span class="footer-dot">·</span> Windows, Linux &amp; iOS</span></footer>
+      <footer class="footer"><span>No account. No subscription. <a class="privacy-link" href="./privacy_policy/index.html">Privacy Policy</a></span><span class="footer-right">Open source <span class="footer-dot">·</span> Windows, Linux, iOS &amp; Android</span></footer>
     </main>
     <dialog class="network-dialog" id="network-check-dialog" aria-labelledby="network-dialog-title">
       <div class="network-dialog-head">
