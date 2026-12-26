@@ -1,0 +1,480 @@
+{
+  "description": "Potential BDIX Movie, TV Series, and Web Series FTP/Media servers for future integration into FLUX (excluding Live TV and Game-only servers).",
+  "alreadyImplemented": [
+    {
+      "name": "Dhaka Flix",
+      "urls": ["http://172.16.50.14/", "http://172.16.50.7/"]
+    },
+    {
+      "name": "ICC FTP",
+      "urls": ["http://10.16.100.244/"]
+    },
+    {
+      "name": "Circle FTP",
+      "urls": ["http://new.circleftp.net:5000/api", "http://circleftp.net/"]
+    }
+  ],
+  "sources": [
+    "https://sites.google.com/view/bdixftpserverlist/media-ftp-servers",
+    "https://www.greenlink-network.com/bdix-ftp-list/",
+    "https://www.scribd.com/document/924580556/Sites",
+    "https://sites.google.com/view/bdixftpserverlist/international-movie-live-tv-servers",
+    "https://ftpserverbd.com/bdix-tester",
+    "Community BDIX GitHub lists (bdix-ftp-server, BDIX-Tester)"
+  ],
+  "servers": [
+    {
+      "id": "discovery_ftp",
+      "name": "Discovery FTP / DFlix",
+      "urls": [
+        "http://discoveryftp.net",
+        "http://movies.discoveryftp.net",
+        "http://dflix.discoveryftp.net",
+        "http://dflix.live",
+        "http://fs1.dflix.live",
+        "http://cds1.discoveryftp.net",
+        "http://103.120.165.196"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series", "anime"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "high",
+      "notes": "One of the largest BDIX movie & series hubs; has both web portal and direct CDN storage nodes (cds1-3 / fs1)."
+    },
+    {
+      "id": "ctghub_ctgfun",
+      "name": "CTGHub / CTGFun / CTGMovies",
+      "urls": [
+        "http://media.ctgfun.com",
+        "https://www.ctghub.com",
+        "http://ctgmovies.com"
+      ],
+      "type": "http_directory",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "high",
+      "notes": "media.ctgfun.com exposes a direct HTTP directory listing, making it very easy to index like Dhaka Flix."
+    },
+    {
+      "id": "samonline",
+      "name": "SamOnline / SamFTP / SamBD",
+      "urls": [
+        "http://movie.sambd.net:8096",
+        "http://samftp.com",
+        "http://172.16.50.4"
+      ],
+      "type": "emby",
+      "content": ["movies", "tv_series", "web_series", "anime"],
+      "reachableOnCurrentIsp": false,
+      "fluxCompatibility": "high",
+      "notes": "Huge BDIX library powered by Emby API (port 8096) and local IP nodes; availability depends on ISP peering."
+    },
+    {
+      "id": "ftpbd",
+      "name": "FTPBD",
+      "urls": [
+        "http://ftpbd.net",
+        "http://server4.ftpbd.net",
+        "http://media.ftpbd.net:8096"
+      ],
+      "type": "hybrid",
+      "content": ["movies", "tv_series", "web_series", "anime"],
+      "reachableOnCurrentIsp": false,
+      "fluxCompatibility": "high",
+      "notes": "Major BDIX media server with both Emby (port 8096) and direct file server nodes (server4.ftpbd.net)."
+    },
+    {
+      "id": "roarzone",
+      "name": "RoarZone",
+      "urls": [
+        "http://play.roarzone.net:8096",
+        "https://roarzone.info",
+        "http://cdn.roarmediazone.com"
+      ],
+      "type": "emby",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": false,
+      "fluxCompatibility": "needs_auth",
+      "notes": "High-speed 4K/HD Emby server (port 8096); often requires ISP subscriber login or peering."
+    },
+    {
+      "id": "ebox_live",
+      "name": "EBox Live",
+      "urls": [
+        "http://play.ebox.live",
+        "http://fileserver.ebox.live/movies",
+        "http://fs.ebox.live",
+        "http://fileaddress.ebox.live"
+      ],
+      "type": "hybrid",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": false,
+      "fluxCompatibility": "high",
+      "notes": "Popular BDIX server with direct file server paths (fileserver.ebox.live/movies) and web player."
+    },
+    {
+      "id": "moviehaat",
+      "name": "MovieHaat",
+      "urls": [
+        "http://moviehaat.net",
+        "http://cdn2.moviehaat.net:8080/Upload"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "high",
+      "notes": "Well-maintained movie & series portal with direct CDN upload/storage nodes."
+    },
+    {
+      "id": "sunplex",
+      "name": "SunPlex",
+      "urls": [
+        "https://sunplex.net",
+        "https://storage.sunplex.net"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Modern BDIX media portal with dedicated storage subdomain."
+    },
+    {
+      "id": "dhakaftp",
+      "name": "DhakaFTP",
+      "urls": [
+        "http://dhakaftp.com",
+        "http://dhakaftp.com/Data"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "high",
+      "notes": "Classic BDIX media server with /Data directory structure."
+    },
+    {
+      "id": "flixhub",
+      "name": "FlixHub",
+      "urls": [
+        "http://flixhub.net",
+        "http://flixhub.net/Data"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "high",
+      "notes": "Active BDIX movie/series portal with /Data storage path."
+    },
+    {
+      "id": "showtimebd",
+      "name": "ShowtimeBD",
+      "urls": [
+        "http://showtimebd.com"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Popular BDIX movie and web series portal."
+    },
+    {
+      "id": "khulnaplex",
+      "name": "KhulnaPlex / KhulnaFlix",
+      "urls": [
+        "http://khulnaplex.net",
+        "http://khulnaplex.net/Data",
+        "http://khulnaflix.net",
+        "http://file.khulnaflix.net"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "high",
+      "notes": "Active regional BDIX media server with direct /Data and file subdomains."
+    },
+    {
+      "id": "aliflailabd",
+      "name": "AlifLailaBD",
+      "urls": [
+        "http://aliflailabd.com",
+        "http://ftp1.aliflailabd.com"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Active movie & series FTP portal with dedicated ftp1 node."
+    },
+    {
+      "id": "mymoviebazar",
+      "name": "MyMovieBazar / MovieBazar",
+      "urls": [
+        "http://mymoviebazar.net",
+        "http://mymoviebazar.net/Data",
+        "http://moviebazar.net"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "high",
+      "notes": "Active BDIX movie/series server with /Data path."
+    },
+    {
+      "id": "mybdplex",
+      "name": "MyBDPlex / PlexBD",
+      "urls": [
+        "http://mybdplex.com",
+        "http://plexbd.net",
+        "http://plexbd.net/Data",
+        "http://bdplex.net"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "BDIX movie and series aggregator."
+    },
+    {
+      "id": "mojarftp",
+      "name": "MojarFTP / Mojaloss",
+      "urls": [
+        "http://www.mojarftp.com",
+        "http://mojaloss.net"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Active BDIX media server for movies and series."
+    },
+    {
+      "id": "nagordola",
+      "name": "Nagordola",
+      "urls": [
+        "http://nagordola.com.bd",
+        "http://nagordola.live"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Well-known Bangladeshi movie and series FTP portal."
+    },
+    {
+      "id": "movieboxbd",
+      "name": "MovieBoxBD",
+      "urls": [
+        "http://movieboxbd.com"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Active BDIX movie and series site."
+    },
+    {
+      "id": "abcmoviesbd",
+      "name": "ABCMoviesBD / ABCFlixBD",
+      "urls": [
+        "http://abcmoviesbd.com",
+        "http://abcflixbd.com"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Active BDIX movie and series server."
+    },
+    {
+      "id": "pandaclubbd",
+      "name": "PandaClubBD",
+      "urls": [
+        "http://pandaclubbd.com"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Active BDIX movie & series portal."
+    },
+    {
+      "id": "tajpata",
+      "name": "Tajpata",
+      "urls": [
+        "http://file.tajpata.com",
+        "https://tajpata.com"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "high",
+      "notes": "Has a dedicated file.tajpata.com file server node."
+    },
+    {
+      "id": "amaderftp",
+      "name": "AmaderFTP",
+      "urls": [
+        "http://amaderftp.net"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Active BDIX movie & series FTP portal."
+    },
+    {
+      "id": "midiplex",
+      "name": "MidiPlex",
+      "urls": [
+        "http://midiplex.net",
+        "http://cdn.midiplex.net"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "high",
+      "notes": "Active BDIX media server with dedicated cdn.midiplex.net node."
+    },
+    {
+      "id": "mathanosto",
+      "name": "Mathanosto",
+      "urls": [
+        "http://mathanosto.top",
+        "http://mathanosto.top/Data"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "high",
+      "notes": "Active BDIX movie/series FTP with /Data directory."
+    },
+    {
+      "id": "candybd",
+      "name": "CandyBD",
+      "urls": [
+        "http://candybd.net",
+        "http://candybd.net/upload/source/movies"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Active BDIX movie portal with direct movie upload paths."
+    },
+    {
+      "id": "netmatrixbd",
+      "name": "NetMatrixBD Media",
+      "urls": [
+        "http://media.netmatrixbd.com"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Active ISP media server for movies and series."
+    },
+    {
+      "id": "nowhdtime",
+      "name": "NowHDTime",
+      "urls": [
+        "http://nowhdtime.com.bd"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Active BDIX HD movie and series portal."
+    },
+    {
+      "id": "bdlan",
+      "name": "BDLan",
+      "urls": [
+        "https://bdlan.net"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": true,
+      "fluxCompatibility": "medium",
+      "notes": "Active BDIX media portal."
+    },
+    {
+      "id": "naturalbd",
+      "name": "NaturalBD",
+      "urls": [
+        "http://www.naturalbd.com"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": false,
+      "fluxCompatibility": "medium",
+      "notes": "Popular BDIX movie & series server; reachability depends on ISP peering."
+    },
+    {
+      "id": "timepassbd",
+      "name": "TimepassBD",
+      "urls": [
+        "http://www.timepassbd.live",
+        "http://ftp.timepassbd.live"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": false,
+      "fluxCompatibility": "medium",
+      "notes": "Well-known BDIX movie & series server; reachability depends on ISP peering."
+    },
+    {
+      "id": "crazyctg",
+      "name": "CrazyCTG",
+      "urls": [
+        "http://crazyctg.com"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": false,
+      "fluxCompatibility": "medium",
+      "notes": "Popular Chittagong-based BDIX movie & series server."
+    },
+    {
+      "id": "bossbd",
+      "name": "BossBD",
+      "urls": [
+        "http://bossbd.live",
+        "http://cdn.bossbd.net",
+        "http://cdn1.bossbd.net",
+        "http://cdn2.bossbd.net"
+      ],
+      "type": "web_portal",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": false,
+      "fluxCompatibility": "medium",
+      "notes": "Multi-CDN BDIX media server; reachability depends on ISP peering."
+    },
+    {
+      "id": "rangdhanu",
+      "name": "Rangdhanu",
+      "urls": [
+        "http://fs.rangdhanu.live",
+        "http://emby.rangdhanu.live",
+        "https://www.rangdhanu.live"
+      ],
+      "type": "hybrid",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": false,
+      "fluxCompatibility": "high",
+      "notes": "Has both Emby and file server (fs.rangdhanu.live) endpoints."
+    },
+    {
+      "id": "nbox_live",
+      "name": "NBox Live",
+      "urls": [
+        "http://nbox.live",
+        "http://play.nbox.live",
+        "http://fs.nbox.live"
+      ],
+      "type": "hybrid",
+      "content": ["movies", "tv_series", "web_series"],
+      "reachableOnCurrentIsp": false,
+      "fluxCompatibility": "medium",
+      "notes": "BDIX media hub with play and file server nodes."
+    }
+  ]
+}
