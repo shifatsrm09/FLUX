@@ -31,3 +31,13 @@ foreach(page IN ITEMS README.md resources/download-button.svg web/index.html)
         "/FLUX/releases/download/v${_semver}/FLUX-${_semver}-"
         "/FLUX/releases/download/v${FLUX_RELEASE}/FLUX-${FLUX_RELEASE}-")
 endforeach()
+
+# The published 2.3.0 release predates AppImage packaging.
+set(_linux_url "https://github.com/shifatsrm09/FLUX/releases")
+if(FLUX_RELEASE VERSION_GREATER "2.3.0")
+    string(APPEND _linux_url "/download/v${FLUX_RELEASE}/FLUX-${FLUX_RELEASE}-x86_64.AppImage")
+else()
+    string(APPEND _linux_url "/tag/v${FLUX_RELEASE}")
+endif()
+refresh_release("${_root}/web/index.html"
+    "id=\"linux-download\" href=\"[^\"]*\"" "id=\"linux-download\" href=\"${_linux_url}\"")

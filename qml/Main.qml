@@ -689,6 +689,10 @@ ApplicationWindow {
         sequence: "Escape"
         onActivated: {
             // Dialogs first: Escape closes the topmost one
+            if (whatsNew.visible) {
+                whatsNew.close()
+                return
+            }
             if (customTitleBar.menuOpen) {
                 customTitleBar.closeMenu()
                 return
@@ -743,8 +747,17 @@ ApplicationWindow {
     // ---- Startup transition & keyboard focus management ----------------------------
     property bool networkNoticeShown: false
 
+    readonly property string releaseKey: "notifications/" + Qt.application.version + "/"
+    property bool releaseShown: fluxUser ? fluxUser.boolValue(releaseKey + "shown", false) : true
+    property bool releaseUnread: fluxUser ? !fluxUser.boolValue(releaseKey + "seen", false) : false
+
+    function showReleaseOnce() {
+        if (startupComplete && !releaseShown && !networkNoticeDialog.visible && !whatsNew.visible)
+            whatsNew.open()
+    }
+
     function checkNetworkNotice() {
-        if (networkNoticeShown || !startupComplete) return
+        if (networkNoticeShown || !startupComplete || whatsNew.visible) return
         if (fluxUser && fluxUser.bothServersDown) {
             networkNoticeShown = true
             networkNoticeDialog.open()
@@ -763,6 +776,7 @@ ApplicationWindow {
         window.requestActivate()
         if (typeof fluxStartupPopup !== "undefined" && fluxStartupPopup) fluxStartupPopup.visible = false
         window.checkNetworkNotice()
+        Qt.callLater(window.showReleaseOnce)
     }
 
     function saveWindowState() {
@@ -1061,6 +1075,12 @@ ApplicationWindow {
 
         SettingsPage {
             id: settingsPage
+            onPreviewNotes: {
+                if (!fluxUser || !fluxUser.devModeUnlocked) return
+                window.releaseUnread = true
+                fluxUser.setValue(window.releaseKey + "seen", false)
+                whatsNew.openCurrentNotes()
+            }
             anchors.fill: parent
             anchors.topMargin: customTitleBar.height
             active: window.currentPage === "settings"
@@ -1099,6 +1119,13 @@ ApplicationWindow {
         // Nav / title bar (frameless window chrome)
         ClassicTitleBar {
             id: customTitleBar
+            releaseUnread: window.releaseUnread
+            onNotificationsViewed: {
+                if (!window.releaseUnread) return
+                window.releaseUnread = false
+                fluxUser.setValue(window.releaseKey + "seen", true)
+            }
+            onWhatsNewRequested: whatsNew.openCurrentNotes()
 
             anchors.top: parent.top
             anchors.left: parent.left
@@ -1201,6 +1228,24 @@ ApplicationWindow {
 
     NetworkNoticeDialog {
         id: networkNoticeDialog
+        onClosed: Qt.callLater(window.showReleaseOnce)
+    }
+
+    WhatsNewPopup {
+        id: whatsNew
+        function openCurrentNotes() {
+            previewText = fluxUser && fluxUser.devModeUnlocked ? settingsPage.currentNotes().trim() : ""
+            open()
+        }
+        onOpened: {
+            if (whatsNew.previewing || window.releaseShown) return
+            window.releaseShown = true
+            fluxUser.setValue(window.releaseKey + "shown", true)
+        }
+        onClosed: {
+            previewText = ""
+            window.checkNetworkNotice()
+        }
     }
 
 

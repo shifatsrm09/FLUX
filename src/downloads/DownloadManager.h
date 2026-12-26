@@ -1,4 +1,5 @@
 #pragma once
+#include <QThreadPool>
 
 #include <QAbstractListModel>
 #include <QElapsedTimer>
@@ -119,7 +120,8 @@ public:
     Q_INVOKABLE bool hasClipboardPath() const;
     Q_INVOKABLE QString clipboardPath() const;
     Q_INVOKABLE QString resolveDiskPath(const QString &pathOrRel) const;
-    Q_INVOKABLE QString localPathSize(const QString &path) const;
+    Q_INVOKABLE int requestPathSize(const QString &path);
+    Q_INVOKABLE int requestOfflineEntries(const QString &rel, const QString &query);
 
     // ---- Downloads ----
     // Both return the job id (0 if nothing was started). Re-requesting something that is
@@ -144,6 +146,8 @@ signals:
     void locationChanged();
     void summaryChanged();
     void offlineChanged();
+    void offlineEntriesReady(int request, const QVariantList &entries);
+    void pathSizeReady(int request, const QString &size);
     void targetsChanged();
     void historyChanged();
     void targetError(const QString &message);
@@ -232,7 +236,9 @@ private:
     void onProgress(int id, QNetworkReply *reply, qint64 received, qint64 total);
     void onFinished(int id, QNetworkReply *reply);
 
-    QVariantList targetList(const QString &absPath) const;
+    int m_libraryRequest = 0;
+    QThreadPool m_listingPool;
+    QThreadPool m_sizePool;
 
     QPointer<FolderBrowser> m_browser;
     QNetworkAccessManager m_network;

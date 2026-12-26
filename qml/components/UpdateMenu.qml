@@ -6,6 +6,7 @@ import "Theme.js" as Theme
 // The "..." menu in the title bar: shows the running version and handles updates.
 Popup {
     id: menu
+    signal whatsNewRequested()
 
     readonly property string st: fluxUpdater ? fluxUpdater.state : "idle"
 
@@ -26,10 +27,7 @@ Popup {
         NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 90 }
     }
 
-    background: Rectangle {
-        color: Theme.bgRaised
-        border.color: Theme.border
-    }
+    background: Rectangle { color: "#F5121212" }
 
     contentItem: ColumnLayout {
         spacing: 16
@@ -46,7 +44,7 @@ Popup {
             }
 
             Text {
-                text: "v" + (fluxUpdater ? fluxUpdater.currentVersion : "")
+                text: "v" + (fluxUpdater ? fluxUpdater.currentVersion : Qt.application.version)
                 color: Theme.accent
                 font.pixelSize: 13
                 font.weight: Font.DemiBold
@@ -55,7 +53,8 @@ Popup {
             Text {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignRight
-                text: fluxUpdater && fluxUpdater.portable ? "Portable build" : "Installed build"
+                text: fluxUpdater ? (fluxUpdater.portable ? "Portable build" : "Installed build")
+                                  : Qt.platform.os === "windows" ? "MSIX" : "Linux x86_64"
                 color: Theme.textDim
                 font.pixelSize: 12
             }
@@ -65,9 +64,28 @@ Popup {
             Layout.fillWidth: true
             spacing: 10
 
+            FluxButton {
+                visible: !fluxUpdater && Qt.platform.os === "linux"
+                Layout.fillWidth: true
+                implicitHeight: 38
+                text: "View Linux releases"
+                onClicked: Qt.openUrlExternally("https://github.com/shifatsrm09/FLUX/releases/latest")
+            }
+
+            Text {
+                visible: !fluxUpdater
+                Layout.fillWidth: true
+                color: Theme.textDim
+                font.pixelSize: 12
+                wrapMode: Text.Wrap
+                text: Qt.platform.os === "windows"
+                      ? "Store installs update through Microsoft Store. For a sideloaded copy, install the newer MSIX manually."
+                      : "To update, download the latest AppImage and allow it to run as a program."
+            }
+
             // Check for updates
             FluxButton {
-                visible: menu.showCheck
+                visible: !!fluxUpdater && menu.showCheck
                 Layout.fillWidth: true
                 implicitHeight: 38
                 enabled: menu.st !== "checking"
@@ -279,6 +297,68 @@ Popup {
                 rightPadding: 14
                 enabled: !!fluxCache && fluxCache.sizeBytes > 0
                 onClicked: fluxCache.clearCache()
+            }
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: 12
+            Layout.leftMargin: -menu.leftPadding
+            Layout.rightMargin: -menu.rightPadding
+            Layout.bottomMargin: -menu.bottomPadding
+            spacing: 0
+
+            Text {
+                id: notificationsTitle
+                Layout.leftMargin: 20
+                text: "Notifications"
+                color: "#FFFFFF"
+                font.family: Theme.fontFamily
+                font.pixelSize: 15
+                font.weight: Font.DemiBold
+            }
+            Rectangle {
+                Layout.leftMargin: 20
+                Layout.topMargin: 6
+                Layout.bottomMargin: 6
+                implicitWidth: notificationsTitle.implicitWidth
+                implicitHeight: 2
+                color: Theme.accent
+            }
+
+            ItemDelegate {
+                id: news
+                Layout.fillWidth: true
+                implicitHeight: 50
+                leftPadding: 20
+                rightPadding: 16
+                hoverEnabled: true
+                text: "What’s New in v" + Qt.application.version
+                onClicked: {
+                    menu.close()
+                    menu.whatsNewRequested()
+                }
+                background: Rectangle {
+                    color: news.down ? "#252525" : news.hovered || news.visualFocus ? "#1D1D1D" : "transparent"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+                contentItem: RowLayout {
+                    Text {
+                        Layout.fillWidth: true
+                        text: news.text
+                        font.family: Theme.fontFamily
+                        color: news.hovered || news.visualFocus ? "#FFFFFF" : "#CCCCCC"
+                        font.pixelSize: 15
+                        elide: Text.ElideMiddle
+                    }
+                    FluxIcon {
+                        name: "chevronRight"
+                        size: 16
+                        Layout.preferredWidth: size
+                        Layout.preferredHeight: size
+                        color: news.hovered || news.visualFocus ? "#FFFFFF" : Theme.textMute
+                    }
+                }
             }
         }
     }

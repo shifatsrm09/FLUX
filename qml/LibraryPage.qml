@@ -31,14 +31,23 @@ Item {
     // Ask the app to play a file (a file:// URL)
     signal playRequested(string url, string title)
 
-    // Re-read when downloads finish, the location changes, the page opens, a search is typed
-    // or Refresh is pressed
-    readonly property var rawEntries: {
-        var revision = fluxDownloads ? fluxDownloads.offlineRevision : 0
-        var tick = root.refreshTick
-        if (!root.active || !fluxDownloads) return []
-        return root.searching ? fluxDownloads.offlineSearch(root.query)
-                              : fluxDownloads.offlineList(root.rel)
+    property var rawEntries: []
+    property int pendingRequest: 0
+    readonly property string listingKey: root.searching ? "search:" + root.query : "folder:" + root.rel
+
+    function scheduleListing() {
+        pendingRequest = 0
+        if (active) Qt.callLater(root.loadListing)
+    }
+    function loadListing() {
+        if (active && fluxDownloads)
+            pendingRequest = fluxDownloads.requestOfflineEntries(rel, query)
+    }
+    onActiveChanged: scheduleListing()
+    onRefreshTickChanged: scheduleListing()
+    onListingKeyChanged: {
+        rawEntries = []
+        scheduleListing()
     }
 
     readonly property var folderEntries: {
@@ -169,7 +178,16 @@ Item {
     Connections {
         target: fluxDownloads
 
+        function onOfflineChanged() { root.scheduleListing() }
+
+        function onOfflineEntriesReady(request, items) {
+            if (request !== root.pendingRequest) return
+            root.pendingRequest = 0
+            root.rawEntries = items
+        }
+
         function onLocationChanged() {
+            root.rawEntries = []
             root.rel = ""
             root.clearSearch()
         }
@@ -276,9 +294,9 @@ Item {
 
             IconButton {
                 iconName: "refresh"
-                iconSize: 15
-                implicitWidth: 34
-                implicitHeight: 34
+                iconSize: 22
+                implicitWidth: 38
+                implicitHeight: 38
                 tip: "Refresh"
                 tipAbove: false
                 onClicked: root.refreshTick++
@@ -286,9 +304,9 @@ Item {
 
             IconButton {
                 iconName: "folder"
-                iconSize: 16
-                implicitWidth: 34
-                implicitHeight: 34
+                iconSize: 22
+                implicitWidth: 38
+                implicitHeight: 38
                 tip: "Open this folder in Explorer"
                 tipAbove: false
                 onClicked: {
@@ -342,7 +360,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 70
             spacing: 10
-            visible: root.entries.length === 0
+            visible: root.entries.length === 0 && !root.pendingRequest
 
             Rectangle {
                 Layout.alignment: Qt.AlignHCenter
@@ -383,10 +401,11 @@ Item {
         ListView {
             id: libraryListView
 
-            readonly property int targetCardW: 160
-            readonly property int columns: Math.max(2, Math.floor((width + 14) / (targetCardW + 14)))
-            readonly property real cardW: Math.max(1, Math.floor((width - (columns - 1) * 14) / columns))
-            readonly property real cardH: Math.round(cardW * 1.5)
+            Layout.leftMargin: -Theme.posterInset
+            Layout.rightMargin: -Theme.posterInset
+            readonly property int columns: Theme.posterColumns(width)
+            readonly property real cardW: Theme.posterWidth(width)
+            readonly property real cardH: Theme.posterHeight(width)
 
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -422,7 +441,7 @@ Item {
                 readonly property var rowInfo: modelData
 
                 width: libraryListView.width
-                height: rowInfo.isHeader ? (rowInfo.isFirstHeader ? 36 : 66) : (libraryListView.cardH + 14)
+                height: rowInfo.isHeader ? (rowInfo.isFirstHeader ? 36 : 66) : libraryListView.cardH
 
                 // SECTION HEADER
                 RowLayout {
@@ -430,6 +449,7 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
+                    anchors.leftMargin: Theme.posterInset
                     anchors.bottomMargin: 8
                     spacing: 10
 
@@ -466,7 +486,7 @@ Item {
                     visible: rowInfo.isHeader !== true
                     anchors.left: parent.left
                     anchors.top: parent.top
-                    spacing: 14
+                    spacing: 0
 
                     Repeater {
                         model: rowInfo.items || []
@@ -483,6 +503,7 @@ Item {
 
                             width: libraryListView.cardW
                             height: libraryListView.cardH
+                            titleOnly: true
                             title: modelData.name || ""
                             parentPath: modelData.path || ""
                             isFolder: !isVideo

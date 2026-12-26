@@ -52,7 +52,7 @@ bool metaHubPoster(const QString &address) {
 }
 
 struct ArtworkInfo {
-    QString title, year, type, id;
+    QString title, year, type, id, family;
     bool conflict = false;
 
     QString key() const {
@@ -102,7 +102,9 @@ ArtworkInfo parseLabel(QString text) {
 ArtworkInfo artworkInfo(const QString &url, const QString &title, bool folder) {
     QString path = QUrl(url).path(QUrl::FullyDecoded);
     if (path.isEmpty()) path = url;
-    auto parts = path.replace('\\', '/').split('/', Qt::SkipEmptyParts);
+    path.replace('\\', '/');
+    while (path.endsWith('/')) path.chop(1);
+    auto parts = path.split('/', Qt::SkipEmptyParts);
     const QString leaf = parts.isEmpty() ? QString() : parts.takeLast();
     ArtworkInfo info = parseLabel(title.isEmpty() ? leaf : title);
     static const QRegularExpression tv(R"((?i)\b(?:series|tv shows?|season[ ._-]*\d+|s\d{1,2})\b)");
@@ -128,10 +130,48 @@ ArtworkInfo artworkInfo(const QString &url, const QString &title, bool folder) {
         if (file.type == "series") info.type = "series";
         merge(file);
     }
+    // A series directory is authoritative for numbered episodes, even when
+    // the release name adds a studio prefix or the filename is only an episode code.
+    static const QRegularExpression season(R"((?i)^(?:season|s)[ ._-]*\d{1,3}\b|^specials?$)");
+    static const QRegularExpression episode(R"((?i)\b(?:s\d{1,3}[ ._-]*e\d{1,4}|\d{1,2}x\d{1,3}|(?:episode|ep|e)\s*\d{1,4})\b)");
+    const bool seasonItem = folder && season.match(leaf).hasMatch();
+    const bool numbered = episode.match(QString(leaf + " " + title).replace('_', ' ')).hasMatch();
+    const bool inSeason = !parts.isEmpty() && season.match(parts.last()).hasMatch();
+    if (inSeason || seasonItem || numbered) info.type = "series";
+    QString familyPath;
+    if (folder && !seasonItem && info.type != "movie") familyPath = path;
     for (int depth = 0; depth < 3 && !parts.isEmpty(); ++depth) {
-        const auto parent = parseLabel(parts.takeLast());
+        const auto part = parts.takeLast();
+        path.truncate(path.lastIndexOf('/'));
+        if (season.match(part).hasMatch()) continue;
+        const auto parent = parseLabel(part);
+        if (parent.title.isEmpty()) continue;
+        if (generic.match(parent.title).hasMatch()) break;
+        if (info.type == "series" && (seasonItem || !folder)) {
+            const auto shortName = normalizedTitle(parent.title);
+            const auto childName = normalizedTitle(info.title);
+            const bool prefixVariant = shortName.size() >= 4 && childName.endsWith(shortName)
+                && info.title.endsWith(" " + parent.title, Qt::CaseInsensitive);
+            const bool seriesDirectory = parent.type == "series" || inSeason || seasonItem;
+            if (shortName == childName || seasonItem || (inSeason && childName.isEmpty()) ||
+                (numbered && seriesDirectory && prefixVariant)) {
+                info.title = parent.title;
+                familyPath = path;
+            }
+        }
         merge(parent);
-        if (!parent.title.isEmpty()) break;
+        break;
+    }
+    if (!info.conflict && !familyPath.isEmpty() && !info.title.isEmpty()) {
+        QUrl family(url);
+        if (family.scheme() == "http" || family.scheme() == "https" || family.isLocalFile()) {
+            family.setPath(familyPath, QUrl::DecodedMode);
+            family.setFragment(QString());
+            if (familyPath != QUrl(url).path(QUrl::FullyDecoded) && !folder) family.setQuery(QString());
+            info.family = family.toString(QUrl::FullyEncoded);
+        } else if (QDir::isAbsolutePath(familyPath)) {
+            info.family = QUrl::fromLocalFile(familyPath).toString(QUrl::FullyEncoded);
+        }
     }
     return info;
 }
@@ -1003,6 +1043,29 @@ void UserStore::rememberPoster(const QString &url, const QString &posterUrl, con
     emit postersChanged();
 }
 
+UserStore::ArtworkLookup UserStore::artworkLookup(const QString &url, const QString &title, bool folder) const {
+    const auto label = (folder ? "f:" : "v:") + url + QChar(0) + title;
+    auto it = m_artKeys.constFind(label);
+    if (it != m_artKeys.constEnd()) return it.value();
+    if (m_artKeys.size() >= 3000) m_artKeys.clear();
+    const auto info = artworkInfo(url, title, folder);
+    ArtworkLookup lookup{info.key(), folderKey(info.family), info.year, info.id};
+    m_artKeys.insert(label, lookup);
+    return lookup;
+}
+
+void UserStore::shareSeriesPoster(const QString &url, const QString &title, bool folder, const QString &image) {
+    if (image.isEmpty() || m_rejectedImages.contains(image)) return;
+    const auto work = artworkLookup(url, title, folder);
+    if (work.family.isEmpty() || work.key.isEmpty()) return;
+    const auto previous = m_familyCovers.value(work.family);
+    if (previous.image == image || (!previous.image.isEmpty() && !m_rejectedImages.contains(previous.image))) return;
+    if (m_familyCovers.size() >= 1000) m_familyCovers.clear();
+    m_familyCovers.insert(work.family, {image, work.year, work.id});
+    ++m_posterRevision;
+    emit postersChanged();
+}
+
 QString UserStore::posterFor(const QString &url, const QString &title, bool folder, const QString &supplied) const {
     auto usable = [&](const QString &image) {
         return !image.isEmpty() && !m_rejectedImages.contains(image) &&
@@ -1022,34 +1085,19 @@ QString UserStore::posterFor(const QString &url, const QString &title, bool fold
         if (usable(image)) return image;
     }
 
-    // Cards re-evaluate on every artwork notification. Parse each label only once.
-    const auto label = (folder ? "f:" : "v:") + url + QChar(0) + title;
-    auto it = m_artKeys.constFind(label);
-    if (it == m_artKeys.constEnd()) {
-        if (m_artKeys.size() >= 3000) m_artKeys.clear();
-        it = m_artKeys.insert(label, artworkInfo(url, title, folder).key());
-    }
-    const auto key = it.value();
-    const auto image = m_posters.value(key).url;
+    const auto work = artworkLookup(url, title, folder);
+    const auto image = m_posters.value(work.key).url;
     if (usable(image)) return image;
-    // A season or episode may have a provider cover on its show directory.
-    // Never inherit a generic category poster or a different premiere year.
-    if (key.startsWith("art:series:") || key.startsWith("imdb:")) {
-        QUrl parent(url);
-        parent.setQuery(QString());
-        parent.setFragment(QString());
-        auto path = parent.path(QUrl::FullyDecoded).split('/', Qt::SkipEmptyParts);
-        for (int depth = 0; depth < 2 && path.size() > 1; ++depth) {
-            path.removeLast();
-            parent.setPath("/" + path.join('/') + "/");
-            const auto folderUrl = parent.toString(QUrl::FullyEncoded);
-            auto cover = m_posters.value(posterKey(folderUrl)).url;
-            if (!usable(cover)) cover = m_posters.value(posterKey(seriesFolderFor(folderUrl))).url;
-            if (!usable(cover)) continue;
-            auto family = artworkInfo(folderUrl, path.last(), true);
-            if (family.type == "unknown") family.type = "series";
-            if (family.key() == key) return cover;
-        }
+    if (!work.family.isEmpty() && !work.key.isEmpty()) {
+        const auto cover = m_familyCovers.value(work.family);
+        if (usable(cover.image) &&
+            (work.year.isEmpty() || cover.year.isEmpty() || work.year == cover.year) &&
+            (work.id.isEmpty() || cover.id.isEmpty() || work.id == cover.id))
+            return cover.image;
+        const auto parent = m_posters.value(work.family).url;
+        if (usable(parent)) return parent;
+        const auto web = m_posters.value(posterKey(m_seriesFolders.value(work.family))).url;
+        if (usable(web)) return web;
     }
     return {};
 }
@@ -1157,6 +1205,7 @@ void UserStore::savePosters() {
 void UserStore::clearPosters() {
     ++m_artGeneration;
     m_rejectedImages.clear();
+    m_familyCovers.clear();
     m_posters.clear();
     m_seriesFolders.clear();
     m_pendingPosterFetches.clear();
@@ -1470,6 +1519,35 @@ void UserStore::shutdown() {
     m_posterQueue.clear();
     m_pendingPosterFetches.clear();
     m_settings.sync();
+}
+
+QString UserStore::releaseNotes() const {
+    QFile file(QStringLiteral(":/whats-new.txt"));
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return {};
+    return QString::fromUtf8(file.readAll()).trimmed();
+}
+
+bool UserStore::canEditReleaseNotes() const {
+#ifdef FLUX_NOTES_SOURCE
+    return devModeUnlocked();
+#else
+    return false;
+#endif
+}
+
+QString UserStore::saveReleaseNotes(const QString &notes) {
+#ifdef FLUX_NOTES_SOURCE
+    if (canEditReleaseNotes() && !notes.trimmed().isEmpty()) {
+        QSaveFile file(QString::fromUtf8(FLUX_NOTES_SOURCE));
+        const auto data = notes.trimmed().toUtf8() + '\n';
+        if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
+            return file.errorString();
+        return {};
+    }
+#else
+    Q_UNUSED(notes);
+#endif
+    return QStringLiteral("Enable Developer Mode in a local run.bat build to save release notes.");
 }
 
 bool UserStore::devModeUnlocked() const {

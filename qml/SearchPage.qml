@@ -370,13 +370,11 @@ Item {
                             + 48
 
             readonly property real availableWidth: Math.max(300, width - root.pageMargin * 2)
-            readonly property int targetCardW: 160
-            // Each poster has a 7px inset. Adjacent tiles already leave a 14px gap.
-            readonly property int posterInset: 7
+            readonly property int posterInset: Theme.posterInset
             readonly property real posterRowWidth: availableWidth + 2 * posterInset
-            readonly property int posterColumns: Math.max(2, Math.floor(posterRowWidth / targetCardW))
-            readonly property real posterWidth: Math.floor(posterRowWidth / posterColumns)
-            readonly property real posterHeight: Math.round(posterWidth * 1.5)
+            readonly property int posterColumns: Theme.posterColumns(posterRowWidth)
+            readonly property real posterWidth: Theme.posterWidth(posterRowWidth)
+            readonly property real posterHeight: Theme.posterHeight(posterRowWidth)
             readonly property real continueOffset: continueSection.visible ? continueSection.height : 0
 
             // ---- Continue Watching -------------------------------------------------------
@@ -1855,17 +1853,15 @@ Item {
 
         GridView {
             id: bookmarksGrid
-
-            readonly property int targetCardW: 160
-            readonly property int columns: Math.max(2, Math.floor(width / targetCardW))
-
+            Layout.leftMargin: -Theme.posterInset
+            Layout.rightMargin: -Theme.posterInset
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: !!fluxBookmarks && fluxBookmarks.count > 0
             clip: true
             model: fluxBookmarks
-            cellWidth: Math.max(1, Math.floor(width / columns))
-            cellHeight: Math.round(cellWidth * 1.5)
+            cellWidth: Theme.posterWidth(width)
+            cellHeight: Theme.posterHeight(width)
             boundsBehavior: Flickable.StopAtBounds
             cacheBuffer: 800
 
@@ -1884,6 +1880,7 @@ Item {
 
                 width: bookmarksGrid.cellWidth
                 height: bookmarksGrid.cellHeight
+                titleOnly: true
                 title: model.title
                 parentPath: model.parentPath
                 isFolder: model.isFolder

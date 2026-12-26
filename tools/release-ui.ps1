@@ -9,23 +9,24 @@ $steps = @(
     'Creating installer', 'Creating portable ZIP', 'Complete'
     'Configuring', 'Compiling', 'Deploying runtime', 'Creating assets',
     'Packaging', 'Finalizing', 'Complete'
+    'Preparing', 'Packaging AppImage', 'Finalizing', 'Complete'
 )
 
 function Show-Step([int]$step) {
-    $name = if ($step -lt 7) { 'EXE ' } else { 'MSIX' }
-    $n = $step % 7
-    $bar = ('#' * ($n * 3)) + ('-' * ((6 - $n) * 3))
-    $line = '{0} [{1}] {2,-22}  {3}' -f $name,$bar,$steps[$step],$timer.Elapsed.ToString('hh\:mm\:ss')
+    $name = if ($step -lt 7) { 'EXE' } elseif ($step -lt 14) { 'MSIX' } else { 'Linux' }
+    $n = if ($step -lt 14) { ($step % 7) * 3 } else { ($step - 14) * 6 }
+    $bar = ('#' * $n) + ('-' * (18 - $n))
+    $line = '{0,-5} [{1}] {2,-22}  {3}' -f $name,$bar,$steps[$step],$timer.Elapsed.ToString('hh\:mm\:ss')
     if ($live) {
         [Console]::Write("`r$line")
-        if ($n -eq 6) { [Console]::WriteLine() }
+        if ($n -eq 18) { [Console]::WriteLine() }
     } else {
         Write-Host $line
     }
 }
 
 Write-Host ""
-Write-Host "FLUX  |  Windows release" -ForegroundColor Cyan
+Write-Host "FLUX  |  Desktop release" -ForegroundColor Cyan
 Write-Host "Current version   $((Get-Content -LiteralPath "$root\VERSION.txt" -Raw).Trim())"
 Write-Host "Building version  $version"
 Write-Host ""
@@ -39,13 +40,15 @@ try {
     do {
         $step = $state.Step
         if ($step -ge 7 -and $last -lt 7) { Show-Step 6 }
+        if ($step -ge 14 -and $last -lt 14) { Show-Step 13 }
         if ($live -or $last -ne $step) { Show-Step $step }
         $last = $step
     } until ($job.AsyncWaitHandle.WaitOne(500))
     $null = $worker.EndInvoke($job)
     if (!$state.Published) { throw 'Release folder was not created.' }
     if ($last -lt 7) { Show-Step 6 }
-    Show-Step 13
+    if ($last -lt 14) { Show-Step 13 }
+    Show-Step 17
     Write-Host "`nElapsed time  $($timer.Elapsed.ToString('hh\:mm\:ss'))"
     Write-Host "All Release binaries created at $root\dist\Release-v$version"
     Write-Host "SUCCESS" -ForegroundColor Green

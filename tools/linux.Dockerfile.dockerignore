@@ -1,0 +1,11 @@
+**
+!CMakeLists.txt
+!VERSION.txt
+!README.md
+!cmake/
+!qml/
+!resources/
+!src/
+!tests/
+!web/index.html
+!tools/package-appimage.sh

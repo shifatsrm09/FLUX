@@ -135,17 +135,6 @@ QString downloadIndexKey(const QString &url) {
 
 constexpr int kCountCap = 5000;
 
-// Video files below a folder (recursive, capped so a huge tree can't stall the UI)
-int countVideos(const QString &dirPath) {
-    int n = 0;
-    QDirIterator it(dirPath, QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-    while (it.hasNext() && n < kCountCap) {
-        it.next();
-        if (isVideoSuffix(it.fileInfo().suffix())) ++n;
-    }
-    return n;
-}
-
 QString videoCountText(int n) {
     if (n >= kCountCap) return QStringLiteral("%1+ videos").arg(kCountCap);
     return n == 1 ? QStringLiteral("1 video") : QStringLiteral("%1 videos").arg(n);
@@ -187,20 +176,16 @@ bool isInside(const QString &path, const QString &dir) {
     return path.size() > prefix.size() && path.startsWith(prefix, Qt::CaseInsensitive);
 }
 
-constexpr int kVisitCap = 30000;   // files looked at per folder count in an added target
-
-// Video files below an added-target folder. Skips the download location, and gives up after
-// kVisitCap files so pointing a target at a whole drive can't stall the UI.
-int countVideosIn(const QString &dirPath, const QString &skipRoot, bool &truncated) {
+// Cap the displayed count, never the number of files examined before the first video.
+// Added folders exclude the download location, which has its own Library entries.
+int countVideos(const QString &dirPath, const QString &skipRoot = {}) {
+    const bool excludeRoot = !skipRoot.isEmpty() && isInside(skipRoot, dirPath);
     int n = 0;
-    int visited = 0;
-    truncated = false;
     QDirIterator it(dirPath, QDir::Files | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        const QString f = it.next();
-        if (++visited > kVisitCap) { truncated = true; break; }
-        if (!skipRoot.isEmpty() && !samePath(dirPath, skipRoot) && !isInside(dirPath, skipRoot) && isInside(f, skipRoot)) continue;
-        if (isVideoSuffix(QFileInfo(f).suffix()) && ++n >= kCountCap) break;
+    while (n < kCountCap && it.hasNext()) {
+        const QString path = it.next();
+        if (excludeRoot && isInside(path, skipRoot)) continue;
+        if (isVideoSuffix(it.fileInfo().suffix())) ++n;
     }
     return n;
 }
@@ -214,6 +199,8 @@ int countVideosIn(const QString &dirPath, const QString &skipRoot, bool &truncat
 DownloadManager::DownloadManager(FolderBrowser *browser, QObject *parent)
     : QAbstractListModel(parent)
     , m_browser(browser) {
+    m_listingPool.setMaxThreadCount(1);
+    m_sizePool.setMaxThreadCount(1);
     m_root = QDir::cleanPath(QDir::fromNativeSeparators(defaultLocation()));
     QSettings settings;
     m_history = settings.value(QStringLiteral("downloads/history")).toList();
@@ -617,7 +604,38 @@ QString DownloadManager::makeDir(const QString &parent, const QString &name) con
 // Offline library
 // ----------------------------------------------------------------------------
 
+// Workers read only the paths captured when the request was made.
+namespace {
+struct LibrarySnapshot {
+    QString m_root;
+    QStringList m_targets;
+    QVariantList offlineList(const QString &relPath) const;
+    QVariantList offlineSearch(const QString &query) const;
+    QVariantList targetList(const QString &absPath) const;
+};
+}
+
 QVariantList DownloadManager::offlineList(const QString &relPath) const {
+    return LibrarySnapshot{m_root, m_targets}.offlineList(relPath);
+}
+
+QVariantList DownloadManager::offlineSearch(const QString &query) const {
+    return LibrarySnapshot{m_root, m_targets}.offlineSearch(query);
+}
+
+int DownloadManager::requestOfflineEntries(const QString &rel, const QString &query) {
+    const int id = ++m_libraryRequest;
+    m_listingPool.clear();
+    m_listingPool.start([this, id, rel, query, snapshot = LibrarySnapshot{m_root, m_targets}] {
+        auto entries = query.trimmed().isEmpty() ? snapshot.offlineList(rel) : snapshot.offlineSearch(query);
+        QMetaObject::invokeMethod(this, [this, id, entries] {
+            emit offlineEntriesReady(id, entries);
+        }, Qt::QueuedConnection);
+    });
+    return id;
+}
+
+QVariantList LibrarySnapshot::offlineList(const QString &relPath) const {
     QVariantList out;
 
     // "@<absolute folder>" = browsing inside an added target
@@ -672,29 +690,25 @@ QVariantList DownloadManager::offlineList(const QString &relPath) const {
                 continue;
             }
             const int n = countVideos(fi.absoluteFilePath());
+            if (n == 0) continue;
             QVariantMap m = folderEntry(fi, m_root, n);
             m["section"] = QStringLiteral("Folders");
-            if (n == 0) m["detail"] = QStringLiteral("Empty folder");
             out.append(m);
         }
 
         // Extra folders the user added in Settings (listed with folders before movies/episodes)
         for (const QString &t : m_targets) {
             if (samePath(t, m_root) || isInside(t, m_root)) continue;
+            const int n = countVideos(t, m_root);
+            if (n == 0) continue;
             const QFileInfo fi(t);
             QVariantMap m;
             m["name"] = fi.fileName().isEmpty() ? native(t) : fi.fileName();
             m["kind"] = QStringLiteral("folder");
             m["rel"] = QStringLiteral("@") + t;
             m["path"] = native(t);
-            if (QDir(t).exists()) {
-                bool truncated = false;
-                const int n = countVideosIn(t, m_root, truncated);
-                m["count"] = n;
-                m["detail"] = (n > 0 && !truncated) ? videoCountText(n) : native(t);
-            } else {
-                m["detail"] = QStringLiteral("Not available \u00B7 ") + native(t);
-            }
+            m["count"] = n;
+            m["detail"] = videoCountText(n);
             m["section"] = QStringLiteral("Added folders");
             out.append(m);
         }
@@ -733,13 +747,14 @@ QVariantList DownloadManager::offlineList(const QString &relPath) const {
     std::sort(dirs.begin(), dirs.end(), byName);
     for (const QFileInfo &fi : dirs) {
         const int n = countVideos(fi.absoluteFilePath());
+        if (n == 0) continue;
         QVariantMap m;
         m["name"] = fi.fileName();
         m["kind"] = QStringLiteral("folder");
         m["rel"] = rel + QLatin1Char('/') + fi.fileName();
         m["path"] = native(fi.absoluteFilePath());
         m["count"] = n;
-        m["detail"] = n > 0 ? videoCountText(n) : QStringLiteral("Empty folder");
+        m["detail"] = videoCountText(n);
         out.append(m);
     }
 
@@ -943,7 +958,7 @@ QString DownloadManager::offlineRelForPath(const QString &path) const {
 }
 
 // Lists one folder inside an added target: sub folders that hold videos, then the videos
-QVariantList DownloadManager::targetList(const QString &absPath) const {
+QVariantList LibrarySnapshot::targetList(const QString &absPath) const {
     QVariantList out;
 
     const QString p = QDir::cleanPath(QDir::fromNativeSeparators(absPath.trimmed()));
@@ -977,9 +992,8 @@ QVariantList DownloadManager::targetList(const QString &absPath) const {
         const QString fp = QDir::cleanPath(fi.absoluteFilePath());
         if (samePath(fp, m_root) || isInside(fp, m_root)) continue;   // never list the download location
 
-        bool truncated = false;
-        const int n = countVideosIn(fp, m_root, truncated);
-        if (n == 0 && !truncated) continue;   // no videos in there
+        const int n = countVideos(fp, m_root);
+        if (n == 0) continue;
 
         QVariantMap m;
         m["name"] = fi.fileName();
@@ -987,7 +1001,7 @@ QVariantList DownloadManager::targetList(const QString &absPath) const {
         m["rel"] = QStringLiteral("@") + fp;
         m["path"] = native(fp);
         m["count"] = n;
-        m["detail"] = n > 0 ? videoCountText(n) : QStringLiteral("Folder");
+        m["detail"] = videoCountText(n);
         out.append(m);
     }
 
@@ -1004,7 +1018,7 @@ QVariantList DownloadManager::targetList(const QString &absPath) const {
     return out;
 }
 
-QVariantList DownloadManager::offlineSearch(const QString &query) const {
+QVariantList LibrarySnapshot::offlineSearch(const QString &query) const {
     QVariantList out;
 
     static const QRegularExpression sep(QStringLiteral("[\\s._\\-\\[\\]()/\\\\]+"));
@@ -1063,16 +1077,15 @@ QVariantList DownloadManager::offlineSearch(const QString &query) const {
             const QString fp = QDir::cleanPath(fi.absoluteFilePath());
             if (samePath(fp, m_root) || isInside(fp, m_root)) continue;
             if (!matches(fi.fileName())) continue;
-            bool truncated = false;
-            const int n = countVideosIn(fp, m_root, truncated);
-            if (n == 0 && !truncated) continue;
+            const int n = countVideos(fp, m_root);
+            if (n == 0) continue;
             QVariantMap m;
             m["name"] = fi.fileName();
             m["kind"] = QStringLiteral("folder");
             m["rel"] = QStringLiteral("@") + fp;
             m["path"] = native(fp);
             m["count"] = n;
-            m["detail"] = n > 0 ? videoCountText(n) : QStringLiteral("Folder");
+            m["detail"] = videoCountText(n);
             m["section"] = QStringLiteral("Results");
             out.append(m);
         }
@@ -1963,8 +1976,7 @@ QString DownloadManager::resolveDiskPath(const QString &pathOrRel) const {
     return QDir::cleanPath(m_root + QLatin1Char('/') + p);
 }
 
-QString DownloadManager::localPathSize(const QString &path) const {
-    const QString p = resolveDiskPath(path);
+static QString measurePath(const QString &p) {
     if (p.isEmpty()) return QString();
     const QFileInfo fi(p);
     if (!fi.exists()) return QString();
@@ -1981,6 +1993,17 @@ QString DownloadManager::localPathSize(const QString &path) const {
         return SearchResult::formatBytes(total);
     }
     return QString();
+}
+
+int DownloadManager::requestPathSize(const QString &path) {
+    const int id = ++m_libraryRequest;
+    m_sizePool.start([this, id, p = resolveDiskPath(path)] {
+        const auto size = measurePath(p);
+        QMetaObject::invokeMethod(this, [this, id, size] {
+            emit pathSizeReady(id, size);
+        }, Qt::QueuedConnection);
+    });
+    return id;
 }
 
 bool DownloadManager::deleteLocalPath(const QString &path) {

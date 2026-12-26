@@ -143,9 +143,13 @@ public:
     Q_INVOKABLE void fetchPoster(const QString &url, const QString &title = QString(), bool folder = false,
                                  const QString &supplied = QString());
     Q_INVOKABLE void findLocalCover(const QString &path, bool folder, const QJSValue &callback);
+    Q_INVOKABLE void shareSeriesPoster(const QString &url, const QString &title, bool folder, const QString &image);
     Q_INVOKABLE void posterFailed(const QString &address);
     Q_INVOKABLE void clearPosters();
 
+    Q_INVOKABLE QString releaseNotes() const;
+    Q_INVOKABLE bool canEditReleaseNotes() const;
+    Q_INVOKABLE QString saveReleaseNotes(const QString &notes);
     bool devModeUnlocked() const;
     void setDevModeUnlocked(bool unlocked);
     QString devPin() const;
@@ -227,7 +231,11 @@ private:
     QSet<QString> m_pendingPosterFetches;
     QHash<QString, qint64> m_failedPosterFetches;
     QSet<QString> m_rejectedImages;
-    mutable QHash<QString, QString> m_artKeys;
+    struct ArtworkLookup { QString key, family, year, id; };
+    struct FamilyCover { QString image, year, id; };
+    mutable QHash<QString, ArtworkLookup> m_artKeys;
+    QHash<QString, FamilyCover> m_familyCovers;
+    ArtworkLookup artworkLookup(const QString &url, const QString &title, bool folder) const;
     int m_artGeneration = 0;
     int m_activePosterRequests = 0;
     bool m_autoFetchPosters = true;

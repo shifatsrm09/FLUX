@@ -29,6 +29,21 @@ try {
         if (!(Test-Path $path)) { throw "Missing dependency: $path" }
     }
 
+    # Check the Linux builder before versioning or compiling anything.
+    if (!(Get-Command docker.exe -ErrorAction SilentlyContinue)) {
+        throw 'Install Docker Desktop with Buildx and start Linux containers to build the Linux AppImage.'
+    }
+    $docker = (Get-Command docker.exe).Source
+    $ErrorActionPreference = 'Continue'
+    $engine = & $docker info --format '{{.OSType}}' 2>$null
+    if ($LASTEXITCODE -ne 0 -or $engine -ne 'linux') {
+        throw 'Start Docker Desktop in Linux containers mode, then retry. No version changes made.'
+    }
+    & $docker buildx version 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Buildx is required for the Linux AppImage.' }
+
+    $ErrorActionPreference = 'Stop'
+
     # Concurrent releases would share VERSION.txt and the CMake build tree.
     [IO.Directory]::CreateDirectory("$root\build") | Out-Null
     try {
@@ -90,6 +105,18 @@ try {
     $ProgressState.Step = 12
     if (!(Test-Path -LiteralPath $msix -PathType Leaf)) { throw "Missing $msix" }
 
+    $ProgressState.Step = 14
+    $appImage = "FLUX-$version-x86_64.AppImage"
+    $linuxOut = "$stage\linux"
+    $ProgressState.Step = 15
+    Invoke-Tool $docker @('buildx','build','--platform','linux/amd64','--progress=plain',
+        '--file','tools/linux.Dockerfile','--output',"type=local,dest=$linuxOut",'.')
+    $ProgressState.Step = 16
+    if (!(Test-Path -LiteralPath "$linuxOut\$appImage" -PathType Leaf) -or
+        (Get-Item -LiteralPath "$linuxOut\$appImage").Length -eq 0) {
+        throw "Missing or empty Linux AppImage: $appImage"
+    }
+    Move-Item -LiteralPath "$linuxOut\$appImage" -Destination $out
     [IO.Directory]::Move($out,$release)
     $ProgressState.Published = $true
 } finally {

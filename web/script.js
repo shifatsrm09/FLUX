@@ -1,6 +1,6 @@
 const releaseEndpoint = "https://api.github.com/repos/shifatsrm09/FLUX/releases/latest";
 const portableBadgeLink = document.querySelector("#portable-badge-link");
-const networkDownloadLink = document.querySelector("#network-check-download");
+const networkDownloadLinks = document.querySelectorAll("#network-check-dialog a.network-result-button.positive");
 const downloadBadgeLink = document.querySelector("#download-badge-link");
 const portableBadgeTotal = document.querySelector("#portable-badge-total");
 const downloadCounterUrl = "https://raw.githubusercontent.com/shifatsrm09/FLUX/main/resources/download-button.svg";
@@ -20,7 +20,7 @@ async function loadLatestRelease() {
     const portable = assets.find((asset) => /-win64-portable\.zip$/i.test(asset.name));
 
     if (setup) {
-      if (networkDownloadLink) networkDownloadLink.href = setup.browser_download_url;
+      for (const link of networkDownloadLinks) link.href = setup.browser_download_url;
       if (downloadBadgeLink) downloadBadgeLink.href = setup.browser_download_url;
     }
     if (portable) {
@@ -84,25 +84,29 @@ document.querySelector("#network-check-open").addEventListener("click", () => {
 document.querySelector("#network-check-proceed").addEventListener("click", () => {
   networkCheckIntro.hidden = true;
   networkCheckPanel.hidden = false;
-  networkDialogTitle.textContent = "Can FLUX reach your network?";
-  runNetworkCheck();
+  showGuaranteedCheck();
 });
 const guaranteedCheckButton = document.querySelector("#network-guaranteed-check");
 const manualCheckPanel = document.querySelector("#network-manual-check");
-guaranteedCheckButton.addEventListener("click", () => {
+function showGuaranteedCheck() {
+  stopNetworkCheck();
   networkCheckResults.hidden = true;
   manualCheckPanel.hidden = false;
+  document.querySelector("#manual-check-copy-status").textContent = "";
   guaranteedCheckButton.setAttribute("aria-expanded", "true");
-  networkDialogTitle.textContent = "Guaranteed Check";
-});
-document.querySelector("#network-check-back").addEventListener("click", () => {
+  networkDialogTitle.textContent = "Guaranteed Check (if single one opens it Works!)";
+}
+guaranteedCheckButton.addEventListener("click", showGuaranteedCheck);
+document.querySelector("#network-auto-check").addEventListener("click", () => {
   manualCheckPanel.hidden = true;
   networkCheckResults.hidden = false;
   guaranteedCheckButton.setAttribute("aria-expanded", "false");
-  networkDialogTitle.textContent = "Can FLUX reach your network?";
+  networkDialogTitle.textContent = "Auto Check";
+  runNetworkCheck();
 });
 
 document.querySelectorAll(".copy-network-link").forEach((button) => {
+  let resetIcon;
   button.addEventListener("click", async () => {
     const url = button.dataset.copyUrl;
     const copyStatus = document.querySelector("#manual-check-copy-status");
@@ -125,21 +129,22 @@ document.querySelectorAll(".copy-network-link").forEach((button) => {
       }
     }
 
-    const originalLabel = button.textContent;
-    button.textContent = "Copied";
+    window.clearTimeout(resetIcon);
+    button.classList.add("is-copied");
     copyStatus.textContent = `${button.closest(".manual-check-link").querySelector("strong").textContent} link copied.`;
-    window.setTimeout(() => { button.textContent = originalLabel; }, 1400);
+    resetIcon = window.setTimeout(() => button.classList.remove("is-copied"), 1400);
   });
 });
 document.querySelector("#network-check-close").addEventListener("click", () => {
   networkCheckDialog.close();
 });
 
-networkCheckDialog.addEventListener("close", () => {
+networkCheckDialog.addEventListener("close", stopNetworkCheck);
+function stopNetworkCheck() {
   networkCheckRun += 1;
   activeNetworkChecks.forEach((controller) => controller.abort());
   activeNetworkChecks = [];
-});
+}
 
 async function runNetworkCheck() {
   if (!networkCheckDialog.open) networkCheckDialog.showModal();

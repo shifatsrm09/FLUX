@@ -9,6 +9,13 @@ Rectangle {
 
     property bool active: false
     signal backRequested()
+    signal previewNotes()
+    readonly property string notesDraftKey: "developer/releaseDraft/" + Qt.application.version
+    function currentNotes() {
+        if (!fluxUser) return ""
+        const published = fluxUser.releaseNotes()
+        return fluxUser.devModeUnlocked ? fluxUser.value(notesDraftKey, published) : published
+    }
 
     color: Theme.bg
     enabled: active
@@ -1658,6 +1665,7 @@ Rectangle {
                             SectionHeading { text: "Startup & Window Behavior" }
 
                             SettingsRow {
+                                visible: Qt.platform.os === "windows"
                                 ControlRow {
 
                                     ControlDescription {
@@ -1708,7 +1716,7 @@ Rectangle {
                                         Text {
                                             Layout.fillWidth: true
                                             wrapMode: Text.WordWrap
-                                            text: "Clicking the close button keeps FLUX running in the Windows notification tray."
+                                            text: "Clicking the close button keeps FLUX running in the system tray."
                                             color: panel.cTextMute
                                             font.pixelSize: 13
                                         }
@@ -1732,6 +1740,7 @@ Rectangle {
                             property string removing: ""
                             readonly property bool busy: !!fluxDevices && fluxDevices.busy
                             readonly property bool linked: !!fluxDevices && fluxDevices.linked
+                            readonly property bool leaving: linked && removing === fluxDevices.deviceId
                             readonly property bool comparing: !!fluxDevices && fluxDevices.check.length > 0
                             onVisibleChanged: if (!visible) {
                                 removing = ""
@@ -1747,20 +1756,61 @@ Rectangle {
                                         Layout.preferredWidth: panel.controlOffset - 16
                                         Layout.minimumWidth: 0
                                         wrapMode: Text.WordWrap
-                                        text: syncPage.linked ? "Link another device" : "Start a new sync group"
+                                        text: syncPage.leaving
+                                              ? (fluxDevices.devices.length === 1 ? "Leave and delete the last cloud copy? Local data stays." : "Leave this group? Local data stays.")
+                                              : syncPage.linked ? "This device is linked" : "Start a new sync group"
                                         font.pixelSize: 15
                                         color: panel.cTextDim
                                     }
                                     SettingsButton {
                                         visible: syncPage.linked
-                                        text: "Sync now"
-                                        iconName: "refresh"
-                                        onClicked: fluxDevices.syncNow()
+                                        text: syncPage.leaving ? "Cancel" : "Sync now"
+                                        iconName: syncPage.leaving ? "" : "refresh"
+                                        onClicked: {
+                                            if (syncPage.leaving) syncPage.removing = ""
+                                            else fluxDevices.syncNow()
+                                        }
                                     }
                                     SettingsButton {
-                                        text: "Start"
+                                        text: syncPage.leaving ? "Confirm leave" : syncPage.linked ? "Leave" : "Start"
+                                        primaryAction: !syncPage.linked
+                                        onClicked: {
+                                            if (!syncPage.linked) fluxDevices.link("")
+                                            else if (!syncPage.leaving) syncPage.removing = fluxDevices.deviceId
+                                            else {
+                                                syncPage.removing = ""
+                                                fluxDevices.unlinkDevice(fluxDevices.deviceId)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            SettingsRow {
+                                visible: syncPage.linked && !syncPage.busy && !syncPage.leaving
+                                ControlRow {
+                                    ControlDescription {
+                                        Text {
+                                            text: "Link another device"
+                                            color: panel.cTextWhite
+                                            font.pixelSize: 15
+                                            font.weight: Font.DemiBold
+                                        }
+                                        Text {
+                                            text: "Create a new QR code and 10-digit pairing code."
+                                            color: panel.cTextMute
+                                            font.pixelSize: 13
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.WordWrap
+                                        }
+                                    }
+                                    SettingsButton {
+                                        text: "Generate code"
                                         primaryAction: true
-                                        onClicked: fluxDevices.link("")
+                                        onClicked: {
+                                            syncPage.removing = ""
+                                            fluxDevices.link("")
+                                        }
                                     }
                                 }
                             }
@@ -1782,8 +1832,8 @@ Rectangle {
                                         id: joinCode
                                         implicitWidth: 156
                                         implicitHeight: 38
-                                        maximumLength: 10
-                                        validator: RegularExpressionValidator { regularExpression: /[0-9]{0,10}/ }
+                                        inputMask: "999 999 9999; "
+                                        readonly property string digits: text.replace(/\D/g, "")
                                         placeholderText: "10-digit code"
                                         placeholderTextColor: panel.cTextMute
                                         horizontalAlignment: TextInput.AlignHCenter
@@ -1793,7 +1843,7 @@ Rectangle {
                                         background: Rectangle {
                                             color: joinCode.activeFocus ? panel.cItemActive : panel.cSidebarBg
                                         }
-                                        onAccepted: if (text.length === 10) join.clickJoin()
+                                        onAccepted: if (join.enabled) join.clickJoin()
                                     }
                                     SettingsButton {
                                         text: "Paste QR"
@@ -1802,11 +1852,11 @@ Rectangle {
                                     SettingsButton {
                                         id: join
                                         text: "Join"
-                                        enabled: joinCode.text.length === 10
+                                        enabled: joinCode.digits.length === 10
                                         opacity: enabled ? 1 : 0.45
                                         primaryAction: true
                                         function clickJoin() {
-                                            fluxDevices.link(joinCode.text)
+                                            fluxDevices.link(joinCode.digits)
                                             joinCode.clear()
                                         }
                                         onClicked: clickJoin()
@@ -1835,7 +1885,7 @@ Rectangle {
                                             Text {
                                                 id: pairValue
                                                 text: !fluxDevices ? "" : syncPage.comparing ? fluxDevices.check
-                                                      : fluxDevices.hosting && fluxDevices.qr.length ? fluxDevices.code : ""
+                                                      : fluxDevices.hosting && fluxDevices.qr.length ? fluxDevices.code.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3") : ""
                                                 font.family: Theme.monoFamily
                                                 font.pixelSize: 22
                                                 font.weight: Font.DemiBold
@@ -1843,7 +1893,7 @@ Rectangle {
                                             }
                                             ToolButton {
                                                 id: copyPin
-                                                visible: !syncPage.comparing && pairValue.text.length === 10
+                                                visible: !syncPage.comparing && !!fluxDevices && fluxDevices.code.length === 10
                                                 implicitWidth: 34
                                                 implicitHeight: 34
                                                 Accessible.name: "Copy pairing code"
@@ -1909,7 +1959,7 @@ Rectangle {
                                     id: device
                                     required property var modelData
                                     readonly property bool self: !!fluxDevices && modelData.id === fluxDevices.deviceId
-                                    readonly property bool confirming: syncPage.removing === modelData.id
+                                    readonly property bool confirming: !device.self && syncPage.removing === device.modelData.id
                                     ControlRow {
                                         spacing: 10
                                         ControlDescription {
@@ -1923,7 +1973,7 @@ Rectangle {
                                             Text {
                                                 Layout.fillWidth: true
                                                 text: device.confirming
-                                                      ? (fluxDevices.devices.length === 1 ? "Remove the last device and delete cloud data? Local data stays." : "Disconnect this PC? Existing local copies stay.")
+                                                      ? "Disconnect this device? Its local data stays."
                                                       : "Linked " + Qt.formatDateTime(new Date(device.modelData.added), "dd MMM yyyy")
                                                 font.pixelSize: 13
                                                 color: panel.cTextMute
@@ -1936,7 +1986,7 @@ Rectangle {
                                             onClicked: syncPage.removing = ""
                                         }
                                         SettingsButton {
-                                            visible: !syncPage.busy
+                                            visible: !device.self && !syncPage.busy && !syncPage.leaving
                                             text: device.confirming ? "Confirm" : "Unlink"
                                             onClicked: {
                                                 if (device.confirming) {
@@ -2087,6 +2137,90 @@ Rectangle {
                                 visible: !!fluxUser && fluxUser.devModeUnlocked
                                 Layout.fillWidth: true
                                 spacing: 12
+
+                                SectionHeading { text: "What’s New" }
+
+                                Loader {
+                                    Layout.fillWidth: true
+                                    active: !!fluxUser && fluxUser.devModeUnlocked
+                                    sourceComponent: ColumnLayout {
+                                        id: editor
+                                        spacing: 10
+                                        readonly property bool canPublish: fluxUser.canEditReleaseNotes()
+                                        property string feedback: ""
+                                        property bool failed: false
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: "Write each title above its description. Separate highlights with a blank line. Edit the text in brackets on the last line to rename the download link."
+                                            color: Theme.textDim
+                                            font.pixelSize: 13
+                                            wrapMode: Text.Wrap
+                                        }
+
+                                        TextArea {
+                                            id: draft
+                                            Layout.fillWidth: true
+                                            Layout.minimumHeight: 120
+                                            padding: 14
+                                            color: "#CCCCCC"
+                                            font.pixelSize: 15
+                                            wrapMode: TextEdit.Wrap
+                                            textFormat: TextEdit.PlainText
+                                            selectByMouse: true
+                                            placeholderText: "Write a highlight…"
+                                            placeholderTextColor: Theme.textMute
+                                            background: Rectangle {
+                                                color: draft.activeFocus ? "#252525" : "#1D1D1D"
+                                            }
+                                            Component.onCompleted: {
+                                                text = panel.currentNotes()
+                                                cursorPosition = 0
+                                            }
+                                            onTextChanged: {
+                                                editor.feedback = ""
+                                                if (fluxUser && fluxUser.devModeUnlocked)
+                                                    fluxUser.setValue(panel.notesDraftKey, text)
+                                            }
+                                        }
+
+                                        RowLayout {
+                                            spacing: 10
+                                            SettingsButton {
+                                                text: "Preview"
+                                                primaryAction: true
+                                                enabled: draft.text.trim().length > 0
+                                                opacity: enabled ? 1 : 0.5
+                                                onClicked: panel.previewNotes()
+                                            }
+                                            SettingsButton {
+                                                text: "Save for release"
+                                                visible: editor.canPublish
+                                                enabled: draft.text.trim().length > 0
+                                                opacity: enabled ? 1 : 0.5
+                                                onClicked: {
+                                                    const error = fluxUser.saveReleaseNotes(draft.text)
+                                                    editor.failed = !!error
+                                                    editor.feedback = error || "Saved to resources/whats-new.txt. The next build will include these highlights."
+                                                }
+                                            }
+                                            SettingsButton {
+                                                text: "Load template"
+                                                onClicked: draft.text = fluxUser.releaseNotes()
+                                            }
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.Wrap
+                                            color: !editor.feedback ? Theme.textMute : editor.failed ? Theme.danger : Theme.accent
+                                            font.pixelSize: 13
+                                            text: editor.feedback || (editor.canPublish
+                                                  ? "Preview and Notifications show this draft while Developer Mode is on. Preview restores the badge."
+                                                  : "Drafts stay on this PC. Use run.bat from the project to save for release.")
+                                        }
+                                    }
+                                }
 
                                 SectionHeading { text: "Teleparty Room Code Overrides" }
 
@@ -2301,8 +2435,6 @@ Rectangle {
                             Layout.fillWidth: true
                             spacing: 0
 
-                            SectionHeading { text: "About FLUX" }
-
                             SettingsRow {
                                 RowLayout {
                                     Layout.fillWidth: true
@@ -2328,7 +2460,7 @@ Rectangle {
                                         }
 
                                         Text {
-                                            text: "Version " + Qt.application.version + " (Windows x64)"
+                                            text: "Version " + Qt.application.version + (Qt.platform.os === "linux" ? " (Linux x86_64)" : " (Windows x64)")
                                             color: panel.cTextWhite
                                             font.pixelSize: 13
                                             font.weight: Font.DemiBold
@@ -2358,6 +2490,15 @@ Rectangle {
                                         Text { text: "• LibVLC 3.0.21 Multimedia Pipeline with FreeType text scaler"; color: panel.cTextMute; font.pixelSize: 12 }
                                         Text { text: "• Qt 6.5.3 Quick Controls with C++ Accelerated QML Engine"; color: panel.cTextMute; font.pixelSize: 12 }
                                         Text { text: "• Discord & Steam Hybrid Design Language"; color: panel.cTextMute; font.pixelSize: 12 }
+
+                                        Text {
+                                            Layout.topMargin: 20
+                                            text: "Developed by CFAT"
+                                            color: panel.cTextWhite
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 18
+                                            font.weight: Font.DemiBold
+                                        }
                                     }
                                 }
                             }

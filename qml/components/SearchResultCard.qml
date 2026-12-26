@@ -37,7 +37,6 @@ Item {
     signal removeRequested(string url)
     signal downloadRequested(string url, string title, bool isPack)
     property bool isLibraryItem: false
-    property string itemSize: ""
 
     signal copyRequested(string path)
     signal pasteRequested(string path)
@@ -246,6 +245,14 @@ Item {
             opacity: (root.effectivePosterUrl.length > 0 && status === Image.Ready) ? 1.0 : 0.0
             source: root.effectivePosterUrl
             onStatusChanged: {
+                if (status === Image.Ready && fluxUser) {
+                    const loaded = root.effectivePosterUrl
+                    Qt.callLater(function() {
+                        if (fluxUser && loaded === root.effectivePosterUrl && posterImage.status === Image.Ready)
+                            fluxUser.shareSeriesPoster(root.artworkUrl, root.title, root.isFolder, loaded)
+                    })
+                    return
+                }
                 if (status !== Image.Error || !fluxUser) return
                 const failed = root.effectivePosterUrl
                 Qt.callLater(function() {
@@ -307,15 +314,37 @@ Item {
                 elide: Text.ElideRight
             }
 
-            Text {
+            Item {
+                id: caption
                 Layout.fillWidth: true
-                text: root.displayTitle
-                color: "#FFFFFF"
-                font.pixelSize: 15
-                font.weight: Font.DemiBold
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
+                implicitHeight: Math.max(nameLabel.implicitHeight, episodeLabel.implicitHeight)
+                readonly property var episode: root.isFolder ? null :
+                    root.displayTitle.match(/(?:^|[\s·._-]+)(?:S(?:eason)?\s*0*(\d{1,2})[\s._-]*E(?:pisode)?\s*0*(\d{1,3})|(\d{1,2})x(\d{1,3}))(?!\d)/i)
+
+                Text {
+                    id: nameLabel
+                    width: caption.episode ? Math.max(0, Math.min(implicitWidth,
+                            caption.width - episodeLabel.implicitWidth - 5)) : caption.width
+                    text: caption.episode ? root.displayTitle.slice(0, caption.episode.index).trim() : root.displayTitle
+                    color: "#FFFFFF"
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
+                    wrapMode: caption.episode ? Text.NoWrap : Text.Wrap
+                    maximumLineCount: caption.episode ? 1 : 2
+                    elide: Text.ElideRight
+                }
+                Text {
+                    id: episodeLabel
+                    x: nameLabel.width > 0 ? nameLabel.width + 5 : 0
+                    text: {
+                        const m = caption.episode
+                        if (!m) return ""
+                        return "S" + (m[1] || m[3]).padStart(2, "0")
+                             + "E" + (m[2] || m[4]).padStart(2, "0")
+                    }
+                    font: nameLabel.font
+                    color: nameLabel.color
+                }
             }
 
             Text {
@@ -506,14 +535,6 @@ Item {
 
     function openContextMenu(x, y) {
         if (root.playUrl.length === 0 && root.localPath.length === 0 && root.parentPath.length === 0) return
-        var p = root.effectiveLocalPath.length > 0 ? root.effectiveLocalPath : root.parentPath
-        if (fluxDownloads && p.length > 0) {
-            root.itemSize = fluxDownloads.localPathSize(p)
-        } else if (root.formattedSize.length > 0 && root.formattedSize.indexOf("B") > 0) {
-            root.itemSize = root.formattedSize
-        } else {
-            root.itemSize = ""
-        }
         ctxLoader.active = true
         if (ctxLoader.item) {
             ctxLoader.item.popup(rowMouse, x, y)
@@ -537,8 +558,9 @@ Item {
             canDownload: !root.isLocal && root.playUrl.length > 0
             canShowInFolder: root.effectiveLocalPath.length > 0
             isLibraryItem: root.isLibraryItem
+            itemPath: root.effectiveLocalPath
+            fileSize: root.isFolder ? "" : root.formattedSize
             canPaste: fluxDownloads ? fluxDownloads.hasClipboardPath : false
-            sizeText: root.itemSize
 
             onOpenRequested: root.activate()
             onRemoveFromHistoryRequested: root.removeRequested(root.playUrl)

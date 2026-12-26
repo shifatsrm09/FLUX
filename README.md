@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="FLUX version 2.3.0" src="https://img.shields.io/badge/version-2.3.0-e50914">
+  <img alt="FLUX version 3.0.0" src="https://img.shields.io/badge/version-3.0.0-e50914">
   <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white">
   <img alt="Qt 6" src="https://img.shields.io/badge/UI-Qt%206-41CD52?logo=qt&logoColor=white">
   <img alt="Windows desktop app" src="https://img.shields.io/badge/platform-Windows-0078D4?logo=windows&logoColor=white">
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shifatsrm09/FLUX/releases/download/v2.3.0/FLUX-2.3.0-Setup.exe" aria-label="Download FLUX setup installer">
+  <a href="https://github.com/shifatsrm09/FLUX/releases/download/v3.0.0/FLUX-3.0.0-Setup.exe" aria-label="Download FLUX setup installer">
     <img src="resources/download-button.svg" alt="Download FLUX" width="265" height="38">
   </a>
 </p>
@@ -119,13 +119,26 @@ launch `FLUX.exe`.
 
 Run `run.bat` to build and launch FLUX locally.
 
-### Package a Windows release
+### Package a desktop release
+
+Run the app with `run.bat` and enable **Settings → Developer → Developer Mode** to edit **What’s New**. Preview the draft as often as needed, then choose **Save for release** to update [resources/whats-new.txt](resources/whats-new.txt). Include this file in the release commit. FLUX embeds it at build time, shows it once per version and keeps it under **More → Notifications**. The version comes from `VERSION.txt`.
 
 From the repository root, run `build 2.3.1` in Command Prompt or `.\build.bat 2.3.1` in PowerShell. Replace the example with your release version.
 
 If `dist/Release-v2.3.1` already exists, the command stops before changing any files. Otherwise it updates [VERSION.txt](VERSION.txt), refreshes the README badge and desktop download links during configuration, and builds the app and setup splash. Commit the version, README, download button SVG and web changes together.
 
-The release folder contains `FLUX-<version>-Setup.exe`, `FLUX-<version>-win64-portable.zip` and `FLUX-<version>.msix`. The unsigned Microsoft Store package uses a separate build with the GitHub updater disabled. Packaging requires FFmpeg on PATH and the Windows SDK with MakeAppx. If packaging fails, the version remains set and you can retry the same command.
+The release folder contains four files.
+
+| Artifact | Update method |
+| --- | --- |
+| FLUX-&lt;version&gt;-Setup.exe | Built-in Windows updater |
+| FLUX-&lt;version&gt;-win64-portable.zip | Built-in Windows updater |
+| FLUX-&lt;version&gt;.msix | Microsoft Store for Store installs, manual replacement for sideloaded packages |
+| FLUX-&lt;version&gt;-x86_64.AppImage | Manual download from GitHub Releases |
+
+Packaging requires FFmpeg on PATH, the Windows SDK with MakeAppx, and Docker Desktop with Buildx running in Linux container mode. The first build needs internet access to download the Linux build tools, Qt and VLC. The x86_64 AppImage bundles Qt, VLC and their plugins. See the [Linux installation instructions](tools/linux-README.md).
+
+The script checks Docker before changing the version. After configuration starts, a packaging failure leaves the version set for a retry. The release folder is published only after all four packages are ready.
 
 The script uses Qt at `C:\Qt\6.8.0\msvc2022_64`, VLC at `C:\Program Files\VideoLAN\VLC` and NSIS at `tools\nsis\nsis-3.10\Bin\makensis.exe` or on PATH.
 
@@ -153,6 +166,6 @@ with `windeployqt --qmldir qml build/Release/FLUX.exe`.
 | Platform | Status |
 |----------|--------|
 | Windows  | ✅ Available |
-| Android  |  In Development |
+| Android  |  ✅ Available |
 | Linux    |  ✅ Available |
-| iOS      |  In Development |
+| iOS      |  ✅ Available |

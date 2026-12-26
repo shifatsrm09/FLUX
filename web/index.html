@@ -29,15 +29,29 @@
 
             <p class="download-os-label">Download for Windows</p>
             <div class="download-stats-bar" aria-label="FLUX downloads and total downloads">
-              <a class="download-stats-action setup" id="download-badge-link" href="https://github.com/shifatsrm09/FLUX/releases/download/v2.3.0/FLUX-2.3.0-Setup.exe" aria-label="Download FLUX setup installer">Download FLUX</a>
-              <a class="download-stats-action portable" id="portable-badge-link" href="https://github.com/shifatsrm09/FLUX/releases/download/v2.3.0/FLUX-2.3.0-win64-portable.zip" aria-label="Download portable FLUX">Download Portable</a>
+              <a class="download-stats-action setup" id="download-badge-link" href="https://github.com/shifatsrm09/FLUX/releases/download/v3.0.0/FLUX-3.0.0-Setup.exe" aria-label="Download FLUX setup installer">Download FLUX</a>
+              <a class="download-stats-action portable" id="portable-badge-link" href="https://github.com/shifatsrm09/FLUX/releases/download/v3.0.0/FLUX-3.0.0-win64-portable.zip" aria-label="Download portable FLUX">Download Portable</a>
               <div class="download-stats-total" aria-label="Total downloads"><span>TOTAL DOWNLOADS</span><strong id="portable-badge-total">—</strong></div>
             </div>
-            <p class="download-os-label" id="other-platforms">Download for other platforms</p>
-            <div class="download-stats-bar other-downloads" role="group" aria-labelledby="other-platforms">
-              <a class="download-stats-action setup" id="linux-download" href="https://github.com/shifatsrm09/FLUX/releases/tag/v2.3.0" aria-label="Download FLUX for Linux">Linux</a>
-              <a class="download-stats-action setup" href="https://github.com/shifatsrm09/FLUX-ios/releases/download/v0.1.0/FLUX.ipa" aria-label="Download FLUX for iOS (IPA)">iOS (IPA)</a>
-              <a class="download-stats-action setup" href="https://github.com/shifatsrm09/FLUX-Android/releases/download/v0.0.1/FLUX-Android.apk" aria-label="Download FLUX for Android (APK)">Android (APK)</a>
+            <div class="other-downloads">
+              <div>
+                <p class="download-os-label">Download for iOS</p>
+                <div class="download-stats-bar download-stats-bar--single">
+                  <a class="download-stats-action setup" href="https://github.com/shifatsrm09/FLUX-ios/releases/download/v0.1.0/FLUX.ipa">Download FLUX.ipa</a>
+                </div>
+              </div>
+              <div>
+                <p class="download-os-label">Download for Android</p>
+                <div class="download-stats-bar download-stats-bar--single">
+                  <a class="download-stats-action setup" href="https://github.com/shifatsrm09/FLUX-Android/releases/download/v0.0.1/FLUX-Android.apk">Download FLUX.apk</a>
+                </div>
+              </div>
+              <div>
+                <p class="download-os-label">Download for Linux</p>
+                <div class="download-stats-bar download-stats-bar--single">
+                  <a class="download-stats-action setup" id="linux-download" href="https://github.com/shifatsrm09/FLUX/releases/download/v3.0.0/FLUX-3.0.0-x86_64.AppImage" aria-label="Download FLUX for Linux">Download FLUX (Linux)</a>
+                </div>
+              </div>
             </div>
             <button class="network-check-trigger" id="network-check-open" type="button">
               <svg class="network-check-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 10h3l2-4 4 8 2-4h4" /></svg>
@@ -48,7 +62,7 @@
 
           <div class="preview-column">
             <figure class="app-preview">
-              <img src="https://raw.githubusercontent.com/shifatsrm09/FLUX/main/resources/looks/homepage.png" alt="The FLUX Windows app showing its home screen and streaming library" fetchpriority="high" />
+              <img src="resources/homepage.png" alt="The FLUX Windows app showing its home screen and streaming library" fetchpriority="high" />
 
             </figure>
 
@@ -111,29 +125,47 @@
           <p>Allow local network access if your browser prompts you.</p>
           <div class="network-dialog-actions">
             <button id="network-guaranteed-check" class="network-result-button" type="button" aria-expanded="false" aria-controls="network-manual-check">Guaranteed Check</button>
-            <a id="network-check-download" class="network-result-button positive" href="https://github.com/shifatsrm09/FLUX/releases/download/v2.3.0/FLUX-2.3.0-Setup.exe" aria-label="Download the latest FLUX setup installer">Download now</a>
+            <a id="network-check-download" class="network-result-button positive" href="https://github.com/shifatsrm09/FLUX/releases/download/v3.0.0/FLUX-3.0.0-Setup.exe" aria-label="Download the latest FLUX setup installer">Download now</a>
           </div>
         </div>
         </div>
         <section class="network-manual-check" id="network-manual-check" hidden aria-label="Manual network check links">
-          <p>Paste these links into your browser. If they open, FLUX should work on your network.</p>
+          <p>Copy a link and open it in your browser. If it doesn’t load, try the next one.</p>
           <div class="manual-check-link">
             <span><strong>DHAKA FLIX</strong><a href="http://172.16.50.4/" target="_blank" rel="noreferrer">http://172.16.50.4/</a></span>
-            <button class="network-result-button copy-network-link" type="button" data-copy-url="http://172.16.50.4/">Copy</button>
+            <button class="network-result-button copy-network-link" type="button" data-copy-url="http://172.16.50.4/" aria-label="Copy DHAKA FLIX link" title="Copy link">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <g class="copy-icon"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></g>
+                <path class="copied-icon" d="m4 12 5 5L20 6"/>
+              </svg>
+            </button>
             <a class="network-result-button open-network-link" href="http://172.16.50.4/" target="_blank" rel="noopener noreferrer">Open in new tab</a>
           </div>
           <div class="manual-check-link">
             <span><strong>ICC FTP</strong><a href="http://10.16.100.244/dashboard.php?session=dfdba61c89248f58f669948cf0aee3824f76e768d4380343d80f2a0ef739bc1b" target="_blank" rel="noreferrer">http://10.16.100.244/dashboard.php?session=dfdba61c89248f58f669948cf0aee3824f76e768d4380343d80f2a0ef739bc1b</a></span>
-            <button class="network-result-button copy-network-link" type="button" data-copy-url="http://10.16.100.244/dashboard.php?session=dfdba61c89248f58f669948cf0aee3824f76e768d4380343d80f2a0ef739bc1b">Copy</button>
+            <button class="network-result-button copy-network-link" type="button" data-copy-url="http://10.16.100.244/dashboard.php?session=dfdba61c89248f58f669948cf0aee3824f76e768d4380343d80f2a0ef739bc1b" aria-label="Copy ICC FTP link" title="Copy link">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <g class="copy-icon"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></g>
+                <path class="copied-icon" d="m4 12 5 5L20 6"/>
+              </svg>
+            </button>
             <a class="network-result-button open-network-link" href="http://10.16.100.244/dashboard.php?session=dfdba61c89248f58f669948cf0aee3824f76e768d4380343d80f2a0ef739bc1b" target="_blank" rel="noopener noreferrer">Open in new tab</a>
           </div>
           <div class="manual-check-link">
             <span><strong>Circle FTP</strong><a href="http://new.circleftp.net:5000/api/categories" target="_blank" rel="noreferrer">http://new.circleftp.net:5000/api/categories</a><small>A list of categories confirms access.</small></span>
-            <button class="network-result-button copy-network-link" type="button" data-copy-url="http://new.circleftp.net:5000/api/categories">Copy</button>
+            <button class="network-result-button copy-network-link" type="button" data-copy-url="http://new.circleftp.net:5000/api/categories" aria-label="Copy Circle FTP link" title="Copy link">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <g class="copy-icon"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></g>
+                <path class="copied-icon" d="m4 12 5 5L20 6"/>
+              </svg>
+            </button>
             <a class="network-result-button open-network-link" href="http://new.circleftp.net:5000/api/categories" target="_blank" rel="noopener noreferrer">Open in new tab</a>
           </div>
           <p class="manual-check-copy-status" id="manual-check-copy-status" aria-live="polite"></p>
-          <button id="network-check-back" class="network-result-button" type="button">Back to checker</button>
+          <div class="network-dialog-actions">
+            <button id="network-auto-check" class="network-result-button" type="button">Auto Check</button>
+            <a class="network-result-button positive" href="https://github.com/shifatsrm09/FLUX/releases/download/v3.0.0/FLUX-3.0.0-Setup.exe" aria-label="Download the latest FLUX setup installer">Download now</a>
+          </div>
         </section>
       </section>
     </dialog>

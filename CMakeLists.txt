@@ -34,12 +34,10 @@ if(WIN32)
 else()
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(LIBVLC REQUIRED libvlc)
-    find_library(VLCCORE_LIBRARY vlccore)
+    # Ubuntu's libvlc-dev can provide only the versioned core runtime.
+    find_library(VLCCORE_LIBRARY NAMES vlccore libvlccore.so.9 REQUIRED)
     set(VLC_INCLUDE_DIRS ${LIBVLC_INCLUDE_DIRS})
-    set(VLC_LIBRARIES ${LIBVLC_LIBRARIES})
-    if(VLCCORE_LIBRARY)
-        list(APPEND VLC_LIBRARIES ${VLCCORE_LIBRARY})
-    endif()
+    set(VLC_LIBRARIES ${LIBVLC_LIBRARIES} ${VLCCORE_LIBRARY})
 endif()
 
 include_directories(
@@ -124,6 +122,13 @@ target_compile_definitions(FLUX PRIVATE
 )
 
 
+qt_add_resources(FLUX release_notes PREFIX "/" BASE resources FILES resources/whats-new.txt)
+# Only run.bat's local build can edit the source. Packaged builds never embed the checkout path.
+file(RELATIVE_PATH _build_dir "${CMAKE_SOURCE_DIR}" "${CMAKE_BINARY_DIR}")
+if(_build_dir STREQUAL "build")
+    target_compile_definitions(FLUX PRIVATE FLUX_NOTES_SOURCE="${CMAKE_SOURCE_DIR}/resources/whats-new.txt")
+endif()
+
 qt_add_resources(FLUX package_catalogs
     PREFIX "/packages" BASE resources/packages
     FILES
@@ -174,6 +179,7 @@ qt_add_qml_module(FLUX
         qml/components/DownloadsPanel.qml
         qml/components/FolderPicker.qml
         qml/components/UpdateMenu.qml
+        qml/components/WhatsNewPopup.qml
         qml/components/StartupPopup.qml
         qml/components/TelepartyMenu.qml
         qml/components/CardMenu.qml

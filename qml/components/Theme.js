@@ -83,6 +83,12 @@ function paletteIndex(key) {
     return hash(key) % posterPalette.length
 }
 
+// Tiles include 7 px on each side, so adjacent tiles already have a 14 px gutter.
+var posterInset = 7
+function posterColumns(width) { return Math.max(2, Math.floor(width / 160)) }
+function posterWidth(width) { return Math.floor(width / posterColumns(width)) }
+function posterHeight(width) { return Math.round(posterWidth(width) * 1.5) }
+
 function posterTop(key) {
     return posterPalette[paletteIndex(key)][0]
 }

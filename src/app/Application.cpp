@@ -61,7 +61,7 @@ bool Application::initialize(QQmlApplicationEngine &engine, bool startedFromBoot
     m_userStore = std::make_unique<UserStore>(this);
     m_bookmarks = std::make_unique<BookmarkManager>(this);
     m_system = std::make_unique<SystemManager>(m_userStore.get(), startedFromBoot, isMultiInstance, this);
-#ifndef FLUX_STORE_BUILD
+#if defined(Q_OS_WIN) && !defined(FLUX_STORE_BUILD)
     m_updater = std::make_unique<Updater>(this);
     // Pre-warm update check immediately so the splash popup has data without waiting
     m_updater->checkForUpdates(true);

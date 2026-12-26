@@ -23,17 +23,6 @@ Popup {
     readonly property int historyCount: (fluxDownloads && fluxDownloads.history) ? fluxDownloads.history.length : 0
     readonly property bool hasItems: activeCount > 0 || historyCount > 0
 
-    // Shared FLUX palette
-    readonly property color cSidebarBg: Theme.bg
-    readonly property color cContentBg: Theme.bgRaised
-    readonly property color cBorder: Theme.border
-    readonly property color cCardBg: Theme.surface
-    readonly property color cCardBorder: Theme.border
-    readonly property color cAccent: Theme.accent
-    readonly property color cTextWhite: Theme.text
-    readonly property color cTextDim: Theme.textDim
-    readonly property color cTextMute: Theme.textMute
-
     parent: Overlay.overlay
     x: parent ? Math.max(16, parent.width - width - edgeMargin) : 0
     y: panelTopMargin
@@ -54,48 +43,32 @@ Popup {
         NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 90 }
     }
 
-    // Settings-style Square Border Background
-    background: Rectangle {
-        radius: 0
-        color: panel.cContentBg
-        border.width: 1
-        border.color: panel.cBorder
-    }
+    background: Rectangle { color: "#F5121212" }
 
-    component SquareIconButton: Rectangle {
-        id: sibRoot
-        property string iconName: ""
-        property int iconSize: 14
-        property color iconColor: panel.cTextWhite
-        property string tip: ""
-        signal clicked()
-
-        implicitWidth: 28
-        implicitHeight: 28
-        radius: 0
-        color: sibMouse.pressed ? Theme.secondaryPressed
-             : sibMouse.containsMouse ? Theme.secondaryHover : "transparent"
-
-        Behavior on color { ColorAnimation { duration: 100 } }
-
-        FluxIcon {
-            anchors.centerIn: parent
-            name: sibRoot.iconName
-            size: sibRoot.iconSize
-            color: sibRoot.iconColor
+    component ActionIcon: ToolButton {
+        id: actionButton
+        required property string iconName
+        required property string tip
+        implicitWidth: 32
+        implicitHeight: 32
+        padding: 0
+        hoverEnabled: true
+        Accessible.name: tip
+        background: Rectangle {
+            color: actionButton.down ? "#353535" : actionButton.hovered || actionButton.visualFocus ? "#303030" : "transparent"
+            Behavior on color { ColorAnimation { duration: 120 } }
         }
-
+        contentItem: Item {
+            FluxIcon {
+                anchors.centerIn: parent
+                name: actionButton.iconName
+                size: 16
+                color: actionButton.hovered || actionButton.visualFocus ? "#FFFFFF" : "#CCCCCC"
+            }
+        }
         FluxToolTip {
-            visible: sibMouse.containsMouse && sibRoot.tip !== ""
-            text: sibRoot.tip
-        }
-
-        MouseArea {
-            id: sibMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: sibRoot.clicked()
+            visible: actionButton.hovered
+            text: actionButton.tip
         }
     }
 
@@ -112,41 +85,21 @@ Popup {
             Layout.bottomMargin: 12
             spacing: 10
 
-            FluxIcon {
-                name: "download"
-                size: 22
-                Layout.preferredWidth: size
-                Layout.preferredHeight: size
-                color: panel.cAccent
-                Layout.alignment: Qt.AlignVCenter
+            Text {
+                text: "Downloads"
+                color: "#FFFFFF"
+                font.family: Theme.fontFamily
+                font.pixelSize: 17
+                font.weight: Font.Bold
             }
 
             Text {
-                text: "Downloads"
-                color: panel.cTextWhite
-                font.family: Theme.fontFamily
-                font.pixelSize: 18
-                font.weight: Font.Bold
-                Layout.alignment: Qt.AlignVCenter
-            }
-
-            Rectangle {
                 visible: panel.activeCount > 0
-                implicitWidth: Math.max(18, countLabel.implicitWidth + 8)
-                implicitHeight: 18
-                radius: 0
-                color: Theme.primary
-                Layout.alignment: Qt.AlignVCenter
-
-                Text {
-                    id: countLabel
-                    anchors.centerIn: parent
-                    text: panel.activeCount
-                    color: "#FFFFFF"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 11
-                    font.weight: Font.Bold
-                }
+                text: panel.activeCount + " active"
+                color: Theme.textMute
+                font.family: Theme.fontFamily
+                font.pixelSize: 12
+                elide: Text.ElideRight
             }
 
             Item { Layout.fillWidth: true }
@@ -155,20 +108,16 @@ Popup {
                 visible: panel.historyCount > 0
                 text: "Clear all"
                 variant: "ghost"
+                implicitHeight: 32
                 leftPadding: 10
                 rightPadding: 10
-                implicitHeight: 28
                 onClicked: {
                     if (fluxDownloads) fluxDownloads.clearHistory()
                 }
             }
 
-            SquareIconButton {
+            ActionIcon {
                 iconName: "close"
-                iconSize: 14
-                iconColor: panel.cTextDim
-                implicitWidth: 28
-                implicitHeight: 28
                 tip: "Close"
                 onClicked: panel.close()
             }
@@ -228,25 +177,21 @@ Popup {
 
                             required property int jobId
                             required property string jobTitle
-                            required property string kind
-                            required property string category
+                            readonly property bool running: status === "running" || status === "scanning"
                             required property string status
                             required property real progress
                             required property string detail
                             required property bool isActive
 
-                            width: scrollContent.width
-                            height: row.isActive ? 76 : 0
-                            visible: height > 0
-                            opacity: row.isActive ? 1.0 : 0.0
+                            Layout.fillWidth: true
+                            implicitHeight: 72
+                            visible: row.isActive
                             clip: true
-
-                            Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 150 } }
 
                             Rectangle {
                                 anchors.fill: parent
-                                color: rowHover.hovered ? panel.cCardBg : "transparent"
+                                color: row.running ? "#252525" : rowHover.hovered ? "#1D1D1D" : "transparent"
+                                Behavior on color { ColorAnimation { duration: 120 } }
                             }
 
                             HoverHandler { id: rowHover }
@@ -255,62 +200,30 @@ Popup {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                anchors.leftMargin: 16
-                                anchors.rightMargin: 12
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 16
                                 spacing: 12
-
-                                // Kind badge
-                                Rectangle {
-                                    implicitWidth: 36
-                                    implicitHeight: 36
-                                    radius: 0
-                                    color: panel.cSidebarBg
-                                    border.width: 1
-                                    border.color: panel.cCardBorder
-                                    Layout.alignment: Qt.AlignVCenter
-
-                                    FluxIcon {
-                                        anchors.centerIn: parent
-                                        name: row.kind === "pack" ? "folder" : "download"
-                                        size: 16
-                                        color: panel.cAccent
-                                    }
-                                }
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     Layout.alignment: Qt.AlignVCenter
                                     spacing: 3
 
-                                    RowLayout {
+                                    Text {
+                                        text: Formatter.display(fluxUser, row.jobTitle, "", false)
+                                        color: row.running || rowHover.hovered ? "#FFFFFF" : "#CCCCCC"
+                                        font.family: Theme.fontFamily
+                                        font.pixelSize: 15
+                                        font.weight: row.running ? Font.DemiBold : Font.Normal
+                                        elide: Text.ElideMiddle
                                         Layout.fillWidth: true
-                                        spacing: 8
-
-                                        Text {
-                                            text: Formatter.display(fluxUser, row.jobTitle, "", false)
-                                            color: panel.cTextWhite
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 13
-                                            font.weight: Font.DemiBold
-                                            elide: Text.ElideMiddle
-                                            Layout.fillWidth: true
-                                        }
-
-                                        Text {
-                                            text: row.category
-                                            color: panel.cTextMute
-                                            font.family: Theme.fontFamily
-                                            font.pixelSize: 10
-                                            font.weight: Font.Bold
-                                            font.letterSpacing: 0.8
-                                        }
                                     }
 
                                     Text {
                                         text: row.detail
-                                        color: panel.cTextDim
+                                        color: Theme.textMute
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
@@ -322,15 +235,13 @@ Popup {
                                         Layout.fillWidth: true
                                         implicitHeight: 4
                                         radius: 0
-                                        color: panel.cSidebarBg
-                                        border.width: 1
-                                        border.color: panel.cCardBorder
+                                        color: "#414141"
 
                                         Rectangle {
                                             width: row.status === "scanning" ? 0 : parent.width * Math.max(0, Math.min(1, row.progress))
                                             height: parent.height
                                             radius: 0
-                                            color: row.status === "paused" ? panel.cTextDim : Theme.primary
+                                            color: row.status === "paused" ? Theme.textDim : Theme.primary
 
                                             Behavior on width { NumberAnimation { duration: 180 } }
                                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -359,57 +270,32 @@ Popup {
                                     spacing: 4
                                     Layout.alignment: Qt.AlignVCenter
 
-                                    SquareIconButton {
+                                    ActionIcon {
                                         iconName: row.status === "paused" ? "play" : "pause"
-                                        iconSize: 13
-                                        iconColor: panel.cTextWhite
-                                        implicitWidth: 28
-                                        implicitHeight: 28
                                         tip: row.status === "paused" ? "Resume" : "Pause"
                                         onClicked: fluxDownloads.togglePause(row.jobId)
                                     }
 
-                                    SquareIconButton {
+                                    ActionIcon {
                                         iconName: "close"
-                                        iconSize: 13
-                                        iconColor: panel.cTextWhite
-                                        implicitWidth: 28
-                                        implicitHeight: 28
                                         tip: "Cancel"
                                         onClicked: fluxDownloads.cancel(row.jobId)
                                     }
                                 }
                             }
 
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                anchors.leftMargin: 16
-                                height: 1
-                                color: panel.cBorder
-                            }
                         }
                     }
 
-                    // Section separator if active downloads exist above history
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 32
-                        color: "transparent"
+                    Text {
                         visible: panel.activeCount > 0 && panel.historyCount > 0
-
-                        Text {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 16
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "Downloads & History"
-                            color: panel.cAccent
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 11
-                            font.weight: Font.Bold
-                            font.letterSpacing: 0.7
-                        }
+                        Layout.leftMargin: 14
+                        Layout.topMargin: 14
+                        Layout.bottomMargin: 6
+                        text: "History"
+                        color: Theme.textMute
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 12
                     }
 
                     // ---- Completed & Unfinished History ----
@@ -437,12 +323,19 @@ Popup {
                                 }
                             }
 
-                            width: scrollContent.width
-                            height: 62
+                            Layout.fillWidth: true
+                            implicitHeight: 56
+                            activeFocusOnTab: true
+                            Keys.onReturnPressed: activateItem()
+                            Keys.onSpacePressed: activateItem()
+                            Accessible.role: Accessible.Button
+                            Accessible.name: historyTitle.text
+                            Accessible.onPressAction: activateItem()
 
                             Rectangle {
                                 anchors.fill: parent
-                                color: histHover.hovered ? panel.cCardBg : "transparent"
+                                color: histHover.hovered || histItem.activeFocus ? "#1D1D1D" : "transparent"
+                                Behavior on color { ColorAnimation { duration: 120 } }
                             }
 
                             HoverHandler {
@@ -450,33 +343,11 @@ Popup {
                                 cursorShape: Qt.PointingHandCursor
                             }
 
-                            TapHandler {
-                                acceptedButtons: Qt.LeftButton
-                                onTapped: histItem.activateItem()
-                            }
-
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 16
-                                anchors.rightMargin: 12
+                                anchors.leftMargin: 14
+                                anchors.rightMargin: 16
                                 spacing: 12
-
-                                Rectangle {
-                                    implicitWidth: 36
-                                    implicitHeight: 36
-                                    radius: 0
-                                    color: histItem.isDone ? Theme.alpha(Theme.success, 0.13) : panel.cSidebarBg
-                                    border.width: 1
-                                    border.color: histItem.isDone ? Theme.success : panel.cCardBorder
-                                    Layout.alignment: Qt.AlignVCenter
-
-                                    FluxIcon {
-                                        anchors.centerIn: parent
-                                        name: histItem.isPack ? "folder" : (histItem.isDone ? "check" : "download")
-                                        size: 16
-                                        color: histItem.isDone ? Theme.success : panel.cTextDim
-                                    }
-                                }
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
@@ -484,11 +355,11 @@ Popup {
                                     spacing: 3
 
                                     Text {
+                                        id: historyTitle
                                         text: Formatter.display(fluxUser, modelData.title, modelData.fileUrl || modelData.filePath, false) || "Download"
-                                        color: panel.cTextWhite
+                                        color: histHover.hovered || histItem.activeFocus ? "#FFFFFF" : "#CCCCCC"
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 13
-                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 15
                                         elide: Text.ElideMiddle
                                         Layout.fillWidth: true
                                     }
@@ -499,51 +370,45 @@ Popup {
                                                       modelData.status === "interrupted" ? "Interrupted" :
                                                       modelData.status === "failed" ? "Failed" :
                                                       modelData.status === "cancelled" ? "Cancelled" : modelData.status)
-                                            return st + (modelData.detail ? (" \u00B7 " + modelData.detail) : "")
+                                            const parts = (modelData.detail || "").split(/\s*·\s*/)
+                                            return [st].concat(parts.filter(part => part && part.toLowerCase() !== st.toLowerCase()
+                                                && part !== "0% completed" && !/^[\d.,]+\s*[KMGT]?i?B$/i.test(part))).join(" · ")
                                         }
-                                        color: histItem.isDone ? panel.cTextMute : panel.cTextDim
+                                        color: modelData.status === "failed" ? Theme.danger : Theme.textMute
                                         font.family: Theme.fontFamily
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
                                 }
 
                                 RowLayout {
+                                    id: historyActions
                                     spacing: 4
                                     Layout.alignment: Qt.AlignVCenter
 
                                     // Action button: Play (if done) or Resume (if unfinished)
-                                    SquareIconButton {
+                                    ActionIcon {
                                         iconName: "play"
-                                        iconSize: 13
-                                        iconColor: histItem.isDone ? Theme.success : panel.cTextWhite
-                                        implicitWidth: 28
-                                        implicitHeight: 28
                                         tip: histItem.isDone ? (histItem.isPack ? "Open folder in Library" : "Play") : "Resume download"
                                         onClicked: histItem.activateItem()
                                     }
 
                                     // Cross button: Remove from log / history
-                                    SquareIconButton {
+                                    ActionIcon {
                                         iconName: "close"
-                                        iconSize: 13
-                                        iconColor: panel.cTextDim
-                                        implicitWidth: 28
-                                        implicitHeight: 28
                                         tip: "Remove from list"
                                         onClicked: fluxDownloads.removeHistory(modelData.key)
                                     }
                                 }
                             }
 
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.bottom: parent.bottom
-                                anchors.leftMargin: 16
-                                height: 1
-                                color: panel.cBorder
+                            // Keep row activation separate from the remove button.
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.rightMargin: historyActions.width + 16
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: histItem.activateItem()
                             }
                         }
                     }

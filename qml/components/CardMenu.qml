@@ -15,8 +15,27 @@ Menu {
     property bool canDownload: true
     property bool canShowInFolder: false
     property bool isLibraryItem: false
+    property string itemPath
+    property string fileSize
+    property string sizeLabel
+    property int sizeRequest: 0
+    onAboutToShow: {
+        if (!isLibraryItem) return
+        sizeLabel = fileSize
+        if (!sizeLabel && itemPath && fluxDownloads)
+            sizeRequest = fluxDownloads.requestPathSize(itemPath)
+    }
+    onClosed: sizeRequest = 0
+    Connections {
+        target: menu.sizeRequest ? fluxDownloads : null
+        function onPathSizeReady(request, size) {
+            if (request !== menu.sizeRequest) return
+            menu.sizeLabel = size
+            menu.sizeRequest = 0
+        }
+    }
+
     property bool canPaste: false
-    property string sizeText: ""
 
     signal openRequested()
     signal removeFromHistoryRequested()
@@ -28,66 +47,38 @@ Menu {
     signal renameRequested()
     signal deleteRequested()
 
+    width: canRemoveFromHistory ? 284 : 222
     padding: 0
-    topPadding: 3
-    bottomPadding: 3
-    leftPadding: 0
-    rightPadding: 0
+    spacing: 0
+    margins: 8
     modal: false
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
-    enter: Transition {
-        NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 100 }
-    }
-    exit: Transition {
-        NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 80 }
-    }
+    background: Rectangle { color: "#F5121212" }
 
-    // One row of the menu
     component Entry: MenuItem {
         id: entry
-
-        property color tint: Theme.text
-
-        implicitWidth: 238
-        implicitHeight: visible ? 31 : 0
-        height: visible ? 31 : 0
-        leftPadding: 18
-        rightPadding: 18
+        readonly property bool activeRow: enabled && (highlighted || hovered || visualFocus)
+        implicitHeight: visible ? 46 : 0
+        height: implicitHeight
+        leftPadding: 14
+        rightPadding: 16
+        hoverEnabled: true
 
         contentItem: Text {
             text: entry.text
-            color: entry.enabled ? (entry.highlighted ? "#FFFFFF" : (entry.tint !== Theme.text ? entry.tint : Theme.textDim)) : Theme.borderHi
-            font.pixelSize: 13
-            font.weight: Font.Normal
             font.family: Theme.fontFamily
+            font.pixelSize: 15
+            font.weight: entry.down ? Font.DemiBold : Font.Normal
+            color: !entry.enabled ? Theme.textMute : entry.activeRow || entry.down ? "#FFFFFF" : "#CCCCCC"
             verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
+            elide: Text.ElideMiddle
         }
 
         background: Rectangle {
-            radius: 0
-            color: entry.highlighted ? Theme.surfaceHover : "transparent"
+            color: entry.down ? "#252525" : entry.activeRow ? "#1D1D1D" : "transparent"
+            Behavior on color { ColorAnimation { duration: 120 } }
         }
-    }
-
-    component Sep: Item {
-        implicitWidth: 238
-        implicitHeight: visible ? 7 : 0
-        height: visible ? 7 : 0
-        Rectangle {
-            anchors.centerIn: parent
-            width: parent.width
-            height: 1
-            color: Theme.borderHi
-        }
-    }
-
-    background: Rectangle {
-        implicitWidth: 238
-        color: Theme.bgRaised
-        border.width: 1
-        border.color: Theme.borderHi
     }
 
     Entry {
@@ -98,19 +89,13 @@ Menu {
     Entry {
         visible: menu.canBookmark
         text: menu.bookmarked ? "Remove bookmark" : "Bookmark"
-        tint: menu.bookmarked ? Theme.danger : Theme.text
         onTriggered: menu.bookmarkToggled()
     }
 
     Entry {
         visible: menu.canRemoveFromHistory
         text: "Remove from Continue Watching"
-        tint: Theme.danger
         onTriggered: menu.removeFromHistoryRequested()
-    }
-
-    Sep {
-        visible: menu.isLibraryItem
     }
 
     Entry {
@@ -135,12 +120,7 @@ Menu {
     Entry {
         visible: menu.isLibraryItem
         text: "Delete"
-        tint: Theme.danger
         onTriggered: menu.deleteRequested()
-    }
-
-    Sep {
-        visible: menu.canShowInFolder || menu.canDownload
     }
 
     Entry {
@@ -156,13 +136,9 @@ Menu {
         onTriggered: menu.downloadRequested()
     }
 
-    Sep {
-        visible: menu.sizeText.length > 0
-    }
-
     Entry {
-        visible: menu.sizeText.length > 0
-        text: "Size: " + menu.sizeText
+        visible: menu.isLibraryItem
         enabled: false
+        text: menu.sizeRequest ? "Calculating size…" : menu.sizeLabel ? "Size  " + menu.sizeLabel : "Size unavailable"
     }
 }

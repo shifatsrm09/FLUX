@@ -21,6 +21,9 @@ Item {
     property bool overlayMode: false    // player mode: transparent, window controls only
     property bool shown: true           // fade whole bar in / out
     property int downloadBadge: 0
+    property bool releaseUnread: false
+    signal notificationsViewed()
+    signal whatsNewRequested()
     property bool downloadAttention: false
     property bool downloadsOpen: false
 
@@ -204,7 +207,7 @@ Item {
 
         Behavior on opacity { NumberAnimation { duration: 200 } }
 
-        // Steam-style Brand Menu button: Logo + "FLUX"
+        // FLUX brand menu
         Item {
             id: fluxBtn
             property double lastClosed: 0
@@ -232,7 +235,26 @@ Item {
                 }
             }
 
-            // Steam-style FLUX menu popup
+            component BrandAction: ItemDelegate {
+                id: actionRow
+                width: parent ? parent.width : 238
+                height: 46
+                leftPadding: 14
+                rightPadding: 16
+                hoverEnabled: true
+                contentItem: Text {
+                    text: actionRow.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: 15
+                    color: actionRow.hovered || actionRow.visualFocus ? "#FFFFFF" : "#CCCCCC"
+                    verticalAlignment: Text.AlignVCenter
+                }
+                background: Rectangle {
+                    color: actionRow.down ? "#252525" : actionRow.hovered || actionRow.visualFocus ? "#1D1D1D" : "transparent"
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+            }
+
             Popup {
                 id: fluxMenu
                 parent: fluxBtn
@@ -240,154 +262,36 @@ Item {
                 y: fluxBtn.height + 2
                 width: 238
                 padding: 0
-                topPadding: 3
-                bottomPadding: 3
-                leftPadding: 0
-                rightPadding: 0
-                modal: false
                 focus: true
                 closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
                 onClosed: fluxBtn.lastClosed = Date.now()
-
-                enter: Transition {
-                    NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 100 }
-                    NumberAnimation { property: "scale"; from: 0.98; to: 1.0; duration: 100; easing.type: Easing.OutCubic }
-                }
-                exit: Transition {
-                    NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 80 }
-                }
-
-                background: Rectangle {
-                    color: Theme.bgRaised
-                    border.width: 1
-                    border.color: Theme.borderHi
-                }
-
-                contentItem: ColumnLayout {
-                    spacing: 0
-
-                    // Option 1: Check for Client Updates...
-                    Rectangle {
+                background: Rectangle { color: "#F5121212" }
+                contentItem: Column {
+                    BrandAction {
                         visible: !!fluxUpdater
-                        Layout.fillWidth: true
-                        implicitHeight: 31
-                        color: optUpdateMouse.containsMouse ? Theme.surfaceHover : "transparent"
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 18
-                            anchors.rightMargin: 18
-
-                            Text {
-                                text: "Check for Client Updates..."
-                                color: optUpdateMouse.containsMouse ? "#FFFFFF" : Theme.textDim
-                                font.pixelSize: 13
-                                font.weight: Font.Normal
-                                font.family: Theme.fontFamily
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        MouseArea {
-                            id: optUpdateMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                fluxMenu.close()
-                                if (fluxUpdater) fluxUpdater.checkForUpdates(false)
-                                updateMenu.parent = fluxBtn
-                                updateMenu.x = 0
-                                updateMenu.y = fluxBtn.height + 4
-                                updateMenu.open()
-                            }
+                        text: "Check for updates"
+                        onClicked: {
+                            fluxMenu.close()
+                            if (fluxUpdater) fluxUpdater.checkForUpdates(false)
+                            updateMenu.parent = fluxBtn
+                            updateMenu.x = 0
+                            updateMenu.y = fluxBtn.height + 4
+                            updateMenu.open()
                         }
                     }
-
-                    // Separator
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 1
-                        Layout.topMargin: 3
-                        Layout.bottomMargin: 3
-                        color: Theme.borderHi
-                    }
-
-                    // Teleparty is available from the brand menu even when idle.
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 31
-                        color: optPartyMouse.containsMouse ? Theme.surfaceHover : "transparent"
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 18
-                            anchors.rightMargin: 18
-
-                            Text {
-                                text: "Teleparty"
-                                color: optPartyMouse.containsMouse ? "#FFFFFF" : Theme.textDim
-                                font.pixelSize: 13
-                                font.weight: Font.Normal
-                                font.family: Theme.fontFamily
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        MouseArea {
-                            id: optPartyMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                fluxMenu.close()
-                                telepartyMenu.open()
-                            }
+                    BrandAction {
+                        text: "Teleparty"
+                        onClicked: {
+                            fluxMenu.close()
+                            telepartyMenu.open()
                         }
                     }
-
-                    // Separator
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 1
-                        Layout.topMargin: 3
-                        Layout.bottomMargin: 3
-                        color: Theme.borderHi
-                    }
-
-                    // Option 3: Exit
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 31
-                        color: optExitMouse.containsMouse ? Theme.surfaceHover : "transparent"
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 18
-                            anchors.rightMargin: 18
-
-                            Text {
-                                text: "Exit"
-                                color: optExitMouse.containsMouse ? "#FFFFFF" : Theme.textDim
-                                font.pixelSize: 13
-                                font.weight: Font.Normal
-                                font.family: Theme.fontFamily
-                                Layout.fillWidth: true
-                            }
-                        }
-
-                        MouseArea {
-                            id: optExitMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                fluxMenu.close()
-                                if (typeof fluxSystem !== "undefined" && fluxSystem) {
-                                    fluxSystem.exitApp()
-                                }
-                                Qt.quit()
-                            }
+                    BrandAction {
+                        text: "Exit"
+                        onClicked: {
+                            fluxMenu.close()
+                            if (typeof fluxSystem !== "undefined" && fluxSystem) fluxSystem.exitApp()
+                            Qt.quit()
                         }
                     }
                 }
@@ -687,18 +591,33 @@ Item {
                 }
             }
 
-            // "Update available" dot
+            // Keep the update indicator even after release news has been seen.
             Rectangle {
-                visible: !!fluxUpdater && fluxUpdater.updateAvailable
+                id: newsBadge
+                visible: root.releaseUnread || (!!fluxUpdater && fluxUpdater.updateAvailable)
                 anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.rightMargin: 10
-                anchors.topMargin: 12
-                width: 9
-                height: 9
-                color: Theme.accent
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.rightMargin: 6
+                anchors.verticalCenterOffset: -9
+                width: 13
+                height: width
+                radius: width / 2
+                color: "#5B4FD6"
                 border.width: 1
                 border.color: Theme.bg
+
+                transform: Translate { id: badgeMotion }
+                SequentialAnimation {
+                    running: newsBadge.visible && root.shown && !root.overlayMode
+                             && !updateMenu.visible && !!root.window && root.window.active
+                    loops: Animation.Infinite
+                    onStopped: badgeMotion.y = 0
+                    NumberAnimation { target: badgeMotion; property: "y"; from: 0; to: -4; duration: 180; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: badgeMotion; property: "y"; from: -4; to: 0; duration: 190; easing.type: Easing.InQuad }
+                    NumberAnimation { target: badgeMotion; property: "y"; from: 0; to: -1.5; duration: 110; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: badgeMotion; property: "y"; from: -1.5; to: 0; duration: 120; easing.type: Easing.InQuad }
+                    PauseAnimation { duration: 1300 }
+                }
             }
 
             MouseArea {
@@ -721,11 +640,14 @@ Item {
             FluxToolTip {
                 visible: moreMouse.containsMouse && !updateMenu.opened
                 delay: 500
-                text: (!!fluxUpdater && fluxUpdater.updateAvailable) ? "Update available" : "More"
+                text: (!!fluxUpdater && fluxUpdater.updateAvailable) ? "Update available"
+                      : root.releaseUnread ? "New notification" : "More"
             }
 
             UpdateMenu {
                 id: updateMenu
+                onOpened: root.notificationsViewed()
+                onWhatsNewRequested: root.whatsNewRequested()
 
                 x: moreButton.width - width
                 y: moreButton.height + 4
