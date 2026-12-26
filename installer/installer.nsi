@@ -97,7 +97,7 @@ Function .onInit
     ; Extract and launch the 60 FPS Discord-style setup splash popup
     InitPluginsDir
     StrCpy $ProgressFile "$PLUGINSDIR\progress.txt"
-    !insertmacro WriteProgress "12|INSTALLING UPDATE 1 OF 1"
+    !insertmacro WriteProgress "5|CHECKING FOR UPDATES..."
 
     SetOutPath "$PLUGINSDIR"
     File "${BINDIR}\FluxSetupSplash.exe"
@@ -108,6 +108,38 @@ FunctionEnd
 
 Section "FLUX" SecMain
     SectionIn RO
+
+    ; /NOGUI is used by the updater and by the verified child installer.
+    ; Ordinary installs (including /S) select their package before writing any files.
+    ${GetParameters} $R0
+    ClearErrors
+    ${GetOptions} $R0 "/NOGUI" $R1
+    IfErrors check_latest bundled
+    check_latest:
+    InitPluginsDir
+    SetOutPath "$PLUGINSDIR"
+    File "check-latest.ps1"
+    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\check-latest.ps1" -BundledVersion "${VERSION}"'
+    Pop $0
+    Pop $1
+    StrCmp $0 "20" verification_failed
+    StrCmp $0 "10" 0 bundled
+    !insertmacro WriteProgress "35|INSTALLING LATEST VERSION..."
+    ClearErrors
+    ExecWait '"$PLUGINSDIR\latest.exe" /S /NOGUI /D=$INSTDIR' $0
+    IfErrors install_failed
+    StrCmp $0 "0" launch install_failed
+
+    verification_failed:
+    MessageBox MB_OK|MB_ICONSTOP "The latest FLUX installer could not be verified. Please download it again from the official release page." /SD IDOK
+    SetErrorLevel 1
+    Quit
+    install_failed:
+    MessageBox MB_OK|MB_ICONSTOP "The latest FLUX installer could not complete installation." /SD IDOK
+    SetErrorLevel 1
+    Quit
+
+    bundled:
 
     !insertmacro WriteProgress "20|INSTALLING UPDATE 1 OF 1"
 
@@ -145,13 +177,25 @@ Section "FLUX" SecMain
     CreateShortcut "$SMPROGRAMS\FLUX\Uninstall FLUX.lnk" "$INSTDIR\Uninstall.exe" "" "$INSTDIR\Uninstall.exe" 0
     CreateShortcut "$DESKTOP\FLUX.lnk" "$INSTDIR\FLUX.exe" "" "$INSTDIR\resources\flux.ico" 0
 
-    !insertmacro WriteProgress "100|STARTING..."
-
+    launch:
     StrCmp $NoGuiMode "1" skip_launch
-    Sleep 450
+    !insertmacro WriteProgress "100|STARTING..."
+    SetOutPath "$INSTDIR"
+    System::Call 'kernel32::GetCurrentProcessId() i.r0'
+    System::Call 'kernel32::CreateEventW(p 0, i 1, i 0, w "Local\FLUX.Ready.$0") p.r1'
+    ClearErrors
+    Exec '"$INSTDIR\FLUX.exe" --setup-pid=$0'
+    IfErrors launch_failed
+    ; Keep the native splash until the new main window has rendered its first frame.
+    System::Call 'kernel32::WaitForSingleObject(p r1, i 60000) i.r2'
+    System::Call 'kernel32::CloseHandle(p r1)'
     !insertmacro WriteProgress "DONE|STARTING..."
-    Exec '"$INSTDIR\FLUX.exe"'
     Sleep 550
+    Goto skip_launch
+    launch_failed:
+    System::Call 'kernel32::CloseHandle(p r1)'
+    MessageBox MB_OK|MB_ICONSTOP "FLUX was installed but could not be launched." /SD IDOK
+    SetErrorLevel 1
     skip_launch:
 SectionEnd
 

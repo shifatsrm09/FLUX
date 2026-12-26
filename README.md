@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img alt="FLUX version 3.0.0" src="https://img.shields.io/badge/version-3.0.0-e50914">
+  <img alt="FLUX version 3.0.1" src="https://img.shields.io/badge/version-3.0.1-e50914">
   <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white">
   <img alt="Qt 6" src="https://img.shields.io/badge/UI-Qt%206-41CD52?logo=qt&logoColor=white">
   <img alt="Windows desktop app" src="https://img.shields.io/badge/platform-Windows-0078D4?logo=windows&logoColor=white">
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shifatsrm09/FLUX/releases/download/v3.0.0/FLUX-3.0.0-Setup.exe" aria-label="Download FLUX setup installer">
+  <a href="https://github.com/shifatsrm09/FLUX/releases/download/v3.0.1/FLUX-3.0.1-Setup.exe" aria-label="Download FLUX setup installer">
     <img src="resources/download-button.svg" alt="Download FLUX" width="265" height="38">
   </a>
 </p>

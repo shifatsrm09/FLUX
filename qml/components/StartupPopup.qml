@@ -32,7 +32,6 @@ Window {
         if (popup.doneEmitted || popup.phase === "downloading" || popup.phase === "installing") {
             return
         }
-        safetyTimer.stop()
         popup.phase = "starting"
         launchTimer.start()
     }
@@ -43,21 +42,17 @@ Window {
         }
         var st = fluxUpdater.state
         if (st === "available") {
-            safetyTimer.stop()
             popup.phase = "downloading"
             fluxUpdater.startUpdate()
         } else if (st === "downloading") {
-            safetyTimer.stop()
             popup.phase = "downloading"
         } else if (st === "installing") {
-            safetyTimer.stop()
             popup.phase = "installing"
         } else if (st === "upToDate") {
             popup.proceedToApp()
         } else if (st === "idle" && popup.phase === "checking") {
             popup.proceedToApp()
         } else if (st === "error") {
-            safetyTimer.stop()
             if (popup.phase === "downloading" || popup.phase === "installing") {
                 popup.phase = "error"
             } else {
@@ -72,20 +67,7 @@ Window {
             return
         }
         // Application starts the request before loading QML. Reuse its result.
-        safetyTimer.start()
         popup.evaluateUpdaterState()
-    }
-
-    Timer {
-        id: safetyTimer
-        // A slow check can finish in the background without blocking startup.
-        interval: 1500
-        repeat: false
-        onTriggered: {
-            if (popup.phase === "checking") {
-                popup.proceedToApp()
-            }
-        }
     }
 
     Timer {
@@ -308,7 +290,7 @@ Window {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: if (fluxUpdater) { popup.phase = "downloading"; fluxUpdater.startUpdate() }
+                    onClicked: if (fluxUpdater) { popup.phase = "checking"; fluxUpdater.checkForUpdates(false) }
                 }
             }
 

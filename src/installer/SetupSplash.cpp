@@ -76,18 +76,6 @@ DWORD FindParentProcessId() {
     return parentPid;
 }
 
-void AddRoundedRect(GraphicsPath &path, REAL x, REAL y, REAL w, REAL h, REAL radius) {
-    REAL d = radius * 2.0f;
-    if (d > w) d = w;
-    if (d > h) d = h;
-    path.Reset();
-    path.AddArc(x, y, d, d, 180.0f, 90.0f);
-    path.AddArc(x + w - d, y, d, d, 270.0f, 90.0f);
-    path.AddArc(x + w - d, y + h - d, d, d, 0.0f, 90.0f);
-    path.AddArc(x, y + h - d, d, d, 90.0f, 90.0f);
-    path.CloseFigure();
-}
-
 void PollProgressFile() {
     if (g_state.progressFilePath.empty()) return;
 
@@ -171,19 +159,12 @@ void RenderSplashFrame() {
         g.SetPixelOffsetMode(PixelOffsetModeHighQuality);
         g.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
         g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
-        g.Clear(Color(0, 0, 0, 0));
 
-        // 1. Exact Discord Card Surface (#282B30) with 8px radius and 1px border (#383C42)
-        GraphicsPath cardPath;
-        AddRoundedRect(cardPath, 0.5f * s, 0.5f * s, w - 1.0f * s, h - 1.0f * s, 8.0f * s);
+        // Match the Qt startup splash while the app files are being replaced.
+        g.Clear(Color(255, 0, 0, 0));
+        Pen borderPen(Color(255, 41, 41, 47), s);
+        g.DrawRectangle(&borderPen, 0.5f * s, 0.5f * s, w - s, h - s);
 
-        SolidBrush bgBrush(Color(255, 40, 43, 48)); // #282B30
-        g.FillPath(&bgBrush, &cardPath);
-
-        Pen borderPen(Color(255, 56, 60, 66), 1.0f * s); // #383C42
-        g.DrawPath(&borderPen, &cardPath);
-
-        // 2. Centered Still FLUX v2.png Logo (exact Discord Clyde position and size: 72x72 at top margin ~82)
         const REAL iconSize = 72.0f * s;
         const REAL iconX = (static_cast<REAL>(w) - iconSize) / 2.0f;
         const REAL iconY = 96.0f * s;
@@ -212,26 +193,18 @@ void RenderSplashFrame() {
         RectF textRect(10.0f * s, 206.0f * s, (kBaseWidth - 20.0f) * s, 24.0f * s);
         g.DrawString(statusText, -1, &statusFont, textRect, &centerFormat, &textBrush);
 
-        // 4. Exact Discord Progress Bar
-        // Track: 180px width, 8px height, 4px radius, #34383E
-        // Fill: #4E545E (matching Discord's actual update fill)
         const REAL barW = 180.0f * s;
         const REAL barH = 8.0f * s;
-        const REAL barR = 4.0f * s;
         const REAL barX = (static_cast<REAL>(w) - barW) / 2.0f;
         const REAL barY = 246.0f * s;
 
-        GraphicsPath trackPath;
-        AddRoundedRect(trackPath, barX, barY, barW, barH, barR);
-        SolidBrush trackBrush(Color(255, 52, 56, 62)); // #34383E
-        g.FillPath(&trackBrush, &trackPath);
+        SolidBrush trackBrush(Color(255, 41, 41, 47));
+        g.FillRectangle(&trackBrush, barX, barY, barW, barH);
 
         const REAL fillFraction = std::fmin(1.0f, std::fmax(0.04f, g_state.displayProgress));
         const REAL fillW = std::fmax(barH, barW * fillFraction);
-        GraphicsPath fillPath;
-        AddRoundedRect(fillPath, barX, barY, fillW, barH, barR);
-        SolidBrush fillBrush(Color(255, 78, 84, 94)); // #4E545E
-        g.FillPath(&fillBrush, &fillPath);
+        SolidBrush fillBrush(Color(255, 89, 73, 216));
+        g.FillRectangle(&fillBrush, barX, barY, fillW, barH);
     }
 
     POINT ptSrc{ 0, 0 };
@@ -393,6 +366,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int) {
 
     if (g_state.hwnd) {
         PollProgressFile();
+        if (argc == 2) {
+            // The app updater hands off a completed download, not a fresh install.
+            g_state.displayProgress = g_state.targetProgress = 0.94f;
+        }
         RenderSplashFrame();
         ShowWindow(g_state.hwnd, SW_SHOW);
         SetTimer(g_state.hwnd, kTimerId, kFrameIntervalMs, nullptr);

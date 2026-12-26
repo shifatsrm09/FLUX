@@ -173,6 +173,10 @@ void Updater::checkForUpdates(bool silent)
 
     QNetworkReply *reply = m_network.get(request);
     m_reply = reply;
+    // End the request itself on timeout. Never leave a late result behind the main UI.
+    QTimer::singleShot(12000, reply, [reply] {
+        if (reply->isRunning()) reply->abort();
+    });
     connect(reply, &QNetworkReply::finished, this, [this, reply, silent]() {
         onCheckFinished(reply, silent);
     });
@@ -190,6 +194,17 @@ void Updater::onCheckFinished(QNetworkReply *reply, bool silent)
             ? QStringLiteral("no releases found")
             : reply->errorString();
         FLUX_LOG_WARN("Updater", "Update check failed: " + detail);
+        // At Windows sign-in the network may not be ready for the first request.
+        if (silent && !m_retriedAtLogin && !reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).isValid()
+            && (QCoreApplication::arguments().contains(QStringLiteral("--autostart"))
+                || QCoreApplication::arguments().contains(QStringLiteral("-autostart")))) {
+            m_retriedAtLogin = true;
+            QTimer::singleShot(2000, this, [this] {
+                m_state = State::Idle; // Keep the splash in Checking across the retry.
+                checkForUpdates(true);
+            });
+            return;
+        }
         if (silent) {
             setState(State::Idle);
         } else {
@@ -284,7 +299,10 @@ void Updater::startUpdate()
 
     // Fresh scratch folder for the package
     QDir dir(workDir());
-    dir.removeRecursively();
+    if (dir.exists() && !dir.removeRecursively()) {
+        fail(QStringLiteral("Could not clear the previous update. Please retry."));
+        return;
+    }
     if (!QDir().mkpath(dir.path())) {
         fail(QStringLiteral("Couldn't create a temporary folder for the update."));
         return;
@@ -405,8 +423,19 @@ void Updater::onDownloadFinished(QNetworkReply *reply)
         return;   // fail() already ran
     }
 
-    // Give the UI a moment to show "Installing…", then quit so the helper can replace our files
-    QTimer::singleShot(1200, this, []() { QCoreApplication::quit(); });
+    // Keep the Qt splash alive until the independent installer window is painted.
+    auto *handoff = new QTimer(this);
+    const QString marker = QDir(workDir()).filePath(QStringLiteral("splash.ready"));
+    connect(handoff, &QTimer::timeout, this, [this, handoff, marker, ticks = 0]() mutable {
+        if (QFile::exists(marker)) {
+            handoff->stop();
+            QCoreApplication::quit();
+        } else if (++ticks >= 300) {
+            handoff->deleteLater();
+            fail(QStringLiteral("The update window did not start. Please retry."));
+        }
+    });
+    handoff->start(100);
 }
 
 // ---- Applying ---------------------------------------------------------------
@@ -425,6 +454,13 @@ bool Updater::applyUpdate(const QString &packagePath)
                                 .filePath(QStringLiteral("FLUX-update.log"));
     const QString scriptPath = QDir(workDir()).filePath(QStringLiteral("apply-update.ps1"));
 
+    // The installer replaces the app directory, so run its splash from the staging area.
+    if (!QFile::copy(QDir(appDir).filePath(QStringLiteral("FluxSetupSplash.exe")),
+                     QDir(workDir()).filePath(QStringLiteral("FluxSetupSplash.exe")))) {
+        fail(QStringLiteral("Could not stage the update window."));
+        return false;
+    }
+
     QString script = QStringLiteral(R"PS($ErrorActionPreference = 'Continue'
 $log    = %1
 $appPid = %2
@@ -432,9 +468,21 @@ $appExe = %3
 $appDir = %4
 function Log($m) { try { Add-Content -LiteralPath $log -Value ((Get-Date -Format 's') + '  ' + $m) } catch {} }
 Log '--- FLUX update started'
-try { Wait-Process -Id $appPid -Timeout 60 -ErrorAction Stop } catch { }
+$progressPath = Join-Path $PSScriptRoot 'progress.txt'
+function ProgressText($text) { [IO.File]::WriteAllText($progressPath, $text) }
+try {
+    $ready = [Threading.EventWaitHandle]::new($false, 'ManualReset', "Local\FLUX.Ready.$PID")
+    ProgressText '35|INSTALLING UPDATE 1 OF 1'
+    $splash = Start-Process -FilePath (Join-Path $PSScriptRoot 'FluxSetupSplash.exe') -ArgumentList ('"' + $progressPath + '"') -PassThru -ErrorAction Stop
+    if (!$splash.WaitForInputIdle(15000) -or $splash.HasExited) { throw 'Splash failed to start' }
+    [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'splash.ready'), 'ready')
+    $oldApp = Get-Process -Id $appPid -ErrorAction SilentlyContinue
+    if ($oldApp -and !$oldApp.WaitForExit(60000)) { throw 'FLUX did not exit' }
+} catch {
+    Log $_.Exception.Message
+    exit 1
+}
 Get-Process -Name 'FLUX' -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $appExe } | Stop-Process -Force -ErrorAction SilentlyContinue
-Start-Sleep -Seconds 1
 )PS")
         .arg(psQuote(logPath))
         .arg(QCoreApplication::applicationPid())
@@ -482,7 +530,17 @@ try {
     }
 
     script += QStringLiteral(R"PS(Log 'starting FLUX'
-try { Start-Process -FilePath $appExe -WorkingDirectory $appDir } catch { Log ('could not restart FLUX: ' + $_.Exception.Message) }
+try {
+    ProgressText '100|STARTING...'
+    $next = Start-Process -FilePath $appExe -WorkingDirectory $appDir -ArgumentList "--setup-pid=$PID" -PassThru -ErrorAction Stop
+    for ($i = 0; $i -lt 600 -and !$next.HasExited; $i++) {
+        if ($ready.WaitOne(100)) { break }
+    }
+} catch { Log ('could not restart FLUX: ' + $_.Exception.Message) }
+finally {
+    ProgressText 'DONE|STARTING...'
+    $ready.Dispose()
+}
 )PS");
 
     QFile out(scriptPath);

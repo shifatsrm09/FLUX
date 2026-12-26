@@ -72,6 +72,7 @@ try {
         }
     }
     Copy-Item "$bin\FLUX.exe" $app
+    Copy-Item "$bin\FluxSetupSplash.exe" $app
     foreach ($item in 'libvlc.dll','libvlccore.dll','plugins','lua','COPYING.txt') {
         Copy-Item "$vlc\$item" $app -Recurse
     }

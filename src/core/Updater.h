@@ -78,6 +78,7 @@ private:
     State m_state = State::Idle;
     bool m_portable = false;
     bool m_hasUpdate = false;
+    bool m_retriedAtLogin = false;
     QString m_errorText;
 
     QString m_latestVersion;

@@ -30,6 +30,7 @@ int main(int argc, char *argv[]) {
 
     QGuiApplication app(argc, argv);
 
+    bool afterSetup = false;
     bool startedFromBoot = false;
     bool allowMultiple = false;
     for (int i = 1; i < argc; ++i) {
@@ -45,6 +46,19 @@ int main(int argc, char *argv[]) {
     }
 
 #ifdef Q_OS_WIN
+    // Only an active installer or updater can own this first-frame handoff.
+    HANDLE readyEvent = nullptr;
+    for (const QString &arg : app.arguments()) {
+        const QString prefix = QStringLiteral("--setup-pid=");
+        if (!arg.startsWith(prefix)) continue;
+        const uint pid = arg.mid(prefix.size()).toUInt();
+        if (!pid) continue;
+        const auto name = QStringLiteral("Local\\FLUX.Ready.%1").arg(pid).toStdWString();
+        readyEvent = OpenEventW(EVENT_MODIFY_STATE, FALSE, name.c_str());
+        afterSetup = readyEvent != nullptr;
+        break;
+    }
+
     // Ensure normal process priority class even when launched by Windows boot sequence
     SetPriorityClass(GetCurrentProcess(), NORMAL_PRIORITY_CLASS);
 
@@ -53,6 +67,7 @@ int main(int argc, char *argv[]) {
         // Single-instance enforcement: if FLUX is already running, activate it and exit
         hSingleInstanceMutex = CreateMutexW(NULL, TRUE, L"Local\\FLUX_SingleInstance_Mutex");
         if (GetLastError() == ERROR_ALREADY_EXISTS) {
+            if (startedFromBoot) return 0;
             AllowSetForegroundWindow(ASFW_ANY);
             UINT activateMsg = RegisterWindowMessageW(L"FLUX_ACTIVATE_INSTANCE");
             if (activateMsg) {
@@ -98,7 +113,7 @@ int main(int argc, char *argv[]) {
     QQmlApplicationEngine engine;
     Flux::Application fluxApp;
 
-    if (!fluxApp.initialize(engine, startedFromBoot, allowMultiple)) {
+    if (!fluxApp.initialize(engine, startedFromBoot, allowMultiple, afterSetup)) {
         FLUX_LOG_ERROR("Main", "Failed to initialize FLUX application services!");
         return -1;
     }
@@ -120,7 +135,7 @@ int main(int argc, char *argv[]) {
         startupComponent.loadUrl(QUrl::fromLocalFile(localPopupPath));
     }
 
-    QObject *startupObj = startupComponent.create();
+    QObject *startupObj = afterSetup ? nullptr : startupComponent.create();
     QQuickWindow *startupWindow = qobject_cast<QQuickWindow *>(startupObj);
     if (startupWindow) {
         engine.rootContext()->setContextProperty(QStringLiteral("fluxStartupPopup"), startupWindow);
@@ -162,6 +177,13 @@ int main(int argc, char *argv[]) {
 
 #ifdef Q_OS_WIN
     if (quickWindow) {
+        if (readyEvent) {
+            QObject::connect(quickWindow, &QQuickWindow::frameSwapped, quickWindow, [readyEvent] {
+                SetEvent(readyEvent);
+                CloseHandle(readyEvent);
+            }, Qt::SingleShotConnection);
+            quickWindow->update();
+        }
         fluxApp.systemManager()->setWindow(quickWindow);
         Flux::installWindowsSnapHelper(quickWindow);
     }

@@ -406,6 +406,9 @@ if(WIN32)
         resources/flux.rc
     )
     target_compile_definitions(FluxSetupSplash PRIVATE FLUX_VERSION="${PROJECT_VERSION}")
+    if(NOT FLUX_STORE_BUILD)
+        add_dependencies(FLUX FluxSetupSplash)
+    endif()
     set_target_properties(FluxSetupSplash PROPERTIES
         AUTOMOC OFF
         AUTOUIC OFF

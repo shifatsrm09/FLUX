@@ -38,7 +38,7 @@ Application::~Application() {
     VLCInstance::instance().shutdown();
 }
 
-bool Application::initialize(QQmlApplicationEngine &engine, bool startedFromBoot, bool isMultiInstance) {
+bool Application::initialize(QQmlApplicationEngine &engine, bool startedFromBoot, bool isMultiInstance, bool afterSetup) {
     FLUX_LOG_INFO("Application", QString("Starting FLUX Media Player v%1...").arg(QString::fromLatin1(FLUX_VERSION)));
 
     // 1. Initialize libVLC instance asynchronously in background so splash and UI appear instantly
@@ -64,7 +64,7 @@ bool Application::initialize(QQmlApplicationEngine &engine, bool startedFromBoot
 #if defined(Q_OS_WIN) && !defined(FLUX_STORE_BUILD)
     m_updater = std::make_unique<Updater>(this);
     // Pre-warm update check immediately so the splash popup has data without waiting
-    m_updater->checkForUpdates(true);
+    if (!afterSetup) m_updater->checkForUpdates(true);
 #endif
 
     // Teleparty: watch together through a public MQTT broker (no server of ours)

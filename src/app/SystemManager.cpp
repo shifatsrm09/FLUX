@@ -33,30 +33,6 @@ static QString getStartupShortcutPath() {
     return QString();
 }
 
-static void createStartupShortcut(const QString &exePath) {
-    const QString linkPath = getStartupShortcutPath();
-    if (linkPath.isEmpty()) return;
-
-    CoInitialize(NULL);
-    IShellLinkW *psl = nullptr;
-    if (SUCCEEDED(CoCreateInstance(CLSID_ShellLink, NULL, CLSCTX_INPROC_SERVER, IID_IShellLinkW, (LPVOID *)&psl))) {
-        const std::wstring wExe = exePath.toStdWString();
-        psl->SetPath(wExe.c_str());
-        psl->SetArguments(L"--autostart");
-        const std::wstring wWorkDir = QDir::toNativeSeparators(QCoreApplication::applicationDirPath()).toStdWString();
-        psl->SetWorkingDirectory(wWorkDir.c_str());
-
-        IPersistFile *ppf = nullptr;
-        if (SUCCEEDED(psl->QueryInterface(IID_IPersistFile, (LPVOID *)&ppf))) {
-            const std::wstring wLink = linkPath.toStdWString();
-            ppf->Save(wLink.c_str(), TRUE);
-            ppf->Release();
-        }
-        psl->Release();
-    }
-    CoUninitialize();
-}
-
 static void removeStartupShortcut() {
     const QString linkPath = getStartupShortcutPath();
     if (!linkPath.isEmpty() && QFile::exists(linkPath)) {
@@ -218,10 +194,14 @@ void SystemManager::setAutostartEnabled(bool enabled) {
             QString exePath = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
             QString cmd = QString("\"%1\" --autostart").arg(exePath);
             const std::wstring wCmd = cmd.toStdWString();
-            RegSetValueExW(hKey, L"FLUX", 0, REG_SZ, reinterpret_cast<const BYTE*>(wCmd.c_str()), static_cast<DWORD>((wCmd.size() + 1) * sizeof(wchar_t)));
+            if (RegSetValueExW(hKey, L"FLUX", 0, REG_SZ, reinterpret_cast<const BYTE*>(wCmd.c_str()),
+                               static_cast<DWORD>((wCmd.size() + 1) * sizeof(wchar_t))) != ERROR_SUCCESS) {
+                RegCloseKey(hKey);
+                return;
+            }
             setWindowsStartupDelayZero();
-            createStartupShortcut(exePath);
-            FLUX_LOG_INFO("System", "Autostart registered in Windows Run & Startup Folder: " + cmd);
+            removeStartupShortcut();
+            FLUX_LOG_INFO("System", "Autostart registered in Windows Run: " + cmd);
         } else {
             RegDeleteValueW(hKey, L"FLUX");
             removeStartupShortcut();
@@ -251,6 +231,8 @@ void SystemManager::setCloseToTrayEnabled(bool enabled) {
 }
 
 void SystemManager::showWindow() {
+    // A tray click or second launch must not uncover the old UI during startup.
+    if (m_window && !m_window->property("startupComplete").toBool()) return;
     emit requestedShowWindow();
     if (m_window) {
         m_window->show();
@@ -393,29 +375,8 @@ void SystemManager::removeTray() {
 }
 
 void SystemManager::checkAndUpdateAutostartPath() {
-#ifdef Q_OS_WIN
-    QString exePath = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
-    setWindowsStartupDelayZero();
-    createStartupShortcut(exePath);
-
-    HKEY hKey = NULL;
-    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Run", 0, KEY_READ | KEY_SET_VALUE, &hKey) == ERROR_SUCCESS) {
-        wchar_t buffer[1024] = {0};
-        DWORD size = sizeof(buffer);
-        DWORD type = 0;
-        if (RegQueryValueExW(hKey, L"FLUX", NULL, &type, reinterpret_cast<LPBYTE>(buffer), &size) == ERROR_SUCCESS) {
-            QString exePath = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
-            QString expectedCmd = QString("\"%1\" --autostart").arg(exePath);
-            QString currentVal = QString::fromWCharArray(buffer);
-            if (currentVal != expectedCmd) {
-                const std::wstring wCmd = expectedCmd.toStdWString();
-                RegSetValueExW(hKey, L"FLUX", 0, REG_SZ, reinterpret_cast<const BYTE*>(wCmd.c_str()), static_cast<DWORD>((wCmd.size() + 1) * sizeof(wchar_t)));
-                FLUX_LOG_INFO("System", "Updated autostart command line in Windows Run: " + expectedCmd);
-            }
-        }
-        RegCloseKey(hKey);
-    }
-#endif
+    // Migrate older installs from dual registration to a single Run entry.
+    setAutostartEnabled(true);
 }
 
 void SystemManager::launchSecondInstance() {
