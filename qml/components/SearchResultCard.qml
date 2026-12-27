@@ -317,33 +317,76 @@ Item {
             Item {
                 id: caption
                 Layout.fillWidth: true
-                implicitHeight: Math.max(nameLabel.implicitHeight, episodeLabel.implicitHeight)
+                implicitHeight: nameLabel.implicitHeight
                 readonly property var episode: root.isFolder ? null :
                     root.displayTitle.match(/(?:^|[\s·._-]+)(?:S(?:eason)?\s*0*(\d{1,2})[\s._-]*E(?:pisode)?\s*0*(\d{1,3})|(\d{1,2})x(\d{1,3}))(?!\d)/i)
+                readonly property string episodeTag: {
+                    const m = caption.episode
+                    if (!m) return ""
+                    return "S" + (m[1] || m[3]).padStart(2, "0")
+                         + "E" + (m[2] || m[4]).padStart(2, "0")
+                }
+
+                FontMetrics {
+                    id: captionFm
+                    font: nameLabel.font
+                }
+
+                function formatTwoLineWithEpisode(showName, epTag, maxW) {
+                    if (!epTag || maxW <= 0) return showName
+                    if (!showName) return epTag
+                    const full = showName + " " + epTag
+                    const words = full.split(/\s+/)
+                    let line1 = ""
+                    let idx = 0
+                    while (idx < words.length) {
+                        const cand = line1.length > 0 ? (line1 + " " + words[idx]) : words[idx]
+                        if (captionFm.advanceWidth(cand) <= maxW || line1.length === 0) {
+                            line1 = cand
+                            idx++
+                        } else {
+                            break
+                        }
+                    }
+                    if (idx >= words.length) return full
+
+                    let line2 = ""
+                    let j = idx
+                    while (j < words.length) {
+                        const cand = line2.length > 0 ? (line2 + " " + words[j]) : words[j]
+                        if (captionFm.advanceWidth(cand) <= maxW) {
+                            line2 = cand
+                            j++
+                        } else {
+                            break
+                        }
+                    }
+                    if (j >= words.length) return full
+
+                    // Exceeds 2 lines: elide the remaining show name on line 2 before " " + epTag
+                    const showWords = showName.split(/\s+/)
+                    const restShow = showWords.slice(idx).join(" ")
+                    const epSuffix = " " + epTag
+                    const remW = Math.max(0, maxW - captionFm.advanceWidth(epSuffix))
+                    const elidedLine2 = captionFm.elidedText(restShow, Qt.ElideRight, remW)
+                    return line1 + "\n" + (elidedLine2.length > 0 ? (elidedLine2 + epSuffix) : epTag)
+                }
 
                 Text {
                     id: nameLabel
-                    width: caption.episode ? Math.max(0, Math.min(implicitWidth,
-                            caption.width - episodeLabel.implicitWidth - 5)) : caption.width
-                    text: caption.episode ? root.displayTitle.slice(0, caption.episode.index).trim() : root.displayTitle
+                    width: caption.width
+                    text: caption.episode
+                        ? caption.formatTwoLineWithEpisode(
+                              root.displayTitle.slice(0, caption.episode.index).trim(),
+                              caption.episodeTag,
+                              caption.width)
+                        : root.displayTitle
                     color: "#FFFFFF"
                     font.pixelSize: 15
                     font.weight: Font.DemiBold
-                    wrapMode: caption.episode ? Text.NoWrap : Text.Wrap
-                    maximumLineCount: caption.episode ? 1 : 2
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
                     elide: Text.ElideRight
-                }
-                Text {
-                    id: episodeLabel
-                    x: nameLabel.width > 0 ? nameLabel.width + 5 : 0
-                    text: {
-                        const m = caption.episode
-                        if (!m) return ""
-                        return "S" + (m[1] || m[3]).padStart(2, "0")
-                             + "E" + (m[2] || m[4]).padStart(2, "0")
-                    }
-                    font: nameLabel.font
-                    color: nameLabel.color
                 }
             }
 
