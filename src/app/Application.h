@@ -16,8 +16,9 @@
 #include "../teleparty/TelepartySession.h"
 #include "../teleparty/TelepartySync.h"
 #include "SystemManager.h"
-#ifdef Q_OS_WIN
 #include "../devices/DeviceSync.h"
+#ifndef Q_OS_WIN
+#include <QLockFile>
 #endif
 
 namespace Flux {
@@ -52,9 +53,10 @@ private:
     std::unique_ptr<BookmarkManager> m_bookmarks;
     std::unique_ptr<Updater> m_updater;
     std::unique_ptr<SystemManager> m_system;
-#ifdef Q_OS_WIN
-    std::unique_ptr<DeviceSync> m_devices;
+#ifndef Q_OS_WIN
+    std::unique_ptr<QLockFile> m_deviceLock;
 #endif
+    std::unique_ptr<DeviceSync> m_devices;
 };
 
 } // namespace Flux

@@ -10,6 +10,8 @@
 #include <QQmlContext>
 #include <QTimer>
 #include <QThreadPool>
+#include <QStandardPaths>
+#include <QDir>
 
 namespace Flux {
 
@@ -20,9 +22,7 @@ Application::Application(QObject *parent)
 Application::~Application() {
     FLUX_LOG_INFO("Application", "Shutting down FLUX Application...");
     // Leave any Teleparty session (tells the other members) before the player goes away
-#ifdef Q_OS_WIN
     m_devices.reset();
-#endif
     m_sync.reset();
     m_teleparty.reset();
     m_system.reset();
@@ -230,14 +230,25 @@ bool Application::initialize(QQmlApplicationEngine &engine, bool startedFromBoot
     // 4. Inject global contextual objects into QML
     QQmlContext *rootContext = engine.rootContext();
     rootContext->setContextProperty("fluxApp", this);
-#ifdef Q_OS_WIN
     // Only the primary instance owns the per-user sync journal.
-    if (!isMultiInstance)
+    bool ownsJournal = !isMultiInstance;
+    QString syncUnavailable = QStringLiteral("Open the main FLUX window to manage sync.");
+#ifndef Q_OS_WIN
+    // On Linux there is no Win32 single-instance mutex. Two normal launches
+    // must not pair independently or overwrite the same journal.
+    if (ownsJournal) {
+        const auto dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+        m_deviceLock = std::make_unique<QLockFile>(QDir(dir).filePath("devices.lock"));
+        m_deviceLock->setStaleLockTime(0);
+        ownsJournal = !dir.isEmpty() && QDir().mkpath(dir) && m_deviceLock->tryLock();
+        if (!ownsJournal && m_deviceLock->error() != QLockFile::LockFailedError)
+            syncUnavailable = QStringLiteral("FLUX cannot access its sync folder. Check write permissions for %1.").arg(dir);
+    }
+#endif
+    if (ownsJournal)
         m_devices = std::make_unique<DeviceSync>(m_userStore.get(), m_bookmarks.get(), m_player.get(), this);
     rootContext->setContextProperty("fluxDevices", m_devices.get());
-#else
-    rootContext->setContextProperty("fluxDevices", static_cast<QObject *>(nullptr));
-#endif
+    rootContext->setContextProperty("fluxSyncUnavailable", syncUnavailable);
     rootContext->setContextProperty("fluxPlayer", m_player.get());
     rootContext->setContextProperty("testMediaModel", m_testMedia.get());
     rootContext->setContextProperty("fluxSearch", m_searchManager.get());

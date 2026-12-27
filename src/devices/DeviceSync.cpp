@@ -25,8 +25,14 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <algorithm>
+#include <cstring>
+#ifdef Q_OS_WIN
 #include <windows.h>
 #include <dpapi.h>
+#else
+#include <QStandardPaths>
+#include <unistd.h>
+#endif
 
 namespace Flux {
 namespace {
@@ -44,7 +50,34 @@ QByteArray randomBytes(int size) {
     return b;
 }
 uint8_t *ptr(QByteArray &b) { return reinterpret_cast<uint8_t *>(b.data()); }
+#ifndef Q_OS_WIN
+// Store a random per-user key separately from the config journal. Never derive it
+// from machine identifiers or create a replacement just to read an existing link.
+QByteArray localSyncKey(bool create) {
+    const auto root = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    if (root.isEmpty() || (create && !QDir().mkpath(root))) return {};
+    QFile keyFile(QDir(root).filePath(QStringLiteral("devices.key")));
+    constexpr auto ownerOnly = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
+    if (create && !keyFile.exists()) {
+        if (!keyFile.open(QIODevice::WriteOnly | QIODevice::NewOnly, ownerOnly)) return {};
+        auto key = randomBytes(32);
+        if (keyFile.write(key) != key.size() || !keyFile.flush()) {
+            keyFile.remove();
+            return {};
+        }
+        return key;
+    }
+    const QFileInfo meta(keyFile);
+    if (!meta.isFile() || meta.isSymLink() || meta.ownerId() != geteuid()
+        || (meta.permissions() & (QFileDevice::ReadGroup | QFileDevice::WriteGroup |
+                                  QFileDevice::ReadOther | QFileDevice::WriteOther))
+        || !keyFile.open(QIODevice::ReadOnly)) return {};
+    auto key = keyFile.read(33);
+    return key.size() == 32 ? key : QByteArray{};
+}
+#endif
 QByteArray protect(QByteArray b, bool save) {
+#ifdef Q_OS_WIN
     DATA_BLOB in{DWORD(b.size()), ptr(b)}, out{};
     if (!(save ? CryptProtectData(&in, L"FLUX Sync", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN,
                                   &out)
@@ -55,6 +88,27 @@ QByteArray protect(QByteArray b, bool save) {
     SecureZeroMemory(out.pbData, out.cbData);
     LocalFree(out.pbData);
     return result;
+#else
+    auto key = localSyncKey(save);
+    if (key.isEmpty()) return {};
+    static const QByteArray ad("FLUX-Sync-Local");
+    if (save) {
+        QByteArray nonce = randomBytes(24);
+        QByteArray out = nonce + QByteArray(16 + b.size(), 0);
+        crypto_aead_lock(ptr(out) + 40, ptr(out) + 24, ptr(key), ptr(nonce),
+                         reinterpret_cast<const uint8_t *>(ad.constData()), ad.size(),
+                         ptr(b), b.size());
+        return out;
+    }
+    if (b.size() < 40)
+        return {};
+    QByteArray plain(b.size() - 40, Qt::Uninitialized);
+    if (crypto_aead_unlock(ptr(plain), ptr(b) + 24, ptr(key), ptr(b),
+                           reinterpret_cast<const uint8_t *>(ad.constData()), ad.size(),
+                           ptr(b) + 40, plain.size()) != 0)
+        return {};
+    return plain;
+#endif
 }
 QByteArray seal(QByteArray key, QByteArray ad, Json obj) {
     auto b = bytes(obj), nonce = randomBytes(24);
@@ -152,7 +206,7 @@ DeviceSync::DeviceSync(UserStore *u, BookmarkManager *b, VLCPlayer *v, QObject *
     key = QByteArray::fromHex(obj["key"].toString().toLatin1());
     token = obj["token"].toString();
     if (key.size() != 32 || !validId(token) || !validId(obj["room"].toString())) {
-        info = "Windows could not unlock the link. Pair again.";
+        info = "FLUX could not unlock the saved link. Pair again.";
         return;
     }
     room = obj["room"].toString();
@@ -184,7 +238,11 @@ bool DeviceSync::persist() {
                                {"members", QJsonArray::fromVariantList(members)}}),
                         true);
     QSaveFile f(file);
-    if (!data.isEmpty() && f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.commit())
+    if (!data.isEmpty() && f.open(QIODevice::WriteOnly)
+#ifndef Q_OS_WIN
+        && f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
+#endif
+        && f.write(data) == data.size() && f.commit())
         return true;
     show("Unable to save sync data on this PC.");
     return false;
@@ -311,6 +369,12 @@ void DeviceSync::link(QString input) {
         show("Enter all 10 digits.");
         return;
     }
+#ifndef Q_OS_WIN
+    if (localSyncKey(true).isEmpty()) {
+        show("Unable to access the private sync key. Check your app data folder permissions.");
+        return;
+    }
+#endif
     pin = input;
     if (owner)
         for (int i = 0; i < 10; i++)
@@ -783,7 +847,7 @@ void DeviceSync::shutdown() {
     if (!sending && pending.isEmpty())
         return;
     syncNow();
-    // Limit shutdown latency. Unacknowledged changes survive in the DPAPI journal.
+    // Limit shutdown latency. Unacknowledged changes survive in the encrypted journal.
     QEventLoop loop;
     QTimer::singleShot(1200, &loop, &QEventLoop::quit);
     connect(this, &DeviceSync::changed, &loop, [this, &loop] {

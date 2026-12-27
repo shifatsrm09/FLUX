@@ -1945,7 +1945,7 @@ Rectangle {
                                 Layout.leftMargin: 16
                                 Layout.rightMargin: 16
                                 Layout.bottomMargin: visible ? 12 : 0
-                                text: fluxDevices ? fluxDevices.status : "Open the main FLUX window to manage sync."
+                                text: fluxDevices ? fluxDevices.status : fluxSyncUnavailable
                                 visible: text.length > 0 && text !== "Sync is off" && text !== "Pairing cancelled."
                                 color: panel.cTextDim
                                 font.pixelSize: 13

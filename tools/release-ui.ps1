@@ -1,6 +1,9 @@
+param([switch]$Beta)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-$version = $env:FLUX_RELEASE_VERSION
+$current = (Get-Content -LiteralPath "$root\VERSION.txt" -Raw).Trim()
+$version = if ($Beta) { $current } else { $env:FLUX_RELEASE_VERSION }
+$kind = if ($Beta) { 'Beta' } else { 'Release' }
 $timer = [Diagnostics.Stopwatch]::StartNew()
 $live = ![Console]::IsOutputRedirected
 $state = [hashtable]::Synchronized(@{ Step = 0; Log = $null })
@@ -26,8 +29,8 @@ function Show-Step([int]$step) {
 }
 
 Write-Host ""
-Write-Host "FLUX  |  Desktop release" -ForegroundColor Cyan
-Write-Host "Current version   $((Get-Content -LiteralPath "$root\VERSION.txt" -Raw).Trim())"
+Write-Host "FLUX  |  Desktop $kind" -ForegroundColor Cyan
+Write-Host "Current version   $current"
 Write-Host "Building version  $version"
 Write-Host ""
 
@@ -35,6 +38,7 @@ Write-Host ""
 $worker = [PowerShell]::Create()
 try {
     $null = $worker.AddCommand("$PSScriptRoot\release.ps1").AddParameter('ProgressState', $state)
+    if ($Beta) { $null = $worker.AddParameter('Beta') }
     $job = $worker.BeginInvoke()
     $last = -1
     do {
@@ -50,10 +54,10 @@ try {
     if ($last -lt 14) { Show-Step 13 }
     Show-Step 17
     Write-Host "`nElapsed time  $($timer.Elapsed.ToString('hh\:mm\:ss'))"
-    Write-Host "All Release binaries created at $root\dist\Release-v$version"
+    Write-Host "All $kind binaries created at $($state.Published)"
     Write-Host "SUCCESS" -ForegroundColor Green
 } catch {
-    Write-Host "`nRelease failed: $($_.Exception.GetBaseException().Message)" -ForegroundColor Red
+    Write-Host "`n$kind failed: $($_.Exception.GetBaseException().Message)" -ForegroundColor Red
     if ($state.Log) { Write-Host "Build log: $($state.Log)" }
     exit 1
 } finally {

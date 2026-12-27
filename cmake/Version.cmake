@@ -11,6 +11,11 @@ foreach(part IN ITEMS "${CMAKE_MATCH_1}" "${CMAKE_MATCH_2}" "${CMAKE_MATCH_3}")
     endif()
 endforeach()
 
+# Beta builds read the version without updating published links.
+if("$ENV{FLUX_BETA_BUILD}" STREQUAL "1")
+    return()
+endif()
+
 # GitHub Markdown and the standalone web directory need literal values.
 function(refresh_release file_path pattern replacement)
     file(READ "${file_path}" before)

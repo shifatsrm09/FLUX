@@ -1,9 +1,15 @@
 #include "DeviceSocket.h"
 #include <QMutexLocker>
+#ifdef Q_OS_WIN
 #include <windows.h>
 #include <winhttp.h>
+#else
+#include <QNetworkRequest>
+#include <QRegularExpression>
+#endif
 
 namespace Flux {
+#ifdef Q_OS_WIN
 DeviceSocket::DeviceSocket(QString p, QString h) : path(p), headers(h) {
     connect(this, &QThread::finished, this, &QObject::deleteLater);
 }
@@ -98,4 +104,55 @@ void DeviceSocket::run() {
         WinHttpCloseHandle(session);
     emit disconnected(status);
 }
+#else
+DeviceSocket::DeviceSocket(QString p, QString h) : path(p), headers(h) {
+    socket.setMaxAllowedIncomingFrameSize(4096);
+    socket.setMaxAllowedIncomingMessageSize(4096);
+    handshake.setSingleShot(true);
+    connect(&handshake, &QTimer::timeout, this, [this] { finish(0); });
+    connect(&socket, &QWebSocket::connected, &handshake, &QTimer::stop);
+    connect(&socket, &QWebSocket::textMessageReceived, this, [this](const QString &text) {
+        emit message(text.toUtf8());
+    });
+    connect(&socket, &QWebSocket::errorOccurred, this, [this](QAbstractSocket::SocketError) {
+        // Qt exposes a failed HTTP upgrade's status only in the handshake diagnostic.
+        static const QRegularExpression httpStatus(R"(\b(401|403|409|410|429)\b)");
+        const int status = httpStatus.match(socket.errorString()).captured(1).toInt();
+        finish(socket.closeCode() == 4003 ? 403 : status);
+    });
+    connect(&socket, &QWebSocket::disconnected, this, [this] {
+        finish(socket.closeCode() == 4003 ? 403 : (handshake.isActive() ? 0 : 101));
+    });
+}
+
+void DeviceSocket::start() {
+    QNetworkRequest request(QUrl(QStringLiteral("wss://") + QString::fromLatin1(host) + path));
+    for (const auto &line : headers.toUtf8().split('\n')) {
+        const auto colon = line.indexOf(':');
+        if (colon > 0)
+            request.setRawHeader(line.left(colon), line.mid(colon + 1).trimmed());
+    }
+    handshake.start(16000);
+    socket.open(request);
+}
+
+void DeviceSocket::sendPayload(QByteArray data) {
+    if (!finished && socket.sendTextMessage(QString::fromUtf8(data)) < 0)
+        finish(0);
+}
+
+void DeviceSocket::finish(int status) {
+    if (finished) return;
+    finished = true;
+    handshake.stop();
+    socket.disconnect(this);
+    socket.abort();
+    emit disconnected(status);
+    deleteLater();
+}
+
+void DeviceSocket::cancel() {
+    finish(0);
+}
+#endif
 } // namespace Flux

@@ -14,11 +14,13 @@ ENV QT_ROOT=/opt/Qt/6.8.0/gcc_64
 RUN curl -fsSL --retry 3 https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 -o /runtime \
     && echo "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  /runtime" | sha256sum -c -
 
+RUN aqt install-qt linux desktop 6.8.0 linux_gcc_64 -O /opt/Qt --noarchives --modules qtwebsockets
 WORKDIR /src
 COPY CMakeLists.txt VERSION.txt README.md ./
 COPY cmake cmake
 COPY web/index.html web/
 COPY resources resources
+COPY third_party third_party
 COPY src src
 COPY tests tests
 COPY qml qml

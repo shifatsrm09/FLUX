@@ -96,23 +96,28 @@ qt_add_executable(FLUX WIN32
     src/core/MediaTitle.h
 )
 
+enable_language(C)
+set_property(TARGET FLUX PROPERTY C_STANDARD 11)
+target_sources(FLUX PRIVATE
+    src/devices/DeviceSocket.cpp src/devices/DeviceSocket.h
+    src/devices/DeviceSync.cpp src/devices/DeviceSync.h
+    third_party/monocypher/monocypher.c
+    third_party/quirc/quirc.c third_party/quirc/identify.c
+    third_party/quirc/decode.c third_party/quirc/version_db.c
+    third_party/qrcodegen/qrcodegen.cpp)
+
 if(WIN32)
     set_source_files_properties(resources/flux.rc PROPERTIES
         COMPILE_DEFINITIONS "FLUX_MAJOR=${PROJECT_VERSION_MAJOR};FLUX_MINOR=${PROJECT_VERSION_MINOR};FLUX_PATCH=${PROJECT_VERSION_PATCH}")
-    enable_language(C)
-    set_property(TARGET FLUX PROPERTY C_STANDARD 11)
-    target_sources(FLUX PRIVATE resources/flux.rc
-        src/devices/DeviceSocket.cpp src/devices/DeviceSocket.h
-        src/devices/DeviceSync.cpp src/devices/DeviceSync.h
-        third_party/monocypher/monocypher.c
-        third_party/quirc/quirc.c third_party/quirc/identify.c
-        third_party/quirc/decode.c third_party/quirc/version_db.c
-        third_party/qrcodegen/qrcodegen.cpp)
+    target_sources(FLUX PRIVATE resources/flux.rc)
     target_link_libraries(FLUX PRIVATE winhttp crypt32)
     target_compile_definitions(FLUX PRIVATE NOMINMAX)
     set_target_properties(FLUX PROPERTIES
         WIN32_EXECUTABLE TRUE
     )
+else()
+    find_package(Qt6 6.5 REQUIRED COMPONENTS WebSockets)
+    target_link_libraries(FLUX PRIVATE Qt6::WebSockets)
 endif()
 
 option(FLUX_STORE_BUILD "Use Microsoft Store updates instead of the standalone updater" OFF)

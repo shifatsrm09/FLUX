@@ -67,6 +67,14 @@ while read -r src; do
     cp -L "$src" "$lib/"
 done < /tmp/libraries
 
+# Device sync needs both the WebSocket library and the dynamically loaded TLS backend.
+for dependency in "$lib/libQt6WebSockets.so.6" "$app/usr/plugins/tls/libqopensslbackend.so"; do
+    if [[ ! -s "$dependency" ]]; then
+        echo "Missing sync runtime: $dependency" >&2
+        exit 1
+    fi
+done
+
 image="/out/FLUX-$version-x86_64.AppImage"
 mksquashfs "$app" /filesystem.squashfs -noappend -all-root -comp gzip -no-progress
 cat /runtime /filesystem.squashfs > "$image"

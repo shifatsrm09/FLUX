@@ -1,4 +1,4 @@
-param([hashtable]$ProgressState = @{})
+param([hashtable]$ProgressState = @{}, [switch]$Beta)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 Set-Location -LiteralPath $root
@@ -10,13 +10,13 @@ function Invoke-Tool($program, [string[]]$arguments) {
 }
 
 try {
-    $version = $env:FLUX_RELEASE_VERSION
+    $version = if ($Beta) { (Get-Content -LiteralPath "$root\VERSION.txt" -Raw).Trim() } else { $env:FLUX_RELEASE_VERSION }
     if ($version -notmatch '^[1-9][0-9]{0,4}(\.(0|[1-9][0-9]{0,4})){2}$' -or
         ($version.Split('.') | Where-Object { [int]$_ -gt 65535 })) {
         throw 'Expected build MAJOR.MINOR.PATCH (each component up to 65535, major at least 1).'
     }
-    $release = "$root\dist\Release-v$version"
-    if (Test-Path -LiteralPath $release) { throw "$release already exists. No changes made." }
+    $release = if ($Beta) { "$root\dist\beta" } else { "$root\dist\Release-v$version" }
+    if (!$Beta -and (Test-Path -LiteralPath $release)) { throw "$release already exists. No changes made." }
 
     $qt = 'C:\Qt\6.8.0\msvc2022_64'
     $vlc = "$env:ProgramFiles\VideoLAN\VLC"
@@ -51,10 +51,15 @@ try {
     } catch [IO.IOException] {
         throw "Cannot lock build\release.lock. Check for another running release build."
     }
-    $ProgressState.Log = "$root\build\release-$version.log"
+    $ProgressState.Log = if ($Beta) { "$root\build\beta.log" } else { "$root\build\release-$version.log" }
     Set-Content -LiteralPath $ProgressState.Log -Value "FLUX $version" -Encoding Unicode
     $ProgressState.Step = 1
-    Set-Content VERSION.txt $version -Encoding ascii
+    if ($Beta) {
+        if ((Get-Content VERSION.txt -Raw).Trim() -ne $version) { throw 'Version changed during setup. Retry beta.bat.' }
+        $env:FLUX_BETA_BUILD = '1'
+    } else {
+        Set-Content VERSION.txt $version -Encoding ascii
+    }
     $build = "$root\build\standalone"
     Invoke-Tool $cmake @('-S',$root,'-B',$build,'-G','Visual Studio 17 2022','-A','x64',"-DCMAKE_PREFIX_PATH=$qt",'-DFLUX_STORE_BUILD=OFF')
     $ProgressState.Step = 2
@@ -118,8 +123,23 @@ try {
         throw "Missing or empty Linux AppImage: $appImage"
     }
     Move-Item -LiteralPath "$linuxOut\$appImage" -Destination $out
-    [IO.Directory]::Move($out,$release)
-    $ProgressState.Published = $true
+    if ($Beta -and (Test-Path -LiteralPath $release)) {
+        # Only replace FLUX packages, leaving unrelated files in beta alone.
+        if ((Get-Item -LiteralPath $release).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw 'dist\beta must be a regular directory.'
+        }
+        $packages = Get-ChildItem -LiteralPath $out -File
+        foreach ($package in $packages) {
+            Move-Item -LiteralPath $package.FullName -Destination "$release\$($package.Name)" -Force
+        }
+        Get-ChildItem -LiteralPath $release -File | Where-Object {
+            $_.Name -match '^FLUX-\d+\.\d+\.\d+(-Setup\.exe|-win64-portable\.zip|\.msix|-x86_64\.AppImage)$' -and
+            $_.Name -notin $packages.Name
+        } | Remove-Item -Force
+    } else {
+        [IO.Directory]::Move($out,$release)
+    }
+    $ProgressState.Published = $release
 } finally {
     if ($lock) { $lock.Dispose() }
     if ($stage -and (Test-Path -LiteralPath $stage)) {

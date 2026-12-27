@@ -6,6 +6,9 @@
 !qml/
 !resources/
 !src/
+!third_party/monocypher/
+!third_party/quirc/
+!third_party/qrcodegen/
 !tests/
 !web/index.html
 !tools/package-appimage.sh
